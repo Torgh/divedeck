@@ -30,11 +30,11 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
-    "@capacitor/android": "^8.6.3",
-    "@capacitor/app": "^8.1.2",
-    "@capacitor/core": "^8.6.3",
-    "@capacitor/filesystem": "^8.1.5",
-    "@capacitor/share": "^8.0.2",
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.2",
     "@modelcontextprotocol/sdk": "^1.32.1",
     "fast-xml-parser": "^5.12.1",
     "next": "^16.5.0",
@@ -46,7 +46,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.6.3",
+    "@capacitor/cli": "^9.2.0",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

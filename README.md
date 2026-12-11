@@ -276,7 +276,7 @@ The phone export never includes them.
 
 `mobile/` is a small Android app for the road: your log, debriefs and the trips' preparation, offline,
 with nothing to host and no account. It runs the same `lib/` and the same components as the web app,
-so a dive looks the same on both.
+so a dive looks the same on both. It needs Android 8.0 or newer.
 
 - **Getting your log onto the phone:** as TripDeck does with its trips, DiveDeck keeps one file for
   the phone up to date in its folder: `phone/DiveDeck.divedeck.json` (on Google Drive *My Drive ›
@@ -319,7 +319,7 @@ so a dive looks the same on both.
 You still talk to your companion, choose dive sites, link logged dives to a trip and change your gear
 on the PC.
 
-To build it you need JDK 21 and Android Studio (SDK and emulator). Start an emulator or connect a phone
+To build it you need JDK 21 and Android Studio (SDK with Android 17, API 37, and an emulator). Start an emulator or connect a phone
 with USB debugging, then:
 
 ```bash
