@@ -151,7 +151,7 @@ export const DESCRIPTIONS = {
   get_dive_conditions:
     "The weather and sea at a dive's place and hour (air, wind and gusts, cloud, rain, waves, water temperature), looked up on Open-Meteo and saved on the dive. The place comes from the trip card planned that day, a trip site, or the dive's location or site name on the map; say which place it used. Tides aren't included.",
   get_my_dive_sites:
-    "The sites the diver has dived, from the log: one entry per site (spellings that differ only in case, accents or spaces are one), with every dive at it (seq, date, depth, time, score), the deepest, the last dive and the site's water. Use it for questions about a site or before a dive at one the diver knows.",
+    "The sites the diver has dived, from the log: one entry per site (spellings that differ only in case, accents or spaces are one), with every dive at it (seq, date, depth, time, score), the deepest, the last dive and the site's water, what was seen there, the photo links and its position (null when unknown). Use it for questions about a site or before a dive at one the diver knows. For a site without a position, research where it is and save it with update_kit site_positions so it shows on the diver's map; when the diver says what they saw or shares photo links, save them with update_dive (marine_life, photos).",
   rename_dive_site:
     "Rename a dive site on every dive at it, or merge several names of the same place into one (from: the old names, to: the name to keep), optionally setting its location. Each dive keeps its earlier version, so it can be undone. Ask the diver before merging sites that might be different places.",
   add_dive:

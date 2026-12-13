@@ -37,6 +37,10 @@ seconds on Google Drive).
   you may fly (DAN: 12 h after one no-stop dive, 18 h after several dives or days, 24 h after a deco
   dive), the days of diving in a row with a rest day suggested after four, and the dives of the last
   24 hours still missing the lead and how they felt.
+- **Memories:** on each dive, the marine life seen and links to its photos or videos (an album in
+  Google Photos, a shared file: the files stay where they are). *More → Sites* puts the sites on an
+  OpenStreetMap map, from positions the companion researched (`update_kit` `site_positions`) or a
+  trip's site of the same name, and shows what was seen and the photos at each site.
 - **Gear service:** each piece can have its last service and how often it needs one (regulators and
   BCDs usually yearly). The gear card shows when it is due, and *Ready to go* lists what is overdue
   or due before the trip ends. Gear marked as rented at the dive centre is left out of service and

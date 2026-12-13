@@ -97,6 +97,15 @@ export interface Kit {
   certs?: Cert[];
   /** Dive medical, insurance, nitrox card… with their expiry (beforeTrip.ts). */
   documents?: TravelDocument[];
+  /** Where the log's dive sites are, for the map: researched by the companion or from a trip. */
+  sitePositions?: SitePosition[];
+}
+
+export interface SitePosition {
+  /** The dive site's name, as in the log. */
+  name: string;
+  lat: number;
+  lng: number;
 }
 
 export const emptyKit = (updatedAt = ""): Kit => ({ format: KIT_FORMAT, version: KIT_VERSION, updatedAt, diver: {}, items: [], sets: [], sites: [] });
@@ -112,6 +121,8 @@ export interface KitChange {
   sets?: (Nullable<Omit<GearSet, "id" | "name" | "itemIds">> & { id?: string; name?: string; items?: string[] })[];
   /** A null water forgets the site. */
   sites?: { name: string; water: Water | null; density?: number | null }[];
+  /** A site's position; lat null removes it. */
+  sitePositions?: { name: string; lat: number | null; lng?: number | null }[];
   remove?: { items?: string[]; sets?: string[] };
   /** The whole list of cards, replacing the saved one; ids are made for new ones. */
   certs?: (Omit<Cert, "id"> & { id?: string })[];
@@ -262,6 +273,26 @@ export function updateKit(kit: Kit, change: KitChange, now: string): Kit {
     if (index < 0) next.sites.push(site);
   }
   next.sites.sort((a, b) => a.name.localeCompare(b.name));
+
+  for (const c of change.sitePositions ?? []) {
+    if (!c.name?.trim()) throw new KitInputError("A site's position needs the site's name.");
+    const list = (next.sitePositions ??= []);
+    const index = list.findIndex((s) => same(s.name, c.name));
+    if (c.lat === null) {
+      if (index >= 0) list.splice(index, 1);
+      continue;
+    }
+    const { lat, lng } = c;
+    if (!Number.isFinite(lat) || Math.abs(lat) > 90 || typeof lng !== "number" || !Number.isFinite(lng) || Math.abs(lng) > 180)
+      throw new KitInputError(`A position is a latitude (−90 to 90) and a longitude (−180 to 180), not ${JSON.stringify([lat, lng])}.`);
+    const position = { name: c.name.trim(), lat: Math.round(lat * 1e5) / 1e5, lng: Math.round(lng * 1e5) / 1e5 };
+    if (index >= 0) list[index] = position;
+    else list.push(position);
+  }
+  if (next.sitePositions) {
+    next.sitePositions.sort((a, b) => a.name.localeCompare(b.name));
+    if (!next.sitePositions.length) delete next.sitePositions;
+  }
 
   if (change.certs) {
     const taken = new Set<string>();

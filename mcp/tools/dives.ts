@@ -140,6 +140,13 @@ export function registerDiveTools(server: McpServer) {
         site_stars: z.number().int().min(1).max(5).nullable().optional().describe("The diver's rating of the site, 1–5."),
         centre: z.string().max(2000).nullable().optional().describe("The dive centre it was dived with."),
         would_return: z.enum(["yes", "no"]).nullable().optional().describe("Would the diver dive the site (with that centre) again."),
+        marine_life: z.array(z.string().max(100)).max(100).nullable().optional().describe("What the diver saw, by common name (\"green turtle\", \"nudibranch\"); replaces the list."),
+        photos: z
+          .array(z.object({ url: z.string().url().regex(/^https:\/\//).describe("A link to a photo, video or album (https)."), caption: z.string().max(200).optional() }))
+          .max(50)
+          .nullable()
+          .optional()
+          .describe("Links to the dive's photos; replaces the list. The files stay where they are."),
       },
       annotations: WRITES,
     },
@@ -165,6 +172,8 @@ export function registerDiveTools(server: McpServer) {
       site_stars?: number | null;
       centre?: string | null;
       would_return?: "yes" | "no" | null;
+      marine_life?: string[] | null;
+      photos?: { url: string; caption?: string }[] | null;
     }) => {
       const { record, seq } = await find(args.dive_id);
       const kit = await kits().get();
@@ -200,6 +209,8 @@ export function registerDiveTools(server: McpServer) {
         siteStars: args.site_stars,
         centre: args.centre,
         wouldReturn: args.would_return,
+        marineLife: args.marine_life,
+        photos: args.photos,
       });
       const { metrics, findings } = analyzeRecord(updated);
       return {
@@ -239,8 +250,8 @@ export function registerDiveTools(server: McpServer) {
     "get_my_dive_sites",
     { title: "The diver's dive sites", description: DESCRIPTIONS.get_my_dive_sites, inputSchema: {}, annotations: READ_ONLY },
     tool(async () => {
-      const [records, kit] = await Promise.all([store().list(), kits().get()]);
-      return siteCatalogue(records, kit).map(({ mapUrl: _map, key: _key, ...site }) => site);
+      const [records, kit, plans] = await Promise.all([store().list(), kits().get(), trips().list()]);
+      return siteCatalogue(records, kit, plans).map(({ mapUrl: _map, key: _key, ...site }) => site);
     }),
   );
 

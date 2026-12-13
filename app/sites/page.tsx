@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
+import { SiteMap } from "@/components/SiteMap";
 import { useUnits } from "@/components/Units";
 import { api, useLive } from "@/components/useLive";
 import { formatDate } from "@/lib/format";
@@ -99,6 +100,19 @@ export default function SitesPage() {
         <p className="secondary">{t("mySites.help")}</p>
       </div>
       {!data.sites.length && <EmptyState title={t("mySites.none")}>{t("mySites.noneHelp")}</EmptyState>}
+      {data.sites.length > 0 && (
+        <section className="card stack">
+          <SiteMap
+            label={t("mySites.mapTitle")}
+            pins={data.sites.flatMap((s) => (s.position ? [{ key: s.key, name: s.name, lat: s.position.lat, lng: s.position.lng, href: `#site-${s.key.replace(/ /g, "-")}` }] : []))}
+          />
+          {data.sites.some((s) => !s.position) && (
+            <p className="muted" style={{ margin: 0 }}>
+              {t("mySites.noPosition", { names: data.sites.filter((s) => !s.position).map((s) => s.name).join(", ") })}
+            </p>
+          )}
+        </section>
+      )}
       {data.sites.map((s) => (
         <section className="card stack" key={s.key} id={`site-${s.key.replace(/ /g, "-")}`}>
           <div className="row" style={{ justifyContent: "space-between" }}>
@@ -138,6 +152,22 @@ export default function SitesPage() {
                 void reload();
               }}
             />
+          )}
+          {s.life.length > 0 && (
+            <div className="chip-list" aria-label={t("mySites.life")}>
+              {s.life.map((l) => (
+                <span key={l.name}>{l.dives > 1 ? `${l.name} ×${l.dives}` : l.name}</span>
+              ))}
+            </div>
+          )}
+          {s.photos.length > 0 && (
+            <div className="row" style={{ flexWrap: "wrap" }}>
+              {s.photos.map((p) => (
+                <a key={`${p.diveId}${p.url}`} className="button" href={p.url} target="_blank" rel="noreferrer">
+                  {p.caption || t("memories.photo")} · #{p.seq}
+                </a>
+              ))}
+            </div>
           )}
           <ul className="bin-list">
             {[...s.dives].reverse().map((d) => (

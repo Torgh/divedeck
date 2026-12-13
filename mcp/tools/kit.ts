@@ -85,6 +85,10 @@ export function registerKitTools(server: McpServer) {
         sites: z
           .array(z.object({ name: z.string(), water: z.enum(["fresh", "brackish", "salt"]).nullable(), density: nullableNumber("kg/L, e.g. 1.03 for the Red Sea.") }))
           .optional(),
+        site_positions: z
+          .array(z.object({ name: z.string().describe("The site's name as in the log."), lat: z.number().min(-90).max(90).nullable().describe("null removes it."), lng: z.number().min(-180).max(180).nullable().optional() }))
+          .optional()
+          .describe("Where the log's dive sites are, for the map of the diver's sites. Research them (the dive centre's site page, OpenStreetMap); never guess."),
         remove: z.object({ items: z.array(z.string()).optional(), sets: z.array(z.string()).optional() }).optional(),
         certs: z
           .array(

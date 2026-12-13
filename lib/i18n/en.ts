@@ -766,6 +766,17 @@ export const en = {
     empty: "Your dive log is empty. <a>Import your dives</a> from a UDDF export, migrate the Python version's log, or load the sample dives.",
     dataFolder: "Data folder: {folder}",
   },
+  memories: {
+    title: "Memories",
+    life: "Marine life",
+    lifePlaceholder: "turtle, moray, nudibranch…",
+    removeSpecies: "Remove",
+    photo: "Photo",
+    photoLink: "Link to a photo or album",
+    caption: "Caption",
+    addPhoto: "Add the link",
+    photosHelp: "Links to your photos or videos (Google Photos, Drive, anywhere shared): the files stay where they are.",
+  },
   onTrip: {
     title: "On the trip",
     noFly: "Fly from {time} (in {hours} h).",
@@ -997,6 +1008,9 @@ export const en = {
     remove: "Remove",
   },
   mySites: {
+    mapTitle: "Map of your dive sites",
+    noPosition: "Not on the map yet: {names}. Ask your companion to find where they are.",
+    life: "Seen here",
     wouldReturn: "go back: {yes} yes, {no} no",
     title: "Dive sites",
     help: "Every site you have dived, with its dives. Names that differ only in capitals, accents or spaces are one site; merge other names for the same place here, and every dive at it is renamed.",

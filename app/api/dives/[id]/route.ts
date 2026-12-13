@@ -50,6 +50,12 @@ const detailsPatch = z.object({
   siteStars: z.number().int().min(1).max(5).nullable().optional(),
   centre: text,
   wouldReturn: z.enum(["yes", "no"]).nullable().optional(),
+  marineLife: z.array(z.string().max(100)).max(100).nullable().optional(),
+  photos: z
+    .array(z.object({ url: z.string().url().max(2000).regex(/^https:\/\//, "Photo links are https."), caption: z.string().max(200).optional() }))
+    .max(50)
+    .nullable()
+    .optional(),
 });
 
 /** Fills in or changes what the computer didn't record; null or "" removes a field. */

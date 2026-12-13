@@ -55,6 +55,10 @@ export const kitChangeSchema = z.object({
     .array(z.object({ name: z.string().max(200), water: water.nullable(), density: num }))
     .max(200)
     .optional(),
+  sitePositions: z
+    .array(z.object({ name: z.string().max(200), lat: z.number().min(-90).max(90).nullable(), lng: z.number().min(-180).max(180).nullable().optional() }))
+    .max(500)
+    .optional(),
   certs: z
     .array(
       z.object({
