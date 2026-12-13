@@ -147,6 +147,8 @@ export const DESCRIPTIONS = {
   import_uddf:
     "Import a UDDF dive computer export (a .uddf file, or a folder of them) into the dive log. Duplicate dives are skipped.",
   save_dive_summary: "Save a coaching summary (Markdown) for a dive so it shows up in the app.",
+  get_dive_conditions:
+    "The weather and sea at a dive's place and hour (air, wind and gusts, cloud, rain, waves, water temperature), looked up on Open-Meteo and saved on the dive. The place comes from the trip card planned that day, a trip site, or the dive's location or site name on the map; say which place it used. Tides aren't included.",
   get_my_dive_sites:
     "The sites the diver has dived, from the log: one entry per site (spellings that differ only in case, accents or spaces are one), with every dive at it (seq, date, depth, time, score), the deepest, the last dive and the site's water. Use it for questions about a site or before a dive at one the diver knows.",
   rename_dive_site:

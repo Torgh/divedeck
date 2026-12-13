@@ -1,6 +1,7 @@
 "use client";
 
 import type { SiteSuggestion } from "@/lib/diveDefaults";
+import { compass } from "@/lib/conditions";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -175,6 +176,71 @@ function EarlierVersions({ id, onRestored }: { id: string; onRestored: () => voi
 }
 
 /** Whether the dive counts in the stats, and deleting it (to the bin). */
+/** The weather and sea at the dive's place and hour, looked up on Open-Meteo when the diver asks. */
+function Conditions({ data, onChanged }: { data: Data; onChanged: () => void }) {
+  const t = useT();
+  const lang = useLang();
+  const { show } = useUnits();
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const c = data.details.conditions;
+  if (!data.dive.start) return null;
+
+  async function run(method: "POST" | "DELETE") {
+    setBusy(true);
+    setFailure(null);
+    try {
+      await api(`/api/dives/${data.id}/conditions`, method);
+      onChanged();
+    } catch (err) {
+      setFailure((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const parts = c
+    ? [
+        c.airTempC !== null ? t("conditions.air", { temp: show("temperature", c.airTempC) }) : null,
+        c.windKmh !== null
+          ? t("conditions.wind", { speed: `${c.windKmh} km/h`, from: c.windFromDeg !== null ? compass(c.windFromDeg) : "" }) +
+            (c.gustKmh !== null && c.gustKmh > c.windKmh + 5 ? ` ${t("conditions.gusts", { speed: `${c.gustKmh} km/h` })}` : "")
+          : null,
+        c.waveM !== null ? t("conditions.waves", { height: show("depth", c.waveM) }) : null,
+        c.waterTempC !== null ? t("conditions.water", { temp: show("temperature", c.waterTempC) }) : null,
+        c.cloudPercent !== null ? t("conditions.cloud", { percent: c.cloudPercent }) : null,
+        c.rainMm ? t("conditions.rain", { mm: c.rainMm }) : null,
+      ].filter(Boolean)
+    : [];
+  return (
+    <section className="card stack" aria-labelledby="conditions-h">
+      <h2 id="conditions-h">{t("conditions.title")}</h2>
+      {c ? (
+        <>
+          <p>{parts.join(" · ") || t("conditions.none")}</p>
+          <p className="muted">
+            {t("conditions.source", { place: c.place, hour: formatDate(c.hour, true, lang) })}{" "}
+            <button type="button" className="link-button" disabled={busy} onClick={() => void run("POST")}>
+              {t("conditions.again")}
+            </button>{" "}
+            <button type="button" className="link-button" disabled={busy} onClick={() => void run("DELETE")}>
+              {t("conditions.remove")}
+            </button>
+          </p>
+        </>
+      ) : (
+        <div className="row">
+          <button type="button" className="button" disabled={busy} onClick={() => void run("POST")}>
+            {busy ? t("conditions.looking") : t("conditions.get")}
+          </button>
+          <span className="muted">{t("conditions.help")}</span>
+        </div>
+      )}
+      {failure && <div className="error">{failure}</div>}
+    </section>
+  );
+}
+
 function InLog({ data, onChanged }: { data: Data; onChanged: () => void }) {
   const t = useT();
   const router = useRouter();
@@ -301,6 +367,8 @@ export default function DivePage() {
       <MetricCards data={data} detailsHref="#details" />
 
       <DebriefAndFindings data={data} onSaved={reload} />
+
+      <Conditions data={data} onChanged={reload} />
 
       <section className="card" id="details" aria-labelledby="details-h">
         <h2 id="details-h">{t("dive.details")}</h2>
