@@ -1,5 +1,6 @@
 "use client";
 
+import type { SiteSuggestion } from "@/lib/diveDefaults";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -20,7 +21,7 @@ import type { WeightingEstimate } from "@/lib/weighting";
 import type { DiveView } from "@/lib/views";
 import { Command } from "@/components/Command";
 
-type Data = DiveView & { version: string };
+type Data = DiveView & { version: string; siteSuggestions: SiteSuggestion[] };
 
 /** The companion's debrief, and a way to ask for one: here with an API key, or in Claude Code / Codex. */
 function Debrief({ data, onSaved }: { data: Data; onSaved: () => void }) {
@@ -304,7 +305,7 @@ export default function DivePage() {
       <section className="card" id="details" aria-labelledby="details-h">
         <h2 id="details-h">{t("dive.details")}</h2>
         <p className="muted">{t("dive.detailsHelp")}</p>
-        <DetailsForm key={JSON.stringify(data.details) + (kit ? "k" : "")} id={data.id} details={data.details} site={data.dive.site} kit={kit} onSaved={reload} />
+        <DetailsForm key={JSON.stringify(data.details) + (kit ? "k" : "")} id={data.id} details={data.details} site={data.dive.site} kit={kit} onSaved={reload} siteSuggestions={data.siteSuggestions} />
         {data.tanks.length > 0 && (
           <p className="muted">
             {t("dive.tanks", {

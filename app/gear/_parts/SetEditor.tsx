@@ -9,11 +9,12 @@ export function SetEditor({ kit, initial, onDone }: { kit: Kit; initial: GearSet
   const [ballast, setBallast] = useState(str(initial?.ballastKg));
   const [water, setWater] = useState<string>(initial?.water ?? "");
   const [notes, setNotes] = useState(initial?.notes ?? "");
+  const [forNew, setForNew] = useState(!!initial?.forNewDives);
   const { save, busy, failure } = useSave();
   const t = useT();
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const change = { ...(initial ? { id: initial.id } : {}), name: name.trim(), items, ballastKg: num(ballast), water: (water || null) as Water | null, notes: notes.trim() || null };
+    const change = { ...(initial ? { id: initial.id } : {}), name: name.trim(), items, ballastKg: num(ballast), water: (water || null) as Water | null, notes: notes.trim() || null, forNewDives: forNew ? (true as const) : null };
     const saved = await save({ sets: [change] });
     if (saved) onDone(initial?.id ?? [...saved.sets].reverse().find((s) => s.name === name.trim())?.id);
   }
@@ -58,6 +59,13 @@ export function SetEditor({ kit, initial, onDone }: { kit: Kit; initial: GearSet
       <label className="wide">
         {t("details.notes")}
         <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t("setEditor.notesPlaceholder")} />
+      </label>
+      <label className="wide check-row">
+        <input type="checkbox" checked={forNew} onChange={(e) => setForNew(e.target.checked)} />
+        <span>
+          {t("setEditor.forNewDives")}
+          <span className="muted"> {t("setEditor.forNewDivesHelp")}</span>
+        </span>
       </label>
       <div className="row wide">
         <button className="button primary" type="submit" disabled={busy || !name.trim()}>

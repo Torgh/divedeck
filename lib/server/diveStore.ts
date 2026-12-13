@@ -250,7 +250,7 @@ export class DiveStore {
    * back as it was, unless `keepDeleted`: the phone's file brings back what it holds until the phone
    * gets a newer export, and a dive deleted on the PC must not return that way.
    */
-  async importFile(fileName: string, data: Uint8Array, options: { legacyIds?: Map<string, number>; keepDeleted?: boolean } = {}): Promise<ImportResult> {
+  async importFile(fileName: string, data: Uint8Array, options: { legacyIds?: Map<string, number>; keepDeleted?: boolean; fillIn?: (dive: Dive) => DiveDetails } = {}): Promise<ImportResult> {
     const dives = parseUddf(data); // throws UddfParseError on bad input
     const hash = sha256(data);
     const result: ImportResult = { fileName, added: [], duplicates: [] };
@@ -272,6 +272,7 @@ export class DiveStore {
           return true;
         }
         const record = newRecord(id, dive, fileName, hash, now());
+        if (options.fillIn) record.details = options.fillIn(dive);
         const legacyId = options.legacyIds?.get(id);
         if (legacyId !== undefined) record.legacyId = legacyId;
         await this.write(record);

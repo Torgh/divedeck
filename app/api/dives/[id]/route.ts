@@ -1,5 +1,7 @@
 import { z } from "zod";
+import { siteSuggestions } from "@/lib/diveDefaults";
 import { parseGas } from "@/lib/record";
+import { TripStore } from "@/lib/server/tripStore";
 import { BIN_DAYS, DiveStore } from "@/lib/server/diveStore";
 import { KitStore } from "@/lib/server/kitStore";
 import { assertLocal, handle, HttpError, langOf, readBody } from "@/lib/server/http";
@@ -12,9 +14,11 @@ export const GET = handle(async (req, { params }: Ctx) => {
   assertLocal(req);
   const { id } = await params;
   const version = await logVersion();
-  const view = diveView(await new DiveStore().list(), id, langOf(req));
+  const records = await new DiveStore().list();
+  const view = diveView(records, id, langOf(req));
   if (!view) throw new HttpError(404, `No dive with id ${id}.`);
-  return { version, ...view };
+  const record = records.find((r) => r.id === id)!;
+  return { version, ...view, siteSuggestions: siteSuggestions(record, records, await new TripStore().list()) };
 });
 
 const text = z.string().max(2000).nullable().optional();

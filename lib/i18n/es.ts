@@ -446,6 +446,7 @@ export const es: Messages = {
   },
   feel: { light: "Demasiado ligero", ok: "Justo", heavy: "Demasiado pesado" },
   details: {
+    fromTrip: "Planificado: {site} ({trip}), usarlo",
     badVolume: "El volumen de la botella es un número de litros, p. ej. 12.",
     badLead: "El lastre es un número de kilos, p. ej. 8.",
     saved: "Guardado. El análisis de abajo ya lo usa.",
@@ -629,6 +630,8 @@ export const es: Messages = {
     waterAt: "Agua en {name}",
   },
   setEditor: {
+    forNewDives: "Usar en las inmersiones nuevas",
+    forNewDivesHelp: "Las inmersiones nuevas reciben este equipo y el volumen de su botella cuando el ordenador no lo registra.",
     confirmRemove: "¿Quitar el equipo «{name}»? Su material se conserva.",
     name: "Nombre",
     namePlaceholder: "p. ej. Lago, Mar cálido",

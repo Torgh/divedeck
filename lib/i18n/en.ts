@@ -411,6 +411,7 @@ export const en = {
   },
   feel: { light: "Too light", ok: "Just right", heavy: "Too heavy" },
   details: {
+    fromTrip: "Planned: {site} ({trip}), use it",
     badVolume: "The tank volume is a number of litres, e.g. 12.",
     badLead: "The lead is a number of kilograms, e.g. 8.",
     saved: "Saved. The analysis below uses it now.",
@@ -579,6 +580,8 @@ export const en = {
     waterAt: "Water at {name}",
   },
   setEditor: {
+    forNewDives: "Use for new dives",
+    forNewDivesHelp: "New dives get this set, and its tank's volume when the dive computer doesn't record one.",
     confirmRemove: 'Remove the set "{name}"? Its gear stays.',
     name: "Name",
     namePlaceholder: "e.g. Lake, Warm sea",

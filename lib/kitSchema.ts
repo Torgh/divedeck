@@ -42,6 +42,7 @@ export const kitChangeSchema = z.object({
         ballastKg: num,
         water: water.nullable().optional(),
         notes: z.string().max(1000).nullable().optional(),
+        forNewDives: z.literal(true).nullable().optional(),
       }),
     )
     .max(50)

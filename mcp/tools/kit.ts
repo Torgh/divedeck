@@ -68,6 +68,7 @@ export function registerKitTools(server: McpServer) {
               ballast_kg: nullableNumber("The lead usually carried with this set, kg."),
               water: z.enum(["fresh", "brackish", "salt"]).nullable().optional(),
               notes: z.string().nullable().optional(),
+              for_new_dives: z.literal(true).nullable().optional().describe("New dives get this set and its tank's volume; null stops it. One set at most."),
             }),
           )
           .optional(),

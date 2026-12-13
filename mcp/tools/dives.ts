@@ -6,12 +6,13 @@ import { DESCRIPTIONS, diveAnalysis, diveGear, diveProfile, listDives, overview,
 import { manualDive } from "../../lib/manualDive";
 import { siteCatalogue } from "../../lib/siteCatalogue";
 import { renameSite } from "../../lib/server/siteRename";
+import { fillInNewDives } from "../../lib/server/newDives";
 import { analyzeRecord, parseGas } from "../../lib/record";
 import { findSet, KitInputError } from "../../lib/kit";
 import { migrateFromPython } from "../../lib/server/migrate";
 import { pythonDbPath } from "../../lib/server/paths";
 import { UddfParseError } from "../../lib/uddf";
-import { store, kits, tool, READ_ONLY, WRITES, diveRef, find } from "./common";
+import { store, kits, trips, tool, READ_ONLY, WRITES, diveRef, find } from "./common";
 
 /** The dive log: listing, analysis, import, filling in what the computer did not record, migration. */
 export function registerDiveTools(server: McpServer) {
@@ -80,9 +81,10 @@ export function registerDiveTools(server: McpServer) {
         : [resolved];
       if (!files.length) return [{ file: resolved, error: "No .uddf files found" }];
       const results = [];
+      const fillIn = await fillInNewDives(kits(), trips());
       for (const file of files) {
         try {
-          const r = await store().importFile(path.basename(file), new Uint8Array(await fs.readFile(file)));
+          const r = await store().importFile(path.basename(file), new Uint8Array(await fs.readFile(file)), { fillIn });
           results.push({ file, added: r.added.length, duplicates: r.duplicates.length });
         } catch (err) {
           if (!(err instanceof UddfParseError) && !(err as NodeJS.ErrnoException).code) throw err;

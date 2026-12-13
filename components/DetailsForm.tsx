@@ -7,6 +7,7 @@ import { type Kit, type Water, waterOf } from "@/lib/kit";
 import type { WeightingEstimate } from "@/lib/weighting";
 import type { DetailsChange } from "@/lib/phoneEdits";
 import type { DiveDetails, Weighting } from "@/lib/record";
+import type { SiteSuggestion } from "@/lib/diveDefaults";
 import { api } from "./useLive";
 
 /** What the dive computer doesn't record, filled in by the diver. Empty fields are removed. */
@@ -21,6 +22,7 @@ export function DetailsForm({
   onSaved,
   save: keep,
   savedText,
+  siteSuggestions = [],
 }: {
   id: string;
   details: DiveDetails;
@@ -29,6 +31,8 @@ export function DetailsForm({
   onSaved: () => void;
   save?: (change: DetailsChange) => Promise<void>;
   savedText?: string;
+  /** Sites to pick from: the trip's cards on the dive's day first, then the diver's sites. */
+  siteSuggestions?: SiteSuggestion[];
 }) {
   const initial = {
     site: details.site ?? "",
@@ -50,6 +54,7 @@ export function DetailsForm({
   const siteWater = kit ? (waterOf(kit, {}, site)?.water ?? null) : null;
   const water = (form.water || siteWater) as Water | null;
   const estimate = form.gearSetId && water ? kit?.estimates?.[form.gearSetId]?.[water] : undefined;
+  const fromTrip = siteSuggestions.find((s) => s.trip);
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value });
 
   async function save(e: FormEvent) {
@@ -93,7 +98,25 @@ export function DetailsForm({
     <form className="form" onSubmit={save}>
       <label>
         {t("details.site")}
-        <input value={form.site} onChange={set("site")} placeholder={t("details.sitePlaceholder")} />
+        <input value={form.site} onChange={set("site")} placeholder={t("details.sitePlaceholder")} list={siteSuggestions.length ? `sites-${id}` : undefined} />
+        {siteSuggestions.length > 0 && (
+          <datalist id={`sites-${id}`}>
+            {siteSuggestions.map((s) => (
+              <option key={s.name} value={s.name}>
+                {[s.location, s.trip].filter(Boolean).join(" · ")}
+              </option>
+            ))}
+          </datalist>
+        )}
+        {!form.site && fromTrip && (
+          <button
+            type="button"
+            className="link-button"
+            onClick={() => setForm({ ...form, site: fromTrip.name, location: form.location || (fromTrip.location ?? "") })}
+          >
+            {t("details.fromTrip", { site: fromTrip.name, trip: fromTrip.trip! })}
+          </button>
+        )}
       </label>
       <label>
         {t("details.location")}

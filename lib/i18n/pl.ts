@@ -515,6 +515,7 @@ export const pl: Messages = {
   },
   feel: { light: "Za lekko", ok: "W sam raz", heavy: "Za ciężko" },
   details: {
+    fromTrip: "Zaplanowane: {site} ({trip}), użyj",
     badVolume: "Pojemność butli to liczba litrów, np. 12.",
     badLead: "Balast to liczba kilogramów, np. 8.",
     saved: "Zapisano. Analiza poniżej już to uwzględnia.",
@@ -718,6 +719,8 @@ export const pl: Messages = {
     waterAt: "Woda w {name}",
   },
   setEditor: {
+    forNewDives: "Używaj dla nowych nurkowań",
+    forNewDivesHelp: "Nowe nurkowania dostaną ten zestaw i pojemność jego butli, gdy komputer jej nie zapisuje.",
     confirmRemove: "Usunąć zestaw „{name}”? Jego sprzęt zostaje.",
     name: "Nazwa",
     namePlaceholder: "np. Jezioro, Ciepłe morze",

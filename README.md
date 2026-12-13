@@ -29,6 +29,10 @@ seconds on Google Drive).
   page or by telling your companion. A tank size gives the dive its gas consumption; the gas gives
   ppO2, CNS and END. *To sort out* lists what is still missing, and the dashboard saves a tank size or
   a gas for every dive that misses it in one go.
+- **Less to fill in after a dive.** Mark a gear set *Use for new dives* (Gear page): each new dive gets
+  it, and its tank's volume when the dive computer doesn't record one, so the gas consumption works
+  straight away. A dive on a day a TripDeck trip card planned one site gets that site, the trip's
+  place and the card's gas. The site field suggests the day's cards first, then your own sites.
 - **Dive sites** (*More → Sites*): one entry per site, built from the log. Spellings that differ only
   in case, accents or spaces are one site. Each entry has every dive at the site, the deepest, the last
   dive, its water and a map link. Rename a site, or merge two names of the same place, on every dive at
