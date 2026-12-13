@@ -4,6 +4,7 @@
  * problems keep coming back. Numbers only; the coach turns them into advice. Not a dive planner.
  */
 
+import { planGas } from "./gasPlan";
 import { ambientBar, PPO2_DECO_LIMIT, PPO2_WORK_LIMIT, type Severity, SEVERITY_ORDER, SURFACE_BAR } from "./analysis";
 import { type Key, type Lang, type Params, translate } from "./i18n";
 import { pyRound } from "./py";
@@ -20,6 +21,9 @@ export interface PlannedDive {
   dives?: number;
   /** "YYYY-MM-DD". */
   date?: string;
+  /** The tank, when known: litres and start pressure (else the diver's usual, from the log). */
+  tankL?: number;
+  startBar?: number;
 }
 
 export type GasFamily = "air" | "nitrox" | "trimix" | "oxygen";
@@ -78,6 +82,15 @@ export interface DivePrep {
     ppo2AtMaxDepth: number | null;
     /** Maximum operating depth of the mix at ppO2 1.4 bar. */
     modM: number | null;
+    /** The tank the plan below uses, and where it comes from: the plan, or the latest logged dive's. */
+    tankL: number | null;
+    startBar: number | null;
+    tankFrom: "plan" | "log" | null;
+    /** Rock bottom and the turn pressure by thirds at the planned depth (gasPlan.ts); null without depth, RMV or tank. */
+    rockBottomBar: number | null;
+    thirdsTurnBar: number | null;
+    /** How long the usable gas lasts at the planned depth. */
+    minutesAtDepth: number | null;
     /** The richest nitrox that stays at or under ppO2 1.4 bar at the planned depth (21–40 %). */
     bestNitroxPercent: number | null;
     /** Equivalent narcotic depth of a trimix at the planned depth (oxygen counted as narcotic). */
@@ -214,6 +227,16 @@ export function prepareDive(records: DiveRecord[], plan: PlannedDive, today = ne
   const bestNitrox = bar === null ? null : Math.min(40, Math.floor((PPO2_WORK_LIMIT / bar) * 100));
   const end = bar !== null && gas?.he ? pyRound(Math.max(0, (bar * (1 - gas.he) - 1) * 10), 1) : null;
 
+  // The tank: the plan's, else the latest logged one; the start pressure the diver usually fills to.
+  const tanks = log.flatMap((d) => {
+    const tank = effectiveDive(records.find((r) => r.id === d.row.id)!).tanks[0];
+    return tank?.volumeL ? [{ volumeL: tank.volumeL, startBar: tank.startBar }] : [];
+  });
+  const tankL = plan.tankL ?? tanks.at(-1)?.volumeL ?? null;
+  const tankFrom = plan.tankL ? "plan" : tankL !== null ? "log" : null;
+  const startBar = plan.startBar ?? median(tanks.slice(-10).flatMap((x) => (x.startBar ? [x.startBar] : []))) ?? (tankL !== null ? 200 : null);
+  const gasPlan = depth !== null && rmv !== null && tankL !== null && startBar !== null ? planGas({ depthM: depth, tankL, startBar, rmvLMin: rmv, o2: gas?.o2 ?? undefined, he: gas?.he ?? undefined }) : null;
+
   const recent = log.slice(-10);
   const counts = new Map<string, { severity: Severity; dives: number }>();
   for (const d of recent) {
@@ -249,6 +272,8 @@ export function prepareDive(records: DiveRecord[], plan: PlannedDive, today = ne
   if (gas?.family === "air" && depth !== null && depth > NARCOSIS_DEPTH_M) notes.push(t("prep.airNarcosis", { depth, end: pyRound(depth, 1) }));
   if (end !== null && end > NARCOSIS_DEPTH_M) notes.push(t("prep.endNarcosis", { end, depth: depth! }));
   if (log.length && rmv === null) notes.push(t("prep.noRmv"));
+  if (gasPlan?.notEnoughGas) notes.push(t("prep.notEnoughGas", { start: startBar!, rb: gasPlan.rockBottomBar, depth: depth! }));
+  else if (gasPlan) notes.push(t("prep.turnAt", { turn: gasPlan.thirdsTurnBar, rb: gasPlan.rockBottomBar, tank: tankL!, start: startBar!, rmv: pyRound(rmv!, 1) }));
   if ((plan.dives ?? 1) >= 2) notes.push(t("prep.twoDives", { n: plan.dives! }));
   if (recurring.length) notes.push(recurringNote(recurring, lang));
   if (plan.site && log.length && !atSite.length) notes.push(t("prep.firstAtSite", { site: plan.site }));
@@ -277,6 +302,12 @@ export function prepareDive(records: DiveRecord[], plan: PlannedDive, today = ne
       modM: mod,
       bestNitroxPercent: bestNitrox === null ? null : Math.max(21, bestNitrox),
       endM: end,
+      tankL,
+      startBar: tankL === null ? null : startBar,
+      tankFrom,
+      rockBottomBar: gasPlan?.rockBottomBar ?? null,
+      thirdsTurnBar: gasPlan?.thirdsTurnBar ?? null,
+      minutesAtDepth: gasPlan ? pyRound(gasPlan.minutesAtDepth, 0) : null,
     },
     recurringIssues: recurring,
     notes,

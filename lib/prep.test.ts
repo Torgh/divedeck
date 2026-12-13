@@ -73,7 +73,21 @@ describe("prepareDive", () => {
       modM: 33.8,
       bestNitroxPercent: 27,
       endM: null,
+      tankL: 15,
+      startBar: 210,
+      tankFrom: "log",
+      rockBottomBar: 100,
+      thirdsTurnBar: 175,
+      minutesAtDepth: 17,
     });
+    expect(prep.notes).toContain("Gas plan: turn at 175 bar (thirds), start the ascent by 100 bar at the latest (rock bottom). From a 15 L tank at 210 bar and the diver's RMV of 19.3 L/min.");
+    // The plan's own tank, and one too small for the depth.
+    expect(prepareDive(records, { maxDepthM: 18, gas: "air", tankL: 12, startBar: 200 }, TODAY).gasPlan).toMatchObject({ tankL: 12, startBar: 200, tankFrom: "plan" });
+    const small = prepareDive(records, { maxDepthM: 40, gas: "air", tankL: 5, startBar: 100 }, TODAY);
+    expect(small.notes.some((n) => n.startsWith("The plan doesn't have enough gas: 100 bar"))).toBe(true);
+    // No depth: no plan.
+    expect(prepareDive(records, {}, TODAY).gasPlan).toMatchObject({ rockBottomBar: null, thirdsTurnBar: null, minutesAtDepth: null });
+    expect(prepareDive([], { maxDepthM: 18 }, TODAY).gasPlan).toMatchObject({ tankL: null, startBar: null, tankFrom: null });
     expect(prep.recurringIssues[0]).toEqual({ title: "Ascent faster than recommended", severity: "warning", dives: 3, of: 9 });
     // 1.604 bar rounds to 1.6 but is over the limit.
     expect(prep.notes[0]).toMatch(/^ppO2 1.6 bar at 40 m is over 1.6 bar: this gas is not safe/);

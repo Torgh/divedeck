@@ -81,6 +81,13 @@ function Facts({ card }: { card: TripCardView }) {
         <div className="value">{show("flow", g.consumptionAtMaxDepthLMin, 0)}</div>
         <div className="note">{t("prep.ui.yourRmv", { rmv: show("flow", g.rmvLMin) })}</div>
       </div>
+      <div className={`tile ${g.rockBottomBar !== null && g.startBar !== null && g.rockBottomBar >= g.startBar ? "warn" : ""}`}>
+        <div className="label">{t("prep.ui.turnLabel")}</div>
+        <div className="value">{g.thirdsTurnBar !== null ? `${g.thirdsTurnBar} / ${g.rockBottomBar} bar` : "–"}</div>
+        <div className="note">
+          {g.tankL !== null ? t("prep.ui.turnNote", { tank: g.tankL, start: g.startBar ?? 0, min: g.minutesAtDepth ?? "–" }) : t("prep.ui.noTank")}
+        </div>
+      </div>
       <div className="tile">
         <div className="label">{t("prep.ui.ppo2AtMax")}</div>
         <div className="value">{formatNumber(g.ppo2AtMaxDepth, 2, "bar", lang)}</div>

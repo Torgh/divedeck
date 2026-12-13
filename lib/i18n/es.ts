@@ -134,6 +134,8 @@ export const es: Messages = {
     airNarcosis: "Aire a {depth} m: espera narcosis (END {end} m).",
     endNarcosis: "END {end} m a {depth} m: conviene planificar la narcosis.",
     noRmv: "No hay consumo de gas en la bitácora: rellena los volúmenes de las botellas (update_dive) para planificar el gas con el RMV del buceador.",
+    notEnoughGas: "El plan no tiene gas suficiente: {start} bar no cubre la reserva mínima (rock bottom) de {rb} bar a {depth} m. Usa una botella mayor, una carga completa o un plan menos profundo.",
+    turnAt: "Plan de gas: da la vuelta a {turn} bar (tercios) y empieza el ascenso como tarde a {rb} bar (rock bottom). Con una botella de {tank} L a {start} bar y el RMV del buceador de {rmv} L/min.",
     twoDives: plural({
       one: "{n} inmersión en esta salida.",
       other: "{n} inmersiones en esta salida: planifica el intervalo en superficie y la segunda inmersión menos profunda que la primera.",
@@ -188,6 +190,9 @@ export const es: Messages = {
       noRepeat: "ningún problema se repite en tus últimas inmersiones",
       gasPlan: "Plan de gas",
       noRmv: "Aún sin RMV",
+      turnLabel: "Vuelta / rock bottom",
+      turnNote: "{tank} L a {start} bar · {min} min en el fondo",
+      noTank: "Botella desconocida",
       rmvFrom: plural({ one: "tu RMV, de {n} inmersión", other: "tu RMV, de {n} inmersiones" }),
       addTanks: "añade el tamaño de tus botellas",
       addTanksPc: "añade el tamaño de tus botellas en el PC",
