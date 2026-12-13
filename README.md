@@ -34,6 +34,10 @@ seconds on Google Drive).
   sample dives can be taken out on the Import page in one go. A dive that should stay in the log but
   not count (a course, a pool session, borrowed kit) can be **left out of the stats**: the trends and
   progress charts skip it.
+- **Earlier versions:** each change to what was filled in on a dive, or to its debrief, keeps the
+  version before it (the last 5). The dive page lists them with what is different now and brings one
+  back; the version it replaces is kept too. Bin and versions stay where they are when the log moves
+  to another place.
 - **Export for phone.** *Settings → Export for phone* saves the whole log in one
   `DiveDeck <date>.divedeck.json` file: the dives with what you filled in and their debriefs, the trips
   with their preparation, your kit and the units you chose (not the original UDDF files). It is the

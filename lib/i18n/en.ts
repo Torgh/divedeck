@@ -659,6 +659,13 @@ export const en = {
     count: plural({ one: "{n} dive", other: "{n} dives" }),
   },
   dive: {
+    versions: "Earlier versions",
+    versionsHelp: "The last {n} versions of what was filled in and of the debrief. Restoring one keeps the current one here too.",
+    versionFrom: "Replaced {date}",
+    versionChanged: "Different now: {fields}",
+    versionSame: "Same as now",
+    restoreVersion: "Restore this version",
+    confirmRestoreVersion: "Bring back the details and debrief replaced on {date}?",
     inLog: "This dive in the log",
     leaveOut: "Leave out of the stats",
     leaveOutHelp: "For a course, a pool session or borrowed kit: the dive stays in the log, but not in the trends and progress charts.",

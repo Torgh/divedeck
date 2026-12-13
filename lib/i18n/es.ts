@@ -709,6 +709,13 @@ export const es: Messages = {
     count: plural({ one: "{n} inmersión", other: "{n} inmersiones" }),
   },
   dive: {
+    versions: "Versiones anteriores",
+    versionsHelp: "Las últimas {n} versiones de lo que se rellenó y del análisis. Al recuperar una, la actual también se guarda aquí.",
+    versionFrom: "Reemplazada {date}",
+    versionChanged: "Ahora es distinto: {fields}",
+    versionSame: "Igual que ahora",
+    restoreVersion: "Recuperar esta versión",
+    confirmRestoreVersion: "¿Recuperar los detalles y el análisis reemplazados el {date}?",
     inLog: "Esta inmersión en el registro",
     leaveOut: "No contar en las estadísticas",
     leaveOutHelp: "Un curso, una sesión en piscina o equipo prestado: la inmersión sigue en el registro, pero no en las tendencias ni en los gráficos de progreso.",

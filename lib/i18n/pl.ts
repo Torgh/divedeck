@@ -798,6 +798,13 @@ export const pl: Messages = {
     count: plural({ one: "{n} nurkowanie", few: "{n} nurkowania", many: "{n} nurkowań", other: "{n} nurkowania" }),
   },
   dive: {
+    versions: "Wcześniejsze wersje",
+    versionsHelp: "Ostatnie {n} wersji tego, co zostało uzupełnione, i debriefu. Przywrócenie jednej zachowuje tu też obecną.",
+    versionFrom: "Zastąpiona {date}",
+    versionChanged: "Teraz inaczej: {fields}",
+    versionSame: "Tak samo jak teraz",
+    restoreVersion: "Przywróć tę wersję",
+    confirmRestoreVersion: "Przywrócić szczegóły i debrief zastąpione {date}?",
     inLog: "To nurkowanie w dzienniku",
     leaveOut: "Nie licz do statystyk",
     leaveOutHelp: "Kurs, basen albo pożyczony sprzęt: nurkowanie zostaje w dzienniku, ale nie trafia do trendów i wykresów postępów.",

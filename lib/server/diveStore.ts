@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { type Dive, fingerprint } from "../dive";
-import { applyDetailsPatch, BIN_DAYS, chronological, effectiveDive, type DetailsPatch, type DiveRecord, newRecord, RECORD_FORMAT, recordFileName, type Review } from "../record";
+import { applyDetailsPatch, BIN_DAYS, chronological, HISTORY_KEEP, type DiveDetails, effectiveDive, type DetailsPatch, type DiveRecord, newRecord, RECORD_FORMAT, recordFileName, type Review } from "../record";
 import { PARSER_VERSION, parseUddf } from "../uddf";
 import { activeBackend, type Backend, type StoredFile } from "./backends";
 import { withLock } from "./files";
@@ -13,7 +13,7 @@ export interface ImportResult {
 
 export class DiveNotFoundError extends Error {}
 
-export { BIN_DAYS };
+export { BIN_DAYS, HISTORY_KEEP };
 const BINNED = "divedeck/deleted-dive";
 
 /** A deleted dive in the bin, as it was when deleted. */
@@ -24,6 +24,23 @@ export interface BinnedDive {
 }
 
 const binName = (id: string) => `${id}.dive.json`;
+
+const VERSION = "divedeck/dive-version";
+
+/** What was filled in on a dive (details and debrief) before a change replaced it. */
+export interface DiveVersion {
+  format: typeof VERSION;
+  /** When this version was saved, and when a change replaced it. */
+  savedAt: string;
+  replacedAt: string;
+  details: DiveDetails;
+  review: Review | null;
+}
+
+const versionPrefix = (id: string) => `${id}.`;
+const versionName = (id: string, at: string) => `${id}.${at.replace(/[-:.]/g, "")}.json`;
+const sameFilledIn = (a: { details: DiveDetails; review: Review | null }, b: { details: DiveDetails; review: Review | null }) =>
+  JSON.stringify(a.details) === JSON.stringify(b.details) && JSON.stringify(a.review) === JSON.stringify(b.review);
 
 /** What the bin shows of a deleted dive: enough to recognise it, and until when it can come back. */
 export function binRow({ record, deletedAt }: BinnedDive) {
@@ -163,8 +180,43 @@ export class DiveStore {
       const record = structuredClone(stored);
       change(record);
       record.updatedAt = now();
+      // What was filled in before is kept, so a wrong edit or a replaced debrief can be undone.
+      if (!sameFilledIn(stored, record)) await this.keepVersion(stored, record.updatedAt);
       await this.write(record);
       return record;
+    });
+  }
+
+  private async keepVersion(stored: DiveRecord, replacedAt: string): Promise<void> {
+    const version: DiveVersion = { format: VERSION, savedAt: stored.updatedAt, replacedAt, details: stored.details, review: stored.review };
+    await this.backend.write("history", versionName(stored.id, replacedAt), JSON.stringify(version, null, 1) + "\n");
+    const mine = (await this.backend.list("history")).map((f) => f.name).filter((n) => n.startsWith(versionPrefix(stored.id))).sort();
+    for (const name of mine.slice(0, Math.max(0, mine.length - HISTORY_KEEP))) await this.backend.remove("history", name);
+  }
+
+  /** The earlier versions of what was filled in on a dive, newest first. */
+  async versions(id: string): Promise<DiveVersion[]> {
+    const names = (await this.backend.list("history")).map((f) => f.name).filter((n) => n.startsWith(versionPrefix(id)));
+    const out: DiveVersion[] = [];
+    for (const name of names) {
+      try {
+        const data = await this.backend.read("history", name);
+        const json = data && (JSON.parse(new TextDecoder().decode(data)) as DiveVersion);
+        if (json?.format === VERSION) out.push(json);
+      } catch {
+        // a broken copy: skipped
+      }
+    }
+    return out.sort((a, b) => b.replacedAt.localeCompare(a.replacedAt));
+  }
+
+  /** Brings back an earlier version's details and debrief; the current ones become a version in turn. */
+  async restoreVersion(id: string, replacedAt: string): Promise<DiveRecord> {
+    const version = (await this.versions(id)).find((v) => v.replacedAt === replacedAt);
+    if (!version) throw new DiveNotFoundError(`No earlier version of dive ${id} from ${replacedAt}.`);
+    return this.update(id, (record) => {
+      record.details = structuredClone(version.details);
+      record.review = structuredClone(version.review);
     });
   }
 
@@ -311,6 +363,7 @@ export class DiveStore {
       const live = (await this.records()).some((e) => e.record.source.sha256 === hash);
       const binned = await Promise.all((await this.backend.list("bin")).map((f) => this.readBinned(f.name)));
       if (!live && !binned.some((b) => b?.record.source.sha256 === hash)) await this.backend.remove("originals", originalName(hash));
+      for (const f of await this.backend.list("history")) if (f.name.startsWith(versionPrefix(id))) await this.backend.remove("history", f.name);
     });
   }
 
