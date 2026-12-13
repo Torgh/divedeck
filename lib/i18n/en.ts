@@ -760,6 +760,28 @@ export const en = {
     empty: "Your dive log is empty. <a>Import your dives</a> from a UDDF export, migrate the Python version's log, or load the sample dives.",
     dataFolder: "Data folder: {folder}",
   },
+  few: {
+    title: "Your first dives",
+    help: "Trends start after 3 dives deeper than 5 m ({n} to go). Until then, your latest dive next to what is typical:",
+    next: "On your next dive:",
+    typical: {
+      rmvLMin: "typical 12–20 L/min; new divers often 20–25",
+      maxAscentRateMMin: "9 m/min or slower",
+      safetyStopS: "3 minutes at 5 m",
+    },
+    verdict: {
+      good: "Good",
+      ok: "Close",
+      work: "Work on it",
+    },
+    focus: {
+      rmvLMin: "breathe slowly and deeply, move less: fins only, arms still, and trim flat.",
+      maxAscentRateMMin: "come up slower: watch the computer's ascent bar, and dump air from the BCD before you rise.",
+      safetyStopS: "hold the safety stop at 5 m for the full 3 minutes.",
+      fillTank: "fill in the tank volume on the dive (or mark a gear set for new dives), so your breathing can be measured.",
+      keepGoing: "keep diving like this: three dives and your trends start.",
+    },
+  },
   goals: {
     title: "Working on",
     refresher: "Your last dive was {months} months ago. Before a deep or demanding dive, do a refresher: a pool session or a shallow check-out dive with an instructor (mask clearing, regulator recovery, buoyancy).",

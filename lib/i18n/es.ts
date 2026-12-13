@@ -810,6 +810,28 @@ export const es: Messages = {
     empty: "Tu bitácora está vacía. <a>Importa tus inmersiones</a> desde una exportación UDDF, migra la bitácora de la versión en Python o carga las inmersiones de ejemplo.",
     dataFolder: "Carpeta de datos: {folder}",
   },
+  few: {
+    title: "Tus primeras inmersiones",
+    help: "Las tendencias empiezan tras 3 inmersiones de más de 5 m (faltan {n}). Hasta entonces, tu última inmersión junto a lo típico:",
+    next: "En tu próxima inmersión:",
+    typical: {
+      rmvLMin: "lo típico, 12–20 L/min; al principio a menudo 20–25",
+      maxAscentRateMMin: "9 m/min o más despacio",
+      safetyStopS: "3 minutos a 5 m",
+    },
+    verdict: {
+      good: "Bien",
+      ok: "Cerca",
+      work: "A mejorar",
+    },
+    focus: {
+      rmvLMin: "respira lento y profundo, muévete menos: solo aletas, brazos quietos y posición horizontal.",
+      maxAscentRateMMin: "sube más despacio: mira la barra de ascenso del ordenador y vacía el jacket antes de subir.",
+      safetyStopS: "mantén la parada a 5 m los 3 minutos completos.",
+      fillTank: "rellena el volumen de la botella en la inmersión (o marca un equipo para las nuevas), para poder medir tu respiración.",
+      keepGoing: "sigue así: con tres inmersiones empiezan tus tendencias.",
+    },
+  },
   goals: {
     title: "En qué trabajas",
     refresher: "Tu última inmersión fue hace {months} meses. Antes de una inmersión profunda o exigente, haz un repaso: una sesión en piscina o una inmersión de comprobación poco profunda con un instructor (vaciado de máscara, recuperación del regulador, flotabilidad).",
