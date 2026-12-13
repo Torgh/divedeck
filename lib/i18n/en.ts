@@ -237,6 +237,7 @@ export const en = {
     copied: "Copied",
     save: "Save",
     saving: "Saving…",
+    notSaved: "Not saved: {reason}",
     saved: "Saved ✓",
     savedOn: "Saved {date}",
     cancel: "Cancel",

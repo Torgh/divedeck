@@ -306,6 +306,7 @@ export const pl: Messages = {
     copied: "Skopiowano",
     save: "Zapisz",
     saving: "Zapisywanie…",
+    notSaved: "Nie zapisano: {reason}",
     saved: "Zapisano ✓",
     savedOn: "Zapisano {date}",
     cancel: "Anuluj",

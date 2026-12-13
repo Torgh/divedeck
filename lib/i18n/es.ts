@@ -269,6 +269,7 @@ export const es: Messages = {
     copied: "Copiado",
     save: "Guardar",
     saving: "Guardando…",
+    notSaved: "No guardado: {reason}",
     saved: "Guardado ✓",
     savedOn: "Guardado el {date}",
     cancel: "Cancelar",
