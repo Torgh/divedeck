@@ -27,6 +27,10 @@ export const en = {
       title: "Ascent faster than recommended",
       detail: "{s}s spent ascending faster than {limit} m/min (peak {rate} m/min). Aim for 9-10 m/min, and slower in the last 6 m.",
     },
+    fastFinalAscent: {
+      title: "Last metres too fast",
+      detail: "From 3 m to the surface at {rate} m/min. Take about a minute for the last 3 m: the pressure changes most there.",
+    },
     controlledAscent: { title: "Controlled ascent", detail: "Ascent rate stayed within limits (peak {rate} m/min)." },
     ceilingViolated: {
       title: "Deco ceiling violated",
@@ -362,6 +366,7 @@ export const en = {
     maxPpo2: "max ppO2 {ppo2}",
     safety: "Safety",
     timeAt: "Time at {range}",
+    lastMetres: "Last {range}",
     lowestNdl: "Lowest NDL",
     deco: "Decompression",
     yes: "yes",
@@ -990,6 +995,7 @@ export const en = {
       tankEmpty: "Surfaced with {bar} bar: too little to help a buddy out of gas. Work out the rock bottom before the dive (Plan tab) and start the ascent there.",
       reserveLow: "Surfaced with {bar} bar, under the {reserve} bar reserve. Set a turn pressure before the dive and check the gauge every few minutes.",
       fastAscent: "Faster than {limit} m/min for {s} s (peak {rate} m/min). Go up by the computer's rate indicator and dump gas early.",
+      finalAscent: "Your last 3 m went at {rate} m/min. After the safety stop, take about a minute to the surface, with one hand on the inflator.",
       stopShort: "Safety stop only {time} at 3–6 m: aim for 3 minutes or more.",
       atBottom: " ({bottom} L/min at the bottom)",
       rmvHigh: "RMV {rmv} L/min{bottom}: hard breathing. Long, slow exhales, still hands, less finning, and check your trim.",

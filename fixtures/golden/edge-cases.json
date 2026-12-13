@@ -2452,6 +2452,7 @@
      "max_ascent_rate_m_min": 9.0,
      "avg_ascent_rate_m_min": 2.8,
      "fast_ascent_seconds": 0,
+     "final_ascent_rate_m_min": 9,
      "max_descent_rate_m_min": 20.0,
      "max_ppo2": 1.61,
      "min_ppo2": 0.35,
@@ -2471,7 +2472,7 @@
      "alarms": [
       "ascent"
      ],
-     "score": 30
+     "score": 28
     },
     "findings": [
      {
@@ -2493,6 +2494,11 @@
       "severity": "warning",
       "title": "Dive computer alarm",
       "detail": "Your computer logged the alarm: ascent."
+     },
+     {
+      "severity": "info",
+      "title": "Last metres too fast",
+      "detail": "From 3 m to the surface at 9.0 m/min. Take about a minute for the last 3 m: the pressure changes most there."
      },
      {
       "severity": "good",
@@ -3020,6 +3026,7 @@
      "max_ascent_rate_m_min": 25.0,
      "avg_ascent_rate_m_min": 22.0,
      "fast_ascent_seconds": 110,
+     "final_ascent_rate_m_min": 25,
      "max_descent_rate_m_min": 39.0,
      "max_ppo2": 0.36,
      "min_ppo2": 0.14,
@@ -3035,7 +3042,7 @@
       "Tx 10/70"
      ],
      "alarms": [],
-     "score": 18
+     "score": 16
     },
     "findings": [
      {
@@ -3062,6 +3069,11 @@
       "severity": "warning",
       "title": "Sawtooth profile",
       "detail": "3 repeated ascents/descents of 4 m or more. Yo-yo profiles increase DCS risk."
+     },
+     {
+      "severity": "info",
+      "title": "Last metres too fast",
+      "detail": "From 3 m to the surface at 25.0 m/min. Take about a minute for the last 3 m: the pressure changes most there."
      },
      {
       "severity": "info",
@@ -3909,6 +3921,7 @@
      "max_ascent_rate_m_min": 15.0,
      "avg_ascent_rate_m_min": 9.3,
      "fast_ascent_seconds": 0,
+     "final_ascent_rate_m_min": 15,
      "max_descent_rate_m_min": 16.5,
      "max_ppo2": 1.55,
      "min_ppo2": 0.54,
@@ -3924,9 +3937,14 @@
       "EAN36"
      ],
      "alarms": [],
-     "score": 50
+     "score": 40
     },
     "findings": [
+     {
+      "severity": "warning",
+      "title": "Last metres too fast",
+      "detail": "From 3 m to the surface at 15.0 m/min. Take about a minute for the last 3 m: the pressure changes most there."
+     },
      {
       "severity": "warning",
       "title": "Short or missing safety stop",
@@ -4920,6 +4938,7 @@
      "max_ascent_rate_m_min": 18.0,
      "avg_ascent_rate_m_min": 8.2,
      "fast_ascent_seconds": 120,
+     "final_ascent_rate_m_min": 18,
      "max_descent_rate_m_min": 18.0,
      "max_ppo2": 1.66,
      "min_ppo2": 0.58,
@@ -4935,7 +4954,7 @@
       "EAN36"
      ],
      "alarms": [],
-     "score": 55
+     "score": 53
     },
     "findings": [
      {
@@ -4952,6 +4971,11 @@
       "severity": "warning",
       "title": "Elevated CNS oxygen loading",
       "detail": "CNS ~70.2%. Monitor cumulative exposure on repetitive days."
+     },
+     {
+      "severity": "info",
+      "title": "Last metres too fast",
+      "detail": "From 3 m to the surface at 18.0 m/min. Take about a minute for the last 3 m: the pressure changes most there."
      },
      {
       "severity": "good",
@@ -5037,6 +5061,7 @@
      "max_ascent_rate_m_min": 0.0,
      "avg_ascent_rate_m_min": 0.0,
      "fast_ascent_seconds": 0,
+     "final_ascent_rate_m_min": null,
      "max_descent_rate_m_min": -0.0,
      "max_ppo2": null,
      "min_ppo2": null,

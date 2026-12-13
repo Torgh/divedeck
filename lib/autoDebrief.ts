@@ -6,6 +6,7 @@
 import {
   ASCENT_CRIT_M_MIN,
   ASCENT_WARN_M_MIN,
+  FINAL_ASCENT_WARN_M_MIN,
   type DiveMetrics,
   NDL_INFO_MIN,
   PPO2_WORK_LIMIT,
@@ -46,6 +47,11 @@ export function autoDebrief(m: DiveMetrics, averages: Partial<Record<keyof DiveM
     work.push(t("debrief.work.fastAscent", { s: m.fastAscentSeconds, rate: n(m.maxAscentRateMMin), limit: ASCENT_WARN_M_MIN }));
     drills.push("ascent");
   } else if (m.maxDepthM > 3) good.push(t("debrief.good.ascent", { rate: n(m.maxAscentRateMMin) }));
+  const final = m.finalAscentRateMMin ?? null;
+  if (final !== null && final > FINAL_ASCENT_WARN_M_MIN) {
+    work.push(t("debrief.work.finalAscent", { rate: n(final) }));
+    if (!drills.includes("ascent")) drills.push("ascent");
+  }
 
   if (!m.hadDeco && m.maxDepthM >= 10) {
     if (m.safetyStopS >= SAFETY_STOP_S) good.push(t("debrief.good.stop", { time: formatSeconds(m.safetyStopS, lang) }));

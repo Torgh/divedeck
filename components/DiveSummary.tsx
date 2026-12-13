@@ -82,6 +82,12 @@ export function MetricCards({ data, detailsHref }: { data: DiveView; detailsHref
           <span>{t("summary.peakAscent")}</span>
           <strong>{show("speed", m.maxAscentRateMMin)}</strong>
         </div>
+        {m.finalAscentRateMMin != null && (
+          <div className="kv">
+            <span>{t("summary.lastMetres", { range: system === "imperial" ? "10 ft" : "3 m" })}</span>
+            <strong>{show("speed", m.finalAscentRateMMin)}</strong>
+          </div>
+        )}
         {average.length > 0 && <span className="foot">{t("summary.yourAverage", { values: average.join(" · ") })}</span>}
       </div>
 

@@ -13,6 +13,11 @@ import { formatFixed, pyFloat, pyMax, pyMean, pyMin, pyRound, pySignedFloat, pyS
 export const SURFACE_BAR = 1.013;
 export const ASCENT_WARN_M_MIN = 10;
 export const ASCENT_CRIT_M_MIN = 18;
+/** The last metres: from 3 m to 1 m (where computers stop logging), which should take about a minute. */
+export const FINAL_ASCENT_FROM_M = 3;
+export const FINAL_ASCENT_TO_M = 1;
+export const FINAL_ASCENT_WARN_M_MIN = 9;
+export const FINAL_ASCENT_INFO_M_MIN = 6;
 export const PPO2_WORK_LIMIT = 1.4;
 export const PPO2_DECO_LIMIT = 1.6;
 export const PPO2_HYPOXIC = 0.16;
@@ -60,6 +65,8 @@ export interface DiveMetrics {
   maxAscentRateMMin: number;
   avgAscentRateMMin: number;
   fastAscentSeconds: number;
+  /** From 3 m to 1 m on the last way up; null when the dive never went below 5 m or didn't reach the surface. */
+  finalAscentRateMMin: number | null;
   maxDescentRateMMin: number;
   maxPpo2: number | null;
   minPpo2: number | null;
@@ -127,6 +134,37 @@ function windowedRates(times: number[], depths: number[], windowS = 30): [number
 export function ppo2Series(dive: Dive): (number | null)[] {
   const mixes = mixTimeline(dive);
   return dive.samples.map((sample, i) => sample.ppo2 ?? (mixes[i] ? mixes[i]!.o2 * ambientBar(sample.depthM) : null));
+}
+
+/**
+ * The rate over the last metres (3 m → 1 m), from where the profile last crosses 3 m going up to where
+ * it next reaches 1 m, both interpolated between samples. A 30 s window smooths a short dash to the
+ * surface into the safety stop before it, so it is measured on its own.
+ */
+export function finalAscentRate(times: number[], depths: number[]): number | null {
+  if (!depths.length || Math.max(...depths) < 5) return null;
+  let a = -1;
+  for (let i = depths.length - 1; i >= 0; i--) {
+    if (depths[i] >= FINAL_ASCENT_FROM_M) {
+      a = i;
+      break;
+    }
+  }
+  if (a < 0 || a + 1 >= depths.length) return null;
+  let b = -1;
+  for (let i = a + 1; i < depths.length; i++) {
+    if (depths[i] <= FINAL_ASCENT_TO_M) {
+      b = i;
+      break;
+    }
+  }
+  if (b < 0) return null;
+  const cross = (i: number, j: number, depth: number) =>
+    depths[i] === depths[j] ? times[j] : times[i] + ((times[j] - times[i]) * (depths[i] - depth)) / (depths[i] - depths[j]);
+  const from = cross(a, a + 1, FINAL_ASCENT_FROM_M);
+  const to = cross(b - 1, b, FINAL_ASCENT_TO_M);
+  const dt = to - from;
+  return dt > 0 ? ((FINAL_ASCENT_FROM_M - FINAL_ASCENT_TO_M) / dt) * 60 : null;
 }
 
 export function ascentRateSeries(dive: Dive): [number, number, number][] {
@@ -247,6 +285,7 @@ export function analyzeDive(dive: Dive, lang: Lang = "en"): DiveAnalysis {
     maxAscentRateMMin: pyRound(maxAscent, 1),
     avgAscentRateMMin: ascending.length ? pyRound(pyMean(ascending), 1) : 0,
     fastAscentSeconds: fastAscentS,
+    finalAscentRateMMin: roundOrNull(finalAscentRate(times, depths), 1),
     maxDescentRateMMin: pyRound(maxDescent, 1),
     maxPpo2: roundOrNull(maxPpo2, 2),
     minPpo2: roundOrNull(minPpo2, 2),
@@ -341,6 +380,13 @@ function diveFindings(m: DiveMetrics, lang: Lang): Finding[] {
     add("warning", "fastAscent", { s: m.fastAscentSeconds, limit: fixed0(ASCENT_WARN_M_MIN), rate: f(m.maxAscentRateMMin) });
   } else if (m.maxDepthM > 3) {
     add("good", "controlledAscent", { rate: f(m.maxAscentRateMMin) });
+  }
+  // Older saved metrics have no final ascent rate.
+  const final = m.finalAscentRateMMin ?? null;
+  if (final !== null && final > FINAL_ASCENT_INFO_M_MIN) {
+    // One penalty for one habit: with a fast ascent already reported, the last metres are a note.
+    const fastAlready = m.maxAscentRateMMin > ASCENT_CRIT_M_MIN || m.fastAscentSeconds > 20;
+    add(final > FINAL_ASCENT_WARN_M_MIN && !fastAlready ? "warning" : "info", "fastFinalAscent", { rate: f(final) });
   }
 
   if (m.ceilingViolationS > 0) {

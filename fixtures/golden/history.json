@@ -21,6 +21,7 @@
    "max_ascent_rate_m_min": 14.0,
    "avg_ascent_rate_m_min": 3.3,
    "fast_ascent_seconds": 90,
+   "final_ascent_rate_m_min": 30,
    "max_descent_rate_m_min": 15.0,
    "max_ppo2": 0.59,
    "min_ppo2": 0.27,
@@ -36,11 +37,12 @@
     "Air"
    ],
    "alarms": [],
-   "score": 70,
+   "score": 68,
    "finding_titles": [
     "Ascent faster than recommended",
     "Short or missing safety stop",
-    "Sawtooth profile"
+    "Sawtooth profile",
+    "Last metres too fast"
    ],
    "worst_severity": "warning",
    "has_summary": false
@@ -62,6 +64,7 @@
    "max_ascent_rate_m_min": 13.0,
    "avg_ascent_rate_m_min": 3.6,
    "fast_ascent_seconds": 70,
+   "final_ascent_rate_m_min": 13,
    "max_descent_rate_m_min": 15.0,
    "max_ppo2": 0.63,
    "min_ppo2": 0.27,
@@ -77,11 +80,12 @@
     "Air"
    ],
    "alarms": [],
-   "score": 70,
+   "score": 68,
    "finding_titles": [
     "Ascent faster than recommended",
     "Short or missing safety stop",
-    "Sawtooth profile"
+    "Sawtooth profile",
+    "Last metres too fast"
    ],
    "worst_severity": "warning",
    "has_summary": false
@@ -103,6 +107,7 @@
    "max_ascent_rate_m_min": 12.0,
    "avg_ascent_rate_m_min": 2.9,
    "fast_ascent_seconds": 70,
+   "final_ascent_rate_m_min": 12,
    "max_descent_rate_m_min": 18.0,
    "max_ppo2": 1.09,
    "min_ppo2": 0.42,
@@ -118,10 +123,11 @@
     "EAN32"
    ],
    "alarms": [],
-   "score": 80,
+   "score": 78,
    "finding_titles": [
     "Ascent faster than recommended",
-    "Short or missing safety stop"
+    "Short or missing safety stop",
+    "Last metres too fast"
    ],
    "worst_severity": "warning",
    "has_summary": false
@@ -143,6 +149,7 @@
    "max_ascent_rate_m_min": 10.0,
    "avg_ascent_rate_m_min": 2.6,
    "fast_ascent_seconds": 10,
+   "final_ascent_rate_m_min": 10,
    "max_descent_rate_m_min": 18.0,
    "max_ppo2": 1.16,
    "min_ppo2": 0.38,
@@ -158,8 +165,9 @@
     "EAN32"
    ],
    "alarms": [],
-   "score": 100,
+   "score": 90,
    "finding_titles": [
+    "Last metres too fast",
     "Controlled ascent",
     "Safety stop done"
    ],
@@ -183,6 +191,7 @@
    "max_ascent_rate_m_min": 9.5,
    "avg_ascent_rate_m_min": 3.0,
    "fast_ascent_seconds": 0,
+   "final_ascent_rate_m_min": 9.5,
    "max_descent_rate_m_min": 20.0,
    "max_ppo2": 1.22,
    "min_ppo2": 0.38,
@@ -198,8 +207,9 @@
     "EAN32"
    ],
    "alarms": [],
-   "score": 100,
+   "score": 90,
    "finding_titles": [
+    "Last metres too fast",
     "Controlled ascent",
     "Safety stop done"
    ],
@@ -223,6 +233,7 @@
    "max_ascent_rate_m_min": 9.0,
    "avg_ascent_rate_m_min": 3.0,
    "fast_ascent_seconds": 0,
+   "final_ascent_rate_m_min": 9,
    "max_descent_rate_m_min": 20.0,
    "max_ppo2": 1.28,
    "min_ppo2": 0.39,
@@ -238,8 +249,9 @@
     "EAN32"
    ],
    "alarms": [],
-   "score": 100,
+   "score": 98,
    "finding_titles": [
+    "Last metres too fast",
     "Controlled ascent",
     "Safety stop done"
    ],
@@ -263,6 +275,7 @@
    "max_ascent_rate_m_min": 9.0,
    "avg_ascent_rate_m_min": 4.2,
    "fast_ascent_seconds": 0,
+   "final_ascent_rate_m_min": 9,
    "max_descent_rate_m_min": 20.0,
    "max_ppo2": 1.56,
    "min_ppo2": 0.28,
@@ -279,9 +292,10 @@
     "Tx 21/35"
    ],
    "alarms": [],
-   "score": 90,
+   "score": 88,
    "finding_titles": [
     "High narcotic depth (END)",
+    "Last metres too fast",
     "Controlled ascent",
     "Decompression completed"
    ],
@@ -305,6 +319,7 @@
    "max_ascent_rate_m_min": 9.0,
    "avg_ascent_rate_m_min": 3.0,
    "fast_ascent_seconds": 0,
+   "final_ascent_rate_m_min": 9,
    "max_descent_rate_m_min": 20.0,
    "max_ppo2": 1.35,
    "min_ppo2": 0.39,
@@ -320,8 +335,9 @@
     "EAN32"
    ],
    "alarms": [],
-   "score": 100,
+   "score": 98,
    "finding_titles": [
+    "Last metres too fast",
     "Controlled ascent",
     "Safety stop done"
    ],
@@ -345,6 +361,7 @@
    "max_ascent_rate_m_min": 8.5,
    "avg_ascent_rate_m_min": 2.5,
    "fast_ascent_seconds": 0,
+   "final_ascent_rate_m_min": 8.5,
    "max_descent_rate_m_min": 18.0,
    "max_ppo2": 1.19,
    "min_ppo2": 0.39,
@@ -360,8 +377,9 @@
     "EAN32"
    ],
    "alarms": [],
-   "score": 100,
+   "score": 98,
    "finding_titles": [
+    "Last metres too fast",
     "Controlled ascent",
     "Safety stop done"
    ],
@@ -418,11 +436,11 @@
    "metric": "score",
    "label": "Dive quality score",
    "dives": 9,
-   "early_avg": 80,
-   "recent_avg": 97.5,
-   "change_pct": 21.9,
-   "slope_per_dive": 3.833,
-   "best": 100,
+   "early_avg": 76,
+   "recent_avg": 95.5,
+   "change_pct": 25.7,
+   "slope_per_dive": 3.967,
+   "best": 98,
    "verdict": "improving"
   },
   "safety_stop_s": {
@@ -478,12 +496,17 @@
   {
    "severity": "good",
    "title": "Dive quality score: improving",
-   "detail": "Average went from 80 to 97.5 (+21.9%) across 9 logged dives."
+   "detail": "Average went from 76 to 95.5 (+25.7%) across 9 logged dives."
   },
   {
    "severity": "good",
    "title": "Safety stop time (s): improving",
    "detail": "Average went from 150 to 307.5 (+105.0%) across 9 logged dives."
+  },
+  {
+   "severity": "warning",
+   "title": "Recurring issue: Last metres too fast",
+   "detail": "Appeared in 6 of your last 6 dives. Make it a focus for your next dives."
   }
  ]
 }

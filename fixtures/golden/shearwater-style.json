@@ -276,6 +276,7 @@
      "max_ascent_rate_m_min": 3.0,
      "avg_ascent_rate_m_min": 1.9,
      "fast_ascent_seconds": 0,
+     "final_ascent_rate_m_min": 2,
      "max_descent_rate_m_min": 12.0,
      "max_ppo2": null,
      "min_ppo2": null,

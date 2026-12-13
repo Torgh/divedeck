@@ -33,6 +33,10 @@ export const pl: Messages = {
       title: "Wynurzanie szybsze niż zalecane",
       detail: "{s} s wynurzania szybciej niż {limit} m/min (szczyt {rate} m/min). Celuj w 9–10 m/min, a na ostatnich 6 m wolniej.",
     },
+    fastFinalAscent: {
+      title: "Ostatnie metry za szybko",
+      detail: "Od 3 m do powierzchni z prędkością {rate} m/min. Ostatnie 3 m pokonuj przez około minutę: tam ciśnienie zmienia się najbardziej.",
+    },
     controlledAscent: { title: "Kontrolowane wynurzanie", detail: "Prędkość wynurzania mieściła się w limitach (szczyt {rate} m/min)." },
     ceilingViolated: {
       title: "Przekroczony sufit dekompresyjny",
@@ -466,6 +470,7 @@ export const pl: Messages = {
     maxPpo2: "maks. ppO2 {ppo2}",
     safety: "Bezpieczeństwo",
     timeAt: "Czas na {range}",
+    lastMetres: "Ostatnie {range}",
     lowestNdl: "Najniższy NDL",
     deco: "Dekompresja",
     yes: "tak",
@@ -1165,6 +1170,7 @@ export const pl: Messages = {
       tankEmpty: "Wynurzenie z {bar} bar: za mało, żeby pomóc partnerowi bez gazu. Wylicz rock bottom przed nurkowaniem (zakładka Plan) i przy nim zaczynaj wynurzenie.",
       reserveLow: "Wynurzenie z {bar} bar, poniżej zapasu {reserve} bar. Ustal ciśnienie zawrotu przed nurkowaniem i sprawdzaj manometr co kilka minut.",
       fastAscent: "Szybciej niż {limit} m/min przez {s} s (szczyt {rate} m/min). Wynurzaj się według wskaźnika prędkości w komputerze i wcześnie upuszczaj gaz.",
+      finalAscent: "Ostatnie 3 m z prędkością {rate} m/min. Po przystanku bezpieczeństwa wynurzaj się na powierzchnię przez około minutę, z ręką na inflatorze.",
       stopShort: "Przystanek bezpieczeństwa tylko {time} na 3–6 m: celuj w 3 minuty lub dłużej.",
       atBottom: " ({bottom} L/min na dnie)",
       rmvHigh: "RMV {rmv} L/min{bottom}: ciężki oddech. Długie, powolne wydechy, spokojne ręce, mniej pracy płetwami i sprawdź trym.",

@@ -10,6 +10,7 @@ const metrics = (over: Partial<DiveMetrics> = {}): DiveMetrics => ({
   gasUsedL: 1800,
   rmvLMin: 18,
   bottomRmvLMin: 19,
+  finalAscentRateMMin: 4,
   sacBarMin: 1.2,
   endPressureBar: 70,
   maxAscentRateMMin: 8,
@@ -50,6 +51,13 @@ describe("autoDebrief", () => {
     expect(md).toContain("NDL dropped to 3 min");
     const drill = md.split("### For the next dive")[1];
     expect(drill).toContain("rock bottom and the turn pressure");
+  });
+
+  it("asks for a slower finish when the last metres went too fast", () => {
+    const md = autoDebrief(metrics({ finalAscentRateMMin: 15 }));
+    expect(md).toContain("Your last 3 m went at 15 m/min");
+    expect(md).not.toContain("Nothing to fix");
+    expect(autoDebrief(metrics({ finalAscentRateMMin: null }))).toContain("Nothing to fix");
   });
 
   it("compares the RMV with the diver's other dives", () => {
