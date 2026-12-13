@@ -35,7 +35,33 @@ export function fitZoom(pins: { lat: number; lng: number }[]): number {
   return 2;
 }
 
-export function SiteMap({ pins, label }: { pins: MapPin[]; label: string }) {
+/** About how wide a name is written beside a pin, in map pixels. */
+const textWidth = (name: string) => name.length * 6.6;
+
+export interface PinLabel {
+  x: number;
+  y: number;
+  anchor: "start" | "end";
+}
+
+/**
+ * Where each pin's name goes: to its right, or to its left near the right edge; null when it would
+ * cover a name already placed (the pin keeps its tooltip and its card below).
+ */
+export function placeLabels(points: [number, number][], names: string[]): (PinLabel | null)[] {
+  const taken: { x0: number; x1: number; y0: number; y1: number }[] = [];
+  return points.map(([px, py], i) => {
+    const w = textWidth(names[i]);
+    const right = px + 11 + w <= W - 4;
+    const x0 = right ? px + 11 : px - 11 - w;
+    const box = { x0, x1: x0 + w, y0: py - 8, y1: py + 8 };
+    if (box.x0 < 4 || taken.some((b) => box.x0 < b.x1 && b.x0 < box.x1 && box.y0 < b.y1 && b.y0 < box.y1)) return null;
+    taken.push(box);
+    return { x: right ? px + 11 : px - 11, y: py + 4.5, anchor: right ? "start" : "end" };
+  });
+}
+
+export function SiteMap({ pins, label, small }: { pins: MapPin[]; label: string; small?: boolean }) {
   if (!pins.length) return null;
   const z = fitZoom(pins);
   const xy = pins.map((p) => project(p.lat, p.lng, z));
@@ -48,8 +74,12 @@ export function SiteMap({ pins, label }: { pins: MapPin[]; label: string }) {
   for (let tx = Math.floor(left / TILE); tx <= Math.floor((left + W) / TILE); tx++)
     for (let ty = Math.max(0, Math.floor(top / TILE)); ty <= Math.min(n - 1, Math.floor((top + H) / TILE)); ty++)
       tiles.push({ x: tx * TILE - left, y: ty * TILE - top, href: `https://tile.openstreetmap.org/${z}/${((tx % n) + n) % n}/${ty}.png` });
+  const labels = placeLabels(
+    xy.map(([x, y]) => [x - left, y - top]),
+    pins.map((p) => p.name),
+  );
   return (
-    <figure className="site-map">
+    <figure className={`site-map ${small ? "small" : ""}`}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
         {tiles.map((t) => (
           <image key={`${t.x},${t.y}`} href={t.href} x={t.x} y={t.y} width={TILE} height={TILE} />
@@ -58,6 +88,11 @@ export function SiteMap({ pins, label }: { pins: MapPin[]; label: string }) {
           <a key={p.key} href={p.href}>
             <title>{p.name}</title>
             <circle cx={xy[i][0] - left} cy={xy[i][1] - top} r={7} className="site-pin" />
+            {labels[i] && (
+              <text x={labels[i].x} y={labels[i].y} textAnchor={labels[i].anchor} className="site-pin-label">
+                {p.name}
+              </text>
+            )}
           </a>
         ))}
       </svg>
