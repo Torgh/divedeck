@@ -33,6 +33,11 @@ seconds on Google Drive).
   it, and its tank's volume when the dive computer doesn't record one, so the gas consumption works
   straight away. A dive on a day a TripDeck trip card planned one site gets that site, the trip's
   place and the card's gas. The site field suggests the day's cards first, then your own sites.
+- **How it went:** on a dive's page, a tap each: cold / fine / warm, the current, visibility, ear
+  trouble, seasickness, the kind of dive (boat, shore, night, wreck, drift, reef, wall, cave, deep,
+  training), the site's stars, the dive centre and whether you'd go back. The dive log filters by the
+  kinds you use, the Sites page shows each site's stars, centres and "go back" count, and the
+  companion sees it all in `list_dives` to spot patterns (ears on boat dives, cold in one suit).
 - **Conditions:** *Get the weather for this dive* on a dive's page looks up the air, wind and gusts,
   cloud, rain, waves and water temperature at the dive's place and hour on Open-Meteo (free, no key),
   and saves them on the dive. The place is the trip card planned that day, a trip site, or the dive's

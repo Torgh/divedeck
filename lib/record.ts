@@ -41,9 +41,31 @@ export interface DiveDetails {
   leaveOut?: boolean;
   /** The weather and sea at the dive's place and hour, from Open-Meteo (conditions.ts). */
   conditions?: DiveConditions;
+
+  // How it went, as the diver felt it.
+  /** Cold, fine or warm in the suit worn. */
+  feltTemp?: FeltTemp;
+  /** Horizontal visibility, metres. */
+  visibilityM?: number;
+  current?: Current;
+  /** Trouble equalising or ear pain. */
+  ears?: boolean;
+  seasick?: boolean;
+  /** What kind of dive it was: boat, night, wreck… */
+  tags?: DiveTag[];
+  /** The site, 1–5 stars. */
+  siteStars?: number;
+  /** The dive centre it was dived with. */
+  centre?: string;
+  /** Would the diver dive the site (with that centre) again. */
+  wouldReturn?: "yes" | "no";
 }
 
 export type Weighting = "light" | "ok" | "heavy";
+export type FeltTemp = "cold" | "ok" | "warm";
+export type Current = "none" | "light" | "strong";
+export const DIVE_TAGS = ["boat", "shore", "night", "wreck", "drift", "reef", "wall", "cave", "deep", "training"] as const;
+export type DiveTag = (typeof DIVE_TAGS)[number];
 
 /** A change to the details: a field set, or removed with null or an empty string; left out, kept. */
 export type DetailsPatch = { [K in keyof DiveDetails]?: DiveDetails[K] | null };
@@ -53,7 +75,7 @@ export function applyDetailsPatch(details: DiveDetails, patch: DetailsPatch): Di
   const out: Record<string, unknown> = { ...details };
   for (const [key, value] of Object.entries(patch)) {
     if (value === undefined) continue;
-    if (value === null || value === "" || value === false) delete out[key];
+    if (value === null || value === "" || value === false || (Array.isArray(value) && !value.length)) delete out[key];
     else out[key] = typeof value === "string" ? value.trim() : value;
   }
   return out as DiveDetails;

@@ -170,6 +170,21 @@ describe("API", () => {
     }
   });
 
+  it("saves how a dive went, filters the log by its kind and rates the site", async () => {
+    const [, { id }] = await read(await addDive(json("/api/dives", "POST", { start: "2026-07-02T10:30", maxDepthM: 18, durationMin: 45, site: "Koparki" }), {}));
+    const patch = { feltTemp: "cold", visibilityM: 8, current: "light", ears: true, seasick: false, tags: ["boat", "night"], siteStars: 4, centre: " Nautica ", wouldReturn: "yes" };
+    const [status, saved] = await read(await patchDive(json(`/api/dives/${id}`, "PATCH", patch), ctx(id)));
+    expect(status).toBe(200);
+    expect(saved.details).toMatchObject({ feltTemp: "cold", visibilityM: 8, current: "light", ears: true, tags: ["boat", "night"], siteStars: 4, centre: "Nautica", wouldReturn: "yes" });
+    expect(saved.details.seasick).toBeUndefined();
+    const [, log] = await read(await getDives(req("/api/dives"), {}));
+    expect(log.dives[0].tags).toEqual(["boat", "night"]);
+    expect((await read(await getSites(req("/api/sites"), {})))[1].sites[0]).toMatchObject({ stars: 4, wouldReturn: { yes: 1, no: 0 }, centres: ["Nautica"] });
+    // An empty list clears the tags; a tag that isn't one is refused.
+    expect((await read(await patchDive(json(`/api/dives/${id}`, "PATCH", { tags: [] }), ctx(id))))[1].details.tags).toBeUndefined();
+    expect((await read(await patchDive(json(`/api/dives/${id}`, "PATCH", { tags: ["moon"] }), ctx(id))))[0]).toBe(400);
+  });
+
   it("imports uploaded files, reporting unreadable ones", async () => {
     const sw = fs.readFileSync(path.join(ROOT, "fixtures", "uddf", "shearwater-style.uddf"));
     const [status, body] = await read(await importFiles(upload([{ name: "sw.uddf", data: new Uint8Array(sw) }, { name: "x.uddf", data: "<html/>" }]), {}));

@@ -111,6 +111,9 @@ export default function SitesPage() {
                   t("mySites.deepest", { depth: show("depth", s.deepestM) }),
                   s.lastStart ? t("mySites.last", { date: formatDate(s.lastStart, false, lang) }) : null,
                   s.water ? t(`water.long.${s.water}`) : null,
+                  s.stars !== null ? `★ ${s.stars}` : null,
+                  s.wouldReturn.yes || s.wouldReturn.no ? t("mySites.wouldReturn", { yes: s.wouldReturn.yes, no: s.wouldReturn.no }) : null,
+                  s.centres.length ? s.centres.join(", ") : null,
                 ]
                   .filter(Boolean)
                   .join(" · ")}

@@ -2,6 +2,7 @@
 
 import type { SiteSuggestion } from "@/lib/diveDefaults";
 import { compass } from "@/lib/conditions";
+import { type Current, DIVE_TAGS, type DetailsPatch, type DiveDetails, type FeltTemp } from "@/lib/record";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -176,6 +177,90 @@ function EarlierVersions({ id, onRestored }: { id: string; onRestored: () => voi
 }
 
 /** Whether the dive counts in the stats, and deleting it (to the bin). */
+/** How it went, as the diver felt it: each choice is saved at once. */
+function HowItWent({ data, onChanged }: { data: Data; onChanged: () => void }) {
+  const t = useT();
+  const d = data.details;
+  const [failure, setFailure] = useState<string | null>(null);
+  const [centre, setCentre] = useState(d.centre ?? "");
+  const [visibility, setVisibility] = useState(d.visibilityM?.toString() ?? "");
+
+  async function save(patch: DetailsPatch) {
+    setFailure(null);
+    try {
+      await api(`/api/dives/${data.id}`, "PATCH", patch);
+      onChanged();
+    } catch (err) {
+      setFailure((err as Error).message);
+    }
+  }
+  /** One of a few: pressing the chosen one again clears it. */
+  const pick = <K extends keyof DiveDetails>(key: K, options: readonly string[], label: (o: string) => string) => (
+    <div className="chips" role="group">
+      {options.map((o) => (
+        <button key={o} type="button" className="chip" aria-pressed={d[key] === o} onClick={() => void save({ [key]: d[key] === o ? null : o })}>
+          {label(o)}
+        </button>
+      ))}
+    </div>
+  );
+  const tags = d.tags ?? [];
+  return (
+    <section className="card stack" aria-labelledby="went-h">
+      <h2 id="went-h">{t("went.title")}</h2>
+      <div className="went-grid">
+        <span className="muted">{t("went.temp")}</span>
+        {pick("feltTemp", ["cold", "ok", "warm"], (o) => t(`went.temp_${o as FeltTemp}`))}
+        <span className="muted">{t("went.current")}</span>
+        {pick("current", ["none", "light", "strong"], (o) => t(`went.current_${o as Current}`))}
+        <span className="muted">{t("went.visibility")}</span>
+        <input
+          className="small-input"
+          inputMode="decimal"
+          value={visibility}
+          onChange={(e) => setVisibility(e.target.value)}
+          onBlur={() => {
+            const v = visibility.trim().replace(",", ".");
+            if (v === (d.visibilityM?.toString() ?? "")) return;
+            void save({ visibilityM: v ? Number(v) : null });
+          }}
+          placeholder="m"
+          aria-label={t("went.visibility")}
+        />
+        <span className="muted">{t("went.trouble")}</span>
+        <div className="chips" role="group">
+          {(["ears", "seasick"] as const).map((k) => (
+            <button key={k} type="button" className="chip" aria-pressed={!!d[k]} onClick={() => void save({ [k]: !d[k] })}>
+              {t(`went.${k}`)}
+            </button>
+          ))}
+        </div>
+        <span className="muted">{t("went.kind")}</span>
+        <div className="chips" role="group">
+          {DIVE_TAGS.map((tag) => (
+            <button key={tag} type="button" className="chip" aria-pressed={tags.includes(tag)} onClick={() => void save({ tags: tags.includes(tag) ? tags.filter((x) => x !== tag) : [...tags, tag] })}>
+              {t(`tags.${tag}`)}
+            </button>
+          ))}
+        </div>
+        <span className="muted">{t("went.site")}</span>
+        <div className="chips" role="group" aria-label={t("went.site")}>
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button key={n} type="button" className="chip" aria-pressed={d.siteStars === n} aria-label={t("went.stars", { n })} onClick={() => void save({ siteStars: d.siteStars === n ? null : n })}>
+              {"★".repeat(n)}
+            </button>
+          ))}
+        </div>
+        <span className="muted">{t("went.centre")}</span>
+        <input className="small-input" value={centre} onChange={(e) => setCentre(e.target.value)} onBlur={() => centre.trim() !== (d.centre ?? "") && void save({ centre: centre.trim() || null })} aria-label={t("went.centre")} />
+        <span className="muted">{t("went.again")}</span>
+        {pick("wouldReturn", ["yes", "no"], (o) => t(`went.again_${o as "yes" | "no"}`))}
+      </div>
+      {failure && <div className="error">{failure}</div>}
+    </section>
+  );
+}
+
 /** The weather and sea at the dive's place and hour, looked up on Open-Meteo when the diver asks. */
 function Conditions({ data, onChanged }: { data: Data; onChanged: () => void }) {
   const t = useT();
@@ -367,6 +452,8 @@ export default function DivePage() {
       <MetricCards data={data} detailsHref="#details" />
 
       <DebriefAndFindings data={data} onSaved={reload} />
+
+      <HowItWent key={JSON.stringify(data.details)} data={data} onChanged={reload} />
 
       <Conditions data={data} onChanged={reload} />
 

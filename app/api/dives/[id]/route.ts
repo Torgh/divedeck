@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { siteSuggestions } from "@/lib/diveDefaults";
-import { parseGas } from "@/lib/record";
+import { DIVE_TAGS, parseGas } from "@/lib/record";
 import { TripStore } from "@/lib/server/tripStore";
 import { BIN_DAYS, DiveStore } from "@/lib/server/diveStore";
 import { KitStore } from "@/lib/server/kitStore";
@@ -34,6 +34,15 @@ const detailsPatch = z.object({
   water: z.enum(["fresh", "brackish", "salt"]).nullable().optional(),
   weighting: z.enum(["light", "ok", "heavy"]).nullable().optional(),
   leaveOut: z.boolean().nullable().optional(),
+  feltTemp: z.enum(["cold", "ok", "warm"]).nullable().optional(),
+  visibilityM: z.number().min(0).max(100).nullable().optional(),
+  current: z.enum(["none", "light", "strong"]).nullable().optional(),
+  ears: z.boolean().nullable().optional(),
+  seasick: z.boolean().nullable().optional(),
+  tags: z.array(z.enum(DIVE_TAGS)).max(DIVE_TAGS.length).nullable().optional(),
+  siteStars: z.number().int().min(1).max(5).nullable().optional(),
+  centre: text,
+  wouldReturn: z.enum(["yes", "no"]).nullable().optional(),
 });
 
 /** Fills in or changes what the computer didn't record; null or "" removes a field. */

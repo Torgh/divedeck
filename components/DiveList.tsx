@@ -4,6 +4,7 @@ import { formatDate, formatNumber } from "@/lib/format";
 import type { Key, Lang } from "@/lib/i18n";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import type { DiveRow, LogView } from "@/lib/views";
+import { DIVE_TAGS } from "@/lib/record";
 import { StatusBadge } from "./Findings";
 import { Icon } from "./Icons";
 import { Sparkline } from "./Sparkline";
@@ -49,7 +50,10 @@ export function DiveList({ log }: { log: Pick<LogView, "dives" | "todos"> }) {
 
   // Dives missing a detail other than the debrief (tank size, gas, site).
   const missing = new Set(log.todos.filter((t) => t.kind !== "review").flatMap((t) => t.dives));
-  const keep = FILTERS.find((f) => f.id === filter)!.keep;
+  // A tag the diver uses is a filter too ("tag:boat").
+  const usedTags = DIVE_TAGS.filter((tag) => log.dives.some((d) => d.tags.includes(tag)));
+  const tagFilters = usedTags.map((tag) => ({ id: `tag:${tag}`, label: `tags.${tag}` as Key, keep: (d: DiveRow) => d.tags.includes(tag) }));
+  const keep = [...FILTERS, ...tagFilters].find((f) => f.id === filter)?.keep ?? (() => true);
   const value = SORTS.find((x) => x.id === sort.key)!.value;
   const dives = log.dives
     .filter((d) => keep(d, missing) && matches(d, query, lang))
@@ -74,7 +78,7 @@ export function DiveList({ log }: { log: Pick<LogView, "dives" | "todos"> }) {
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("diveList.searchPlaceholder")} />
         </label>
         <div className="chips" role="group" aria-label={t("diveList.show")}>
-          {FILTERS.map((f) => {
+          {[...FILTERS, ...tagFilters].map((f) => {
             const count = log.dives.filter((d) => f.keep(d, missing)).length;
             return (
               <button key={f.id} type="button" className="chip" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>

@@ -158,7 +158,8 @@ export const DESCRIPTIONS = {
   update_dive:
     "Fill in what the dive computer doesn't record: dive site, location, buddy, notes, the main tank's volume (litres) " +
     "and gas (e.g. air, EAN32, Tx 18/45), the gear set dived with (from get_kit), the lead carried (kg), the water when it differs from the site's, " +
-    "and how the weighting felt (light, ok, heavy). Only the fields given change; an empty text or null removes one. Returns the dive's new headline metrics.",
+    "and how the weighting felt (light, ok, heavy); how it went (cold/ok/warm, visibility, current, ear trouble, seasickness), the kind of dive (tags: boat, shore, night, wreck, drift, reef, wall, cave, deep, training), " +
+    "the site's stars (1–5), the dive centre and whether they'd go back. Only the fields given change; an empty text or null removes one. Returns the dive's new headline metrics.",
   get_kit:
     "The diver's kit: body (mass, height, body fat), every piece of gear with what matters for buoyancy (suit type and thickness, tank material, " +
     "volume, working pressure and empty buoyancy, backplate…), the gear sets with their usual lead, the water (fresh, brackish, salt) at each dive site, " +
@@ -256,6 +257,14 @@ export function listDives(records: DiveRecord[]) {
       score: metrics.score,
       finding_titles: findings.map((f) => f.title),
       has_review: r.review !== null,
+      // How it went, for spotting patterns (ears on boat dives, cold in one suit).
+      ...(r.details.tags ? { tags: r.details.tags } : {}),
+      ...(r.details.feltTemp ? { felt_temp: r.details.feltTemp } : {}),
+      ...(r.details.visibilityM !== undefined ? { visibility_m: r.details.visibilityM } : {}),
+      ...(r.details.current ? { current: r.details.current } : {}),
+      ...(r.details.ears ? { ears: true } : {}),
+      ...(r.details.seasick ? { seasick: true } : {}),
+      ...(r.details.gearSetId ? { gear_set: r.details.gearSetId } : {}),
     };
   });
 }

@@ -8,7 +8,7 @@ import { siteCatalogue } from "../../lib/siteCatalogue";
 import { renameSite } from "../../lib/server/siteRename";
 import { fillInNewDives } from "../../lib/server/newDives";
 import { fillConditions } from "../../lib/server/conditionsSource";
-import { analyzeRecord, parseGas } from "../../lib/record";
+import { analyzeRecord, DIVE_TAGS, type DiveTag, parseGas } from "../../lib/record";
 import { findSet, KitInputError } from "../../lib/kit";
 import { migrateFromPython } from "../../lib/server/migrate";
 import { pythonDbPath } from "../../lib/server/paths";
@@ -131,6 +131,15 @@ export function registerDiveTools(server: McpServer) {
         water: z.enum(["fresh", "brackish", "salt"]).nullable().optional().describe("Only when it differs from the site's water (set that with update_kit). null removes it."),
         weighting: z.enum(["light", "ok", "heavy"]).nullable().optional().describe("How the weighting felt at the safety stop with a nearly empty tank."),
         leave_out: z.boolean().nullable().optional().describe("true leaves the dive out of the trends and progress (a course, a pool session, borrowed kit); false or null counts it again."),
+        felt_temp: z.enum(["cold", "ok", "warm"]).nullable().optional().describe("How warm the diver was in the suit worn."),
+        visibility_m: z.number().min(0).max(100).nullable().optional(),
+        current: z.enum(["none", "light", "strong"]).nullable().optional(),
+        ears: z.boolean().nullable().optional().describe("true: trouble equalising or ear pain."),
+        seasick: z.boolean().nullable().optional(),
+        tags: z.array(z.enum(DIVE_TAGS)).nullable().optional().describe("The kind of dive; replaces the list ([] or null clears it)."),
+        site_stars: z.number().int().min(1).max(5).nullable().optional().describe("The diver's rating of the site, 1–5."),
+        centre: z.string().max(2000).nullable().optional().describe("The dive centre it was dived with."),
+        would_return: z.enum(["yes", "no"]).nullable().optional().describe("Would the diver dive the site (with that centre) again."),
       },
       annotations: WRITES,
     },
@@ -147,6 +156,15 @@ export function registerDiveTools(server: McpServer) {
       water?: "fresh" | "brackish" | "salt" | null;
       weighting?: "light" | "ok" | "heavy" | null;
       leave_out?: boolean | null;
+      felt_temp?: "cold" | "ok" | "warm" | null;
+      visibility_m?: number | null;
+      current?: "none" | "light" | "strong" | null;
+      ears?: boolean | null;
+      seasick?: boolean | null;
+      tags?: DiveTag[] | null;
+      site_stars?: number | null;
+      centre?: string | null;
+      would_return?: "yes" | "no" | null;
     }) => {
       const { record, seq } = await find(args.dive_id);
       const kit = await kits().get();
@@ -173,6 +191,15 @@ export function registerDiveTools(server: McpServer) {
         water: args.water,
         weighting: args.weighting,
         leaveOut: args.leave_out,
+        feltTemp: args.felt_temp,
+        visibilityM: args.visibility_m,
+        current: args.current,
+        ears: args.ears,
+        seasick: args.seasick,
+        tags: args.tags,
+        siteStars: args.site_stars,
+        centre: args.centre,
+        wouldReturn: args.would_return,
       });
       const { metrics, findings } = analyzeRecord(updated);
       return {
