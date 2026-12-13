@@ -1,0 +1,36 @@
+<divelog program='subsurface' version='3'>
+<settings><divecomputerid model='Shearwater Perdix AI' deviceid='1234abcd' /></settings>
+<divesites>
+<site uuid='4a2b0c11' name='Blue Hole' gps='28.572081 34.537123'>
+  <geo cat='2' origin='2' value='Egypt' />
+  <geo cat='5' origin='2' value='Dahab' />
+</site>
+<site uuid='5b3c0d22' name='Koparki' />
+</divesites>
+<dives>
+<trip date='2024-05-01' time='08:00:00' location='Dahab'>
+<dive number='12' divesiteid='4a2b0c11' date='2024-05-01' time='10:12:00' duration='42:30 min'>
+  <buddy>Ola</buddy>
+  <notes>Arch at 55 m from above</notes>
+  <cylinder size='12.0 l' workpressure='232.0 bar' description='D12' o2='32.0%' start='200.0 bar' end='60.0 bar' />
+  <cylinder size='7.0 l' workpressure='200.0 bar' description='stage' o2='50.0%' start='200.0 bar' end='150.0 bar' />
+  <divecomputer model='Shearwater Perdix AI' deviceid='1234abcd'>
+  <depth max='28.4 m' mean='16.1 m' />
+  <temperature water='24.0 C' />
+  <event time='38:00 min' type='25' flags='2' name='gaschange' cylinder='1' o2='50.0%' />
+  <sample time='0:10 min' depth='3.0 m' temp='26.0 C' pressure='200.0 bar' ndl='99:00 min' />
+  <sample time='5:00 min' depth='28.4 m' temp='24.0 C' pressure='170.0 bar' ndl='12:00 min' cns='4%' />
+  <sample time='20:00 min' depth='18.0 m' pressure='120.0 bar' />
+  <sample time='38:10 min' depth='5.0 m' stopdepth='3.0 m' />
+  <sample time='42:30 min' depth='0.0 m' pressure='60.0 bar' />
+  </divecomputer>
+</dive>
+</trip>
+<dive number='13' divesiteid='5b3c0d22' date='2024-06-02' time='09:05' duration='35:00 min'>
+  <cylinder size='15.0 l' start='210.0 bar' end='80.0 bar' />
+  <divecomputer model='Manual'>
+  <depth max='12.5 m' />
+  </divecomputer>
+</dive>
+</dives>
+</divelog>

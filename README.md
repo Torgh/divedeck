@@ -37,6 +37,10 @@ seconds on Google Drive).
   you may fly (DAN: 12 h after one no-stop dive, 18 h after several dives or days, 24 h after a deco
   dive), the days of diving in a row with a rest day suggested after four, and the dives of the last
   24 hours still missing the lead and how they felt.
+- **History from other apps:** besides UDDF, the import reads Subsurface's own logbook (.ssrf:
+  profiles, cylinders, gas switches, and its sites' GPS positions, saved for the map) and a CSV
+  table (a paper logbook typed in, or another app's dive list: date, max depth and time, plus site,
+  tank, pressures, O2, buddy, notes; English or Polish headers). CSV rows are dives without a profile.
 - **Dive times to check:** a dive in the future, before 2000 (a reset clock) or starting during
   another is listed on the dashboard and in `get_overview`. Move it by how far the computer's clock
   was off (`-1`, `-1:30`); the correction adds up, shows on the dive, and survives a re-import.

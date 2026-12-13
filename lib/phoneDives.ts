@@ -6,12 +6,12 @@
  * also carries what the diver changed on the phone (lib/phoneEdits.ts), which the PC then saves.
  */
 
+import { parseDiveFile } from "./diveFile";
 import { fingerprint } from "./dive";
 import { ExportFileError } from "./exportFile";
 import { countEdits, type PhoneEdits, readEdits } from "./phoneEdits";
 import { chronological, type DiveRecord, newRecord } from "./record";
 import { sha256Bytes } from "./sha256";
-import { parseUddf } from "./uddf";
 
 export const PHONE_DIVES_FORMAT = "divedeck/phone-dives";
 export const PHONE_DIVES_VERSION = 2;
@@ -51,7 +51,7 @@ export function fromBase64(data: string): Uint8Array {
 /** The dives in one file, as the PC would store them; the same dive twice in a file counts once. */
 function fileRecords(file: PhoneFile, bytes = fromBase64(file.data)): DiveRecord[] {
   const records = new Map<string, DiveRecord>();
-  for (const dive of parseUddf(bytes)) {
+  for (const dive of parseDiveFile(bytes, file.fileName)) {
     const id = fingerprint(dive);
     if (!records.has(id)) records.set(id, newRecord(id, dive, file.fileName, file.sha256, file.importedAt));
   }

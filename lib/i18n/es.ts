@@ -1154,7 +1154,7 @@ export const es: Messages = {
     samplesThere: "Las inmersiones de ejemplo ya están en tu bitácora.",
     migrated: "Se copiaron {added} inmersiones y {reviews} análisis de la versión en Python ({there} ya estaban aquí)",
     unreadable: "no se pudo leer {files}.",
-    drop: "Suelta aquí archivos .uddf exportados de Subsurface, Shearwater Cloud, Garmin Dive, Suunto DM5, MacDive o DiveMate, o el archivo de la aplicación del móvil.",
+    drop: "Suelta aquí archivos .uddf exportados de Subsurface, Shearwater Cloud, Garmin Dive, Suunto DM5, MacDive o DiveMate, o el archivo de la aplicación del móvil. La bitácora propia de Subsurface (.ssrf) trae también las posiciones de los puntos para el mapa, y una tabla CSV (un registro en papel pasado a limpio: fecha, profundidad máxima, tiempo, y punto, botella, presiones…) añade inmersiones sin perfil.",
     importing: "Importando…",
     choose: "Elegir archivos",
     skipped: "Las inmersiones que ya están en tu bitácora se omiten. Los archivos originales se conservan, así que las inmersiones se vuelven a leer cuando mejora el analizador.",

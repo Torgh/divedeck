@@ -1265,7 +1265,7 @@ export const pl: Messages = {
     samplesThere: "Przykładowe nurkowania są już w Twoim dzienniku.",
     migrated: "Skopiowano nurkowania ({added}) i omówienia ({reviews}) z wersji w Pythonie (już tu było: {there})",
     unreadable: "nie udało się odczytać: {files}.",
-    drop: "Upuść tu pliki .uddf wyeksportowane z Subsurface, Shearwater Cloud, Garmin Dive, Suunto DM5, MacDive lub DiveMate albo plik z aplikacji na telefon.",
+    drop: "Upuść tu pliki .uddf wyeksportowane z Subsurface, Shearwater Cloud, Garmin Dive, Suunto DM5, MacDive lub DiveMate albo plik z aplikacji na telefon. Własny dziennik Subsurface (.ssrf) wnosi też pozycje miejsc na mapę, a tabela CSV (przepisany papierowy logbook: data, głębokość max, czas oraz miejsce, butla, ciśnienia…) dodaje nurkowania bez profilu.",
     importing: "Importowanie…",
     choose: "Wybierz pliki",
     skipped: "Nurkowania, które już są w dzienniku, zostaną pominięte. Oryginalne pliki są zachowywane, więc nurkowania zostaną odczytane ponownie, gdy parser się poprawi.",
