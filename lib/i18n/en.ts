@@ -773,6 +773,17 @@ export const en = {
     empty: "Your dive log is empty. <a>Import your dives</a> from a UDDF export, migrate the Python version's log, or load the sample dives.",
     dataFolder: "Data folder: {folder}",
   },
+  attention: {
+    title: "Needs attention",
+    clock: plural({ one: "{n} dive time can't be right: check the computer's clock", other: "{n} dive times can't be right: check the computer's clock" }),
+    serviceLate: "{name}: service overdue since {date}",
+    serviceSoon: "{name}: service due {date}",
+    documentLate: "{name} expired on {date}",
+    documentSoon: "{name} runs out on {date}",
+    todos: plural({ one: "{n} dive is missing details", other: "{n} dives are missing details" }),
+    refresher: "{months} months since your last dive: plan an easy check-out dive",
+    drills: "Not practised for half a year: {drills}",
+  },
   drills: {
     title: "Skills practised",
     smb: "SMB",
@@ -818,13 +829,6 @@ export const en = {
     shift: "Hours to move it",
     move: "Move",
     corrected: "Time corrected by {shift} (the computer's clock was off).",
-  },
-  kitDue: {
-    title: "Gear and documents",
-    serviceLate: "service overdue since {date}",
-    serviceSoon: "service due {date}",
-    documentLate: "expired on {date}",
-    documentSoon: "runs out on {date}",
   },
   memories: {
     seenBefore: "Seen before",

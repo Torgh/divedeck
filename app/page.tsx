@@ -13,7 +13,8 @@ import { LineChart } from "@/components/LineChart";
 import { SummaryTiles } from "@/components/SummaryTiles";
 import { api, useLive } from "@/components/useLive";
 import { localNow, OnTripNow } from "@/components/OnTripNow";
-import { KitRemindersCard } from "@/components/KitRemindersCard";
+import { AttentionStrip } from "@/components/AttentionStrip";
+import { attentionItems } from "@/lib/attention";
 import { ClockCheck } from "@/components/ClockCheck";
 import type { ClockFinding } from "@/lib/clockCheck";
 import type { KitReminder } from "@/lib/kitReminders";
@@ -417,17 +418,13 @@ function FewDives({ data }: { data: Data }) {
   );
 }
 
-/** The habits recent dives asked to work on, and a refresher after a long break. */
-function Goals({ goals, lastStart, drills }: { goals: Data["goals"]; lastStart: string | null; drills: Drill[] }) {
+/** The habits recent dives asked to work on, and the skills to practise (the refresher is on the strip). */
+function Goals({ goals, drills }: { goals: Data["goals"]; drills: Drill[] }) {
   const t = useT();
-  const [today] = useState(() => new Date().toISOString().slice(0, 10));
-  const days = daysSince(lastStart, today);
-  const refresher = days !== null && days >= REFRESHER_DAYS;
-  if (!goals.length && !refresher && !drills.length) return null;
+  if (!goals.length && !drills.length) return null;
   return (
     <section className="card stack" aria-labelledby="goals-h">
       <h2 id="goals-h">{t("goals.title")}</h2>
-      {refresher && <div className="notice warning">{t("goals.refresher", { months: Math.floor(days! / 30) })}</div>}
       {drills.length > 0 && <p style={{ margin: 0 }}>{t("drills.practise", { drills: drills.map((d) => t(`drills.${d}`)).join(", ") })}</p>}
       {goals.length > 0 && (
         <ul className="bin-list">
@@ -483,6 +480,7 @@ function WhatsNew({ changes }: { changes: Data["ruleChanges"] }) {
 export default function Dashboard() {
   const { data, error, loading, reload } = useLive<Data>("/api/dives");
   const [lastSave, setLastSave] = useState<BulkSave | null>(null);
+  const [today] = useState(() => new Date().toISOString().slice(0, 10));
   const t = useT();
   if (error && !data) return <div className="error">{t("log.loadFailed", { error })}</div>;
   if (!data) return <p className="muted">{t("log.loading")}</p>;
@@ -512,11 +510,17 @@ export default function Dashboard() {
     <div className={`stack ${loading ? "loading" : ""}`} style={{ gap: "1.25rem" }}>
       {head}
       <GetStarted dives={dives.length} onImported={reload} />
-      <WhatsNew changes={data.ruleChanges} />
-      <ClockCheck findings={data.clock} onFixed={reload} />
-      <KitRemindersCard reminders={data.reminders} gearHref="/gear" documentsHref="/logbook#documents" />
-      <Goals goals={data.goals} lastStart={dives[dives.length - 1].start} drills={data.drills} />
-      <FewDives data={data} />
+      <AttentionStrip
+        items={attentionItems({
+          clock: data.clock,
+          reminders: data.reminders,
+          todoDives: new Set(data.todos.flatMap((todo) => todo.dives)).size,
+          daysSinceLastDive: daysSince(dives[dives.length - 1].start, today),
+          refresherDays: REFRESHER_DAYS,
+          drills: data.drills,
+        })}
+        href={(i) => (i.kind === "clock" ? "#clock-h" : i.kind === "service" ? "/gear" : i.kind === "document" ? "/logbook#documents" : i.kind === "todos" ? "#todo-h" : "#goals-h")}
+      />
       <TripNow />
       <DiveDay />
       <div className="dash-top">
@@ -524,6 +528,10 @@ export default function Dashboard() {
         <LatestDive dive={dives[dives.length - 1]} />
       </div>
       <SummaryTiles log={data} />
+      <FewDives data={data} />
+      <WhatsNew changes={data.ruleChanges} />
+      <ClockCheck findings={data.clock} onFixed={reload} />
+      <Goals goals={data.goals} drills={data.drills} />
 
       {lastSave && (
         <UndoBar
