@@ -2,12 +2,14 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { GET as getDive, PATCH as patchDive } from "./dives/[id]/route";
+import { DELETE as deleteDive, GET as getDive, PATCH as patchDive } from "./dives/[id]/route";
+import { GET as getBin } from "./dives/bin/route";
+import { DELETE as purgeDive, POST as restoreDive } from "./dives/bin/[id]/route";
 import { GET as getDives } from "./dives/route";
 import { GET as exportLog, POST as writePhoneFile } from "./export/route";
 import { POST as importFiles } from "./import/route";
 import { GET as getKit, PUT as putKit } from "./kit/route";
-import { POST as importSamples } from "./import/samples/route";
+import { DELETE as removeSamples, GET as samplesInLog, POST as importSamples } from "./import/samples/route";
 import { GET as migrateStatus, POST as migrate } from "./migrate/route";
 import { POST as linkDive } from "./trips/[id]/dives/route";
 import { POST as chooseSite } from "./trips/[id]/sites/route";
@@ -60,6 +62,45 @@ describe("API", () => {
     const [, log] = await read(await getDives(req("/api/dives"), {}));
     expect(log.dives).toHaveLength(9);
     expect(log.version).toMatch(/^[0-9a-f]{16}$/);
+  });
+
+  it("takes the sample dives out of the log again, to the bin", async () => {
+    await importSamples(json("/api/import/samples", "POST", {}), {});
+    await importFiles(upload([{ name: "sw.uddf", data: fs.readFileSync(path.join(ROOT, "fixtures", "uddf", "shearwater-style.uddf")) }]), {});
+    expect((await read(await samplesInLog(req("/api/import/samples"), {})))[1]).toMatchObject({ inLog: 9 });
+    expect(await read(await removeSamples(req("/api/import/samples", { method: "DELETE", headers: { origin: URL_BASE } }), {}))).toEqual([200, { removed: 9 }]);
+    const [, log] = await read(await getDives(req("/api/dives"), {}));
+    expect(log.dives).toHaveLength(1); // the diver's own dive stays
+    expect((await read(await samplesInLog(req("/api/import/samples"), {})))[1]).toMatchObject({ inLog: 0 });
+    expect((await read(await getBin(req("/api/dives/bin"), {})))[1].dives).toHaveLength(9);
+  });
+
+  it("deletes a dive to the bin, restores it with its details, and removes it for good", async () => {
+    await importFiles(upload([{ name: "sw.uddf", data: fs.readFileSync(path.join(ROOT, "fixtures", "uddf", "shearwater-style.uddf")) }]), {});
+    const [, log] = await read(await getDives(req("/api/dives"), {}));
+    const id = log.dives[0].id;
+    await patchDive(json(`/api/dives/${id}`, "PATCH", { site: "Koparki", leaveOut: true }), ctx(id));
+    expect((await read(await getDives(req("/api/dives"), {})))[1].dives[0].leftOut).toBe(true);
+
+    const [status, deleted] = await read(await deleteDive(req(`/api/dives/${id}`, { method: "DELETE" }), ctx(id)));
+    expect([status, deleted]).toMatchObject([200, { deleted: id, days: 30 }]);
+    expect((await read(await getDives(req("/api/dives"), {})))[1].dives).toEqual([]);
+    const [, bin] = await read(await getBin(req("/api/dives/bin"), {}));
+    expect(bin.dives).toMatchObject([{ id, site: "Koparki" }]);
+    expect(Date.parse(bin.dives[0].restoreUntil) - Date.parse(bin.dives[0].deletedAt)).toBe(30 * 86_400_000);
+
+    await restoreDive(req(`/api/dives/bin/${id}`, { method: "POST" }), ctx(id));
+    const [, back] = await read(await getDive(req(`/api/dives/${id}`), ctx(id)));
+    expect(back.details).toMatchObject({ site: "Koparki", leaveOut: true });
+    await patchDive(json(`/api/dives/${id}`, "PATCH", { leaveOut: false }), ctx(id));
+    expect((await read(await getDive(req(`/api/dives/${id}`), ctx(id))))[1].details.leaveOut).toBeUndefined();
+
+    await deleteDive(req(`/api/dives/${id}`, { method: "DELETE" }), ctx(id));
+    await purgeDive(req(`/api/dives/bin/${id}`, { method: "DELETE" }), ctx(id));
+    expect((await read(await getBin(req("/api/dives/bin"), {})))[1].dives).toEqual([]);
+    expect(fs.readdirSync(path.join(home, "originals"))).toEqual([]);
+    expect((await read(await deleteDive(req(`/api/dives/${id}`, { method: "DELETE" }), ctx(id))))[0]).toBe(404);
+    expect((await read(await restoreDive(req(`/api/dives/bin/${id}`, { method: "POST" }), ctx(id))))[0]).toBe(404);
   });
 
   it("imports uploaded files, reporting unreadable ones", async () => {

@@ -49,7 +49,8 @@ export async function importUpload(name: string, data: Uint8Array, stores = { di
   for (const file of found.files) {
     const label = file.name === name ? name : `${file.name} (from the phone)`;
     try {
-      const r = await stores.dives.importFile(file.name, file.data);
+      // A dive deleted on the PC stays deleted, though the phone still holds it.
+      const r = await stores.dives.importFile(file.name, file.data, { keepDeleted: true });
       lines.push({ file: label, added: r.added.length, duplicates: r.duplicates.length });
     } catch (err) {
       if (!(err instanceof UddfParseError)) throw err;

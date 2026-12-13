@@ -135,6 +135,7 @@ export function DiveList({ log }: { log: Pick<LogView, "dives" | "todos"> }) {
                 </span>
                 <span className="side">
                   <StatusBadge severity={d.worstSeverity} />
+                  {d.leftOut && <span className="badge">{t("log.leftOut")}</span>}
                   {d.hasReview && (
                     <span className="badge good" title={t("diveList.debriefed")}>
                       {Icon.check}

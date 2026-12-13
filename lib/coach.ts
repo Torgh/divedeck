@@ -224,7 +224,7 @@ export function resolveDive(records: DiveRecord[], ref: string | number): { reco
 export function history(records: DiveRecord[], lang: Lang = "en") {
   return chronological(records).map((r) => {
     const { metrics, findings } = analyzeRecord(r, lang);
-    return { ...metrics, findingTitles: findings.map((f) => f.title) };
+    return { ...metrics, findingTitles: findings.map((f) => f.title), ...(r.details.leaveOut ? { leftOut: true } : {}) };
   });
 }
 

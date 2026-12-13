@@ -196,4 +196,14 @@ describe("trends leave out shallow dives", () => {
     expect(t.verdict).toBe("stable");
     expect(trend(h.slice(0, 3), "rmvLMin")).toBeNull();
   });
+
+  it("nor against a dive the diver left out of the stats", () => {
+    const h: HistoryEntry[] = [
+      { maxDepthM: 20, rmvLMin: 40, leftOut: true },
+      { maxDepthM: 20, rmvLMin: 25 },
+      { maxDepthM: 22, rmvLMin: 25 },
+      { maxDepthM: 18, rmvLMin: 24.8 },
+    ];
+    expect(trend(h, "rmvLMin")).toMatchObject({ dives: 3, verdict: "stable" });
+  });
 });
