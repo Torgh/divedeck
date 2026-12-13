@@ -1,3 +1,4 @@
+import { applyClockShift, shiftStart } from "../clockCheck";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -83,6 +84,18 @@ describe("DiveStore", () => {
     expect((await store.get(id))?.review?.markdown).toBe("## Review");
     await expect(store.saveReview("nope", "x")).rejects.toThrow(DiveNotFoundError);
     expect(await store.get("nope")).toBeUndefined();
+  });
+
+  it("keeps a clock correction when the dive is parsed again", async () => {
+    const [id] = (await store.importFile("sw.uddf", SHEARWATER)).added;
+    const before = (await store.get(id))!.dive.start!;
+    await store.update(id, (r) => applyClockShift(r, -60));
+    const file = path.join(divesDir(), fs.readdirSync(divesDir())[0]);
+    fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), parserVersion: 1 }));
+    const [record] = await store.list();
+    expect(record.parserVersion).toBe(PARSER_VERSION);
+    expect(record.dive.start).toBe(shiftStart(before, -60));
+    await settleUpgrades();
   });
 
   it("parses dives again when a newer parser is installed, keeping details and the review", async () => {

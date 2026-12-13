@@ -7,6 +7,7 @@ import {
   PATCH as patchDive,
 } from "./dives/[id]/route";
 import { GET as getBin } from "./dives/bin/route";
+import { POST as fixClock } from "./dives/[id]/clock/route";
 import { GET as getToday } from "./dives/today/route";
 import {
   DELETE as forgetConditions,
@@ -164,6 +165,16 @@ describe("API: dives", () => {
         )
       )[0],
     ).toBe(404);
+  });
+
+  it("corrects a dive's time when the computer's clock was wrong", async () => {
+    const [, added] = await read(await addDive(json("/api/dives", "POST", { start: "2000-01-01T00:10", maxDepthM: 18, durationMin: 50 }), {}));
+    const id = (added as { id: string }).id;
+    expect((await read(await getDives(req("/api/dives"), {})))[1].clock).toMatchObject([{ id, issue: "reset" }]);
+    const move = (minutes: number, dive = id) => fixClock(json(`/api/dives/${dive}/clock`, "POST", { minutes }), ctx(dive));
+    expect(await read(await move(60))).toEqual([200, { start: "2000-01-01T01:10:00", clockShiftMin: 60 }]);
+    expect((await read(await move(0)))[0]).toBe(400);
+    expect((await read(await move(60, "f".repeat(24))))[0]).toBe(404);
   });
 
   it("adds a dive by hand, refusing what can't be a dive", async () => {

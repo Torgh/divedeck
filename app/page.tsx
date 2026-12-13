@@ -13,6 +13,8 @@ import { SummaryTiles } from "@/components/SummaryTiles";
 import { api, useLive } from "@/components/useLive";
 import { localNow, OnTripNow } from "@/components/OnTripNow";
 import { KitRemindersCard } from "@/components/KitRemindersCard";
+import { ClockCheck } from "@/components/ClockCheck";
+import type { ClockFinding } from "@/lib/clockCheck";
 import type { KitReminder } from "@/lib/kitReminders";
 import type { diveStreak, NoFly, stillToFill } from "@/lib/onTrip";
 import { daysSince, GOAL_KEPT, REFRESHER_DAYS } from "@/lib/progressPath";
@@ -29,7 +31,7 @@ import type { TripRow, TripView } from "@/lib/tripViews";
 import type { LogView, ProgressSeries } from "@/lib/views";
 import { Command } from "@/components/Command";
 
-type Data = LogView & { version: string; dataFolder: string; reminders: KitReminder[] };
+type Data = LogView & { version: string; dataFolder: string; reminders: KitReminder[]; clock: ClockFinding[] };
 type Todo = Data["todos"][number];
 
 const UNIT: Record<string, string> = { rmvLMin: "L/min", maxAscentRateMMin: "m/min", safetyStopS: "s", score: "" };
@@ -509,6 +511,7 @@ export default function Dashboard() {
       {head}
       <GetStarted dives={dives.length} onImported={reload} />
       <WhatsNew changes={data.ruleChanges} />
+      <ClockCheck findings={data.clock} onFixed={reload} />
       <KitRemindersCard reminders={data.reminders} gearHref="/gear" documentsHref="/logbook#documents" />
       <Goals goals={data.goals} lastStart={dives[dives.length - 1].start} />
       <FewDives data={data} />

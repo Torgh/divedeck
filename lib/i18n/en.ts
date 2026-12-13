@@ -766,6 +766,16 @@ export const en = {
     empty: "Your dive log is empty. <a>Import your dives</a> from a UDDF export, migrate the Python version's log, or load the sample dives.",
     dataFolder: "Data folder: {folder}",
   },
+  clock: {
+    title: "Dive times to check",
+    help: "The dive computer's clock looks wrong for these dives. Move each by how far it was off, in hours (-1, -1:30 or 2).",
+    future: "in the future",
+    reset: "before 2000: a reset clock",
+    overlap: "starts during dive #{seq}",
+    shift: "Hours to move it",
+    move: "Move",
+    corrected: "Time corrected by {shift} (the computer's clock was off).",
+  },
   kitDue: {
     title: "Gear and documents",
     serviceLate: "service overdue since {date}",

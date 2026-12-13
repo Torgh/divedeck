@@ -1,11 +1,7 @@
 import type { diveStreak, NoFly, stillToFill } from "@/lib/onTrip";
+export { localNow } from "@/lib/onTrip";
 import { formatDate } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n/useLang";
-
-/** The diver's local time as the dive computer writes it, "YYYY-MM-DDTHH:MM". */
-export function localNow(d = new Date()): string {
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-}
 
 /**
  * On a dive trip: when it is safe to fly, days of diving in a row, and the last day's dives still

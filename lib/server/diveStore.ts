@@ -1,3 +1,4 @@
+import { shiftStart } from "../clockCheck";
 import { createHash } from "node:crypto";
 import { type Dive, fingerprint } from "../dive";
 import { applyDetailsPatch, BIN_DAYS, chronological, HISTORY_KEEP, type DiveDetails, effectiveDive, type DetailsPatch, type DiveRecord, newRecord, RECORD_FORMAT, recordFileName, type Review } from "../record";
@@ -304,6 +305,8 @@ export class DiveStore {
       dive = undefined; // keep what was parsed before
     }
     if (!dive) return false;
+    // A clock correction lives on in the details; the file still has the computer's time.
+    if (record.details.clockShiftMin && dive.start) dive.start = shiftStart(dive.start, record.details.clockShiftMin);
     record.dive = dive;
     record.parserVersion = PARSER_VERSION;
     return true;

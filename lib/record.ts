@@ -63,6 +63,8 @@ export interface DiveDetails {
   marineLife?: string[];
   /** Links to the dive's photos or videos (an album, a shared file); the files stay where they are. */
   photos?: DivePhoto[];
+  /** Minutes the start was moved to correct the computer's clock (clockCheck.ts); already in dive.start. */
+  clockShiftMin?: number;
 }
 
 export interface DivePhoto {

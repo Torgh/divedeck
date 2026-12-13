@@ -910,6 +910,16 @@ export const pl: Messages = {
     empty: "Twój dziennik jest pusty. <a>Zaimportuj nurkowania</a> z eksportu UDDF, przenieś dziennik wersji w Pythonie albo wczytaj przykładowe nurkowania.",
     dataFolder: "Folder danych: {folder}",
   },
+  clock: {
+    title: "Czasy nurkowań do sprawdzenia",
+    help: "Zegar komputera nurkowego przy tych nurkowaniach wygląda na błędny. Przesuń każde o tyle, ile się mylił, w godzinach (-1, -1:30 lub 2).",
+    future: "w przyszłości",
+    reset: "przed 2000: zresetowany zegar",
+    overlap: "zaczyna się w trakcie nurkowania #{seq}",
+    shift: "O ile godzin przesunąć",
+    move: "Przesuń",
+    corrected: "Czas poprawiony o {shift} (zegar komputera się mylił).",
+  },
   kitDue: {
     title: "Sprzęt i dokumenty",
     serviceLate: "serwis zaległy od {date}",

@@ -6,6 +6,8 @@ import { assertLocal, handle, HttpError, langOf, readBody } from "@/lib/server/h
 import { logVersion } from "@/lib/server/version";
 import { logView } from "@/lib/views";
 import { kitReminders } from "@/lib/kitReminders";
+import { clockFindings } from "@/lib/clockCheck";
+import { localNow } from "@/lib/onTrip";
 import { KitStore } from "@/lib/server/kitStore";
 
 export const GET = handle(async (req) => {
@@ -13,7 +15,7 @@ export const GET = handle(async (req) => {
   const version = await logVersion();
   const store = new DiveStore();
   const [records, kit] = await Promise.all([store.list(), new KitStore().get()]);
-  return { version, dataFolder: store.backend.location, ...logView(records, langOf(req)), reminders: kitReminders(kit, new Date().toISOString().slice(0, 10)) };
+  return { version, dataFolder: store.backend.location, ...logView(records, langOf(req)), reminders: kitReminders(kit, new Date().toISOString().slice(0, 10)), clock: clockFindings(records, localNow()) };
 });
 
 const text = z.string().max(2000).optional();

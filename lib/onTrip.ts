@@ -6,6 +6,11 @@
 
 import { analyzeRecord, chronological, type DiveRecord, effectiveDive } from "./record";
 
+/** The diver's local time as the dive computer writes it, "YYYY-MM-DDTHH:MM". */
+export function localNow(d = new Date()): string {
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+
 const HOUR_MS = 3_600_000;
 const parse = (local: string) => Date.parse(`${local.slice(0, 16)}:00Z`);
 const stamp = (ms: number) => new Date(ms).toISOString().slice(0, 16);
