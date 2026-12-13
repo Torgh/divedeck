@@ -11,6 +11,7 @@ import {
   pendingEdits,
   readEdits,
   withDetailsChange,
+  withPacked,
   withTodo,
 } from "./phoneEdits";
 import { newRecord } from "./record";
@@ -78,5 +79,18 @@ describe("changes made on the phone", () => {
     expect(readPhoneEdits(file)).toEqual(edits);
     expect(buildPhoneDives([], AT, noEdits())).not.toHaveProperty("edits");
     expect(readEdits({ details: { x: { change: "nope" } }, todos: { t: { a: { done: "yes" } } } })).toEqual(noEdits());
+  });
+
+  it("keeps the packing ticks: shown over the export, sent until it holds them, read back", () => {
+    const trip = { id: "t", name: "T", dives: [], packed: ["set:Fins"] } as unknown as TripPlan;
+    let edits = withPacked(noEdits(), "t", "set:Fins", false, "2026-12-13T10:00:00Z");
+    edits = withPacked(edits, "t", "boat:smb", true, "2026-12-13T10:00:00Z");
+    expect(countEdits(edits)).toBe(2);
+    expect(applyTripEdits([trip], edits)[0].packed).toEqual(["boat:smb"]);
+    expect(applyTripEdits([{ ...trip, packed: undefined }], withPacked(noEdits(), "t", "set:Fins", false, "x"))[0].packed).toBeUndefined();
+    // The export already has the SMB packed; the fins are still to send.
+    expect(pendingEdits(edits, [], [{ ...trip, packed: ["set:Fins", "boat:smb"] }]).packed).toEqual({ t: { "set:Fins": { done: false, at: "2026-12-13T10:00:00Z" } } });
+    expect(readEdits(JSON.parse(JSON.stringify(edits)))).toEqual(edits);
+    expect(readEdits({ details: {}, todos: {} })).toEqual(noEdits());
   });
 });

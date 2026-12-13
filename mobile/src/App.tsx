@@ -17,6 +17,7 @@ import {
   pendingEdits,
   type PhoneEdits,
   withDetailsChange,
+  withPacked,
   withTodo,
 } from "@/lib/phoneEdits";
 import { tripsView, tripView } from "@/lib/tripViews";
@@ -285,6 +286,8 @@ export function App() {
         now={now}
         ticked={Object.keys(edits.todos[tripId] ?? {}).length}
         onTick={(todoId, done) => void keepEdits(withTodo(edits, tripId, todoId, done, new Date().toISOString()))}
+        kit={log.kit}
+        onPack={(key, done) => void keepEdits(withPacked(edits, tripId, key, done, new Date().toISOString()))}
       />
     );
   }

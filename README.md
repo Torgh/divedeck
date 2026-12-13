@@ -53,7 +53,9 @@ seconds on Google Drive).
   earlier dives at a known temperature (else its kind and thickness). A packing list comes from your
   set plus what the cards ask for (SMB, a torch for a night dive, the nitrox card). The emergency
   card (nearest chamber, DAN's line, local number) is researched by the companion with
-  `save_trip_emergency`, and the phone keeps it offline. The companion's `trip_readiness` gives the
+  `save_trip_emergency`. The packing list's ticks are saved on the trip. On the phone, the trip shows
+the documents (policy number and insurer's phone), the packing list and the emergency card offline;
+packing ticked there goes to the PC with the other changes. The companion's `trip_readiness` gives the
   same.
 - **Logbook** (*More → Logbook*): your name, the dives you made before DiveDeck, and your
   certification cards (level, agency, number, date, depth limit). It shows your experience (total

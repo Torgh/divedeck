@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GET as getReady } from "./trips/[id]/ready/route";
+import { PUT as putPacked } from "./trips/[id]/packed/route";
 import { GET as getDives } from "./dives/route";
 import { PUT as putKit } from "./kit/route";
 import { POST as importSamples } from "./import/samples/route";
@@ -22,6 +23,15 @@ import { req, json, ctx, read, tempHomePerTest } from "./apiTestKit";
 tempHomePerTest();
 
 describe("API: trips", () => {
+  it("keeps the packing list's ticks on the trip", async () => {
+    await new TripStore().save({ id: "egypt", name: "Egypt", dives: [] });
+    const tick = (body: object, id = "egypt") => putPacked(json(`/api/trips/${id}/packed`, "PUT", body), ctx(id));
+    expect(await read(await tick({ key: "set:Fins", done: true }))).toEqual([200, { packed: ["set:Fins"] }]);
+    expect(await read(await tick({ key: "set:Fins", done: false }))).toEqual([200, { packed: [] }]);
+    expect((await read(await tick({ key: "set:Fins", done: true }, "nope")))[0]).toBe(404);
+    expect((await read(await tick({ key: "" })))[0]).toBe(400);
+  });
+
   it("says what to sort out before a trip", async () => {
     await new TripStore().save({
       id: "egypt",

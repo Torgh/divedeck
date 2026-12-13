@@ -1,11 +1,11 @@
 /**
  * What the diver changed on the phone: a dive's details (site, buddy, tank, gas, lead, how the
- * weighting felt, notes) and the to-dos ticked off on a trip. The phone shows them over the export at
+ * weighting felt, notes), the to-dos and packing lines ticked off on a trip. The phone shows them over the export at
  * once, sends them to the PC with "Send to PC", and forgets each one once an export already holds it.
  */
 
 import { type DetailsPatch, type DiveRecord, applyDetailsPatch, parseGas } from "./record";
-import type { TripPlan } from "./trip";
+import { setPacked, type TripPlan } from "./trip";
 
 /** A details change as the forms send it: the gas as text ("EAN32"), as on the PC's API. */
 export type DetailsChange = Omit<DetailsPatch, "gas"> & { gas?: string | null };
@@ -15,12 +15,16 @@ export interface PhoneEdits {
   details: Record<string, { change: DetailsChange; at: string }>;
   /** Trip id → to-do id → ticked off or not, and when. */
   todos: Record<string, Record<string, { done: boolean; at: string }>>;
+  /** Trip id → packing line key → ticked off or not, and when (older stored edits have none). */
+  packed: Record<string, Record<string, { done: boolean; at: string }>>;
 }
 
-export const noEdits = (): PhoneEdits => ({ details: {}, todos: {} });
+export const noEdits = (): PhoneEdits => ({ details: {}, todos: {}, packed: {} });
+
+const ticks = (m: PhoneEdits["todos"]) => Object.values(m).reduce((n, t) => n + Object.keys(t).length, 0);
 
 export function countEdits(edits: PhoneEdits): number {
-  return Object.keys(edits.details).length + Object.values(edits.todos).reduce((n, t) => n + Object.keys(t).length, 0);
+  return Object.keys(edits.details).length + ticks(edits.todos) + ticks(edits.packed);
 }
 
 /** The change as stored on a dive: the gas text read as fractions. Throws on a gas it can't read. */
@@ -43,6 +47,10 @@ export function withTodo(edits: PhoneEdits, tripId: string, todoId: string, done
   return { ...edits, todos: { ...edits.todos, [tripId]: { ...edits.todos[tripId], [todoId]: { done, at } } } };
 }
 
+export function withPacked(edits: PhoneEdits, tripId: string, key: string, done: boolean, at: string): PhoneEdits {
+  return { ...edits, packed: { ...edits.packed, [tripId]: { ...edits.packed[tripId], [key]: { done, at } } } };
+}
+
 /** The dives with the phone's changes to their details. */
 export function applyDiveEdits(records: DiveRecord[], edits: PhoneEdits): DiveRecord[] {
   return records.map((r) => {
@@ -56,9 +64,15 @@ export function applyDiveEdits(records: DiveRecord[], edits: PhoneEdits): DiveRe
   });
 }
 
-/** The trips with the to-dos ticked off (or back on) on the phone. */
+/** The trips with the to-dos and packing lines ticked off (or back on) on the phone. */
 export function applyTripEdits(trips: TripPlan[], edits: PhoneEdits): TripPlan[] {
-  return trips.map((trip) => {
+  return trips.map((input) => {
+    let trip = input;
+    const packs = edits.packed[trip.id];
+    if (packs) {
+      trip = { ...trip, packed: [...(trip.packed ?? [])] };
+      for (const [key, tick] of Object.entries(packs)) setPacked(trip, key, tick.done);
+    }
     const ticks = edits.todos[trip.id];
     if (!ticks || !trip.todos) return trip;
     return {
@@ -102,6 +116,13 @@ export function pendingEdits(edits: PhoneEdits, dives: DiveRecord[], trips: Trip
       out.todos[tripId] = { ...out.todos[tripId], [todoId]: tick };
     }
   }
+  for (const [tripId, packs] of Object.entries(edits.packed)) {
+    const trip = tripsById.get(tripId);
+    for (const [key, tick] of Object.entries(packs)) {
+      if (trip && (trip.packed ?? []).includes(key) === tick.done) continue; // the export has it
+      out.packed[tripId] = { ...out.packed[tripId], [key]: tick };
+    }
+  }
   return out;
 }
 
@@ -116,11 +137,13 @@ export function readEdits(json: unknown): PhoneEdits {
       if (isObject(edit) && isObject(edit.change) && typeof edit.at === "string") out.details[id] = { change: edit.change as DetailsChange, at: edit.at };
     }
   }
-  if (isObject(json.todos)) {
-    for (const [tripId, ticks] of Object.entries(json.todos)) {
+  for (const field of ["todos", "packed"] as const) {
+    const stored = json[field];
+    if (!isObject(stored)) continue;
+    for (const [tripId, ticks] of Object.entries(stored)) {
       if (!isObject(ticks)) continue;
-      for (const [todoId, tick] of Object.entries(ticks)) {
-        if (isObject(tick) && typeof tick.done === "boolean" && typeof tick.at === "string") out.todos[tripId] = { ...out.todos[tripId], [todoId]: { done: tick.done, at: tick.at } };
+      for (const [id, tick] of Object.entries(ticks)) {
+        if (isObject(tick) && typeof tick.done === "boolean" && typeof tick.at === "string") out[field][tripId] = { ...out[field][tripId], [id]: { done: tick.done, at: tick.at } };
       }
     }
   }

@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { noEdits, withDetailsChange, withTodo } from "../phoneEdits";
+import { noEdits, withDetailsChange, withPacked, withTodo } from "../phoneEdits";
 import { addTodo } from "../trip";
 import { DiveStore } from "./diveStore";
 import { savePhoneEdits } from "./phoneEdits";
@@ -51,5 +51,17 @@ describe("savePhoneEdits", () => {
     expect((await dives.get(added[0]))!.details).toEqual({ site: "Koparki", gas: { o2: 0.32, he: 0 } });
     const todo = (await trips.get("dahab"))!.todos![0];
     expect(todo).toMatchObject({ done: true, doneAt: AT });
+  });
+
+  it("saves the packing lines ticked on the phone", async () => {
+    const trips = new TripStore();
+    await trips.save({ id: "dahab", name: "Dahab", dives: [] });
+    let edits = withPacked(noEdits(), "dahab", "set:Fins", true, AT);
+    edits = withPacked(edits, "dahab", "always:mask2", true, AT);
+    edits = withPacked(edits, "dahab", "always:mask2", false, AT);
+    edits = withPacked(edits, "malta", "set:Fins", true, AT);
+    const result = await savePhoneEdits(edits, new DiveStore(), trips);
+    expect(result).toMatchObject({ packed: 2, skipped: ["trip malta: not saved on this PC"] });
+    expect((await trips.get("dahab"))!.packed).toEqual(["set:Fins"]);
   });
 });

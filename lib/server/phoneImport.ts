@@ -61,7 +61,7 @@ export async function importUpload(name: string, data: Uint8Array, stores = { di
   }
   if (hasEdits) {
     const saved = await savePhoneEdits(found.edits, stores.dives, stores.trips, stores.kit);
-    lines.push({ file: `${name} (changes from the phone)`, dives: saved.dives, todos: saved.todos, skipped: saved.skipped });
+    lines.push({ file: `${name} (changes from the phone)`, dives: saved.dives, todos: saved.todos + saved.packed, skipped: saved.skipped });
   }
   return lines;
 }
