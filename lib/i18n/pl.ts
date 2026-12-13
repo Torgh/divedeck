@@ -917,6 +917,17 @@ export const pl: Messages = {
     empty: "Twój dziennik jest pusty. <a>Zaimportuj nurkowania</a> z eksportu UDDF, przenieś dziennik wersji w Pythonie albo wczytaj przykładowe nurkowania.",
     dataFolder: "Folder danych: {folder}",
   },
+  attention: {
+    title: "Wymaga uwagi",
+    clock: plural({ one: "Czas {n} nurkowania jest podejrzany: sprawdź zegar komputera", few: "Czasy {n} nurkowań są podejrzane: sprawdź zegar komputera", many: "Czasy {n} nurkowań są podejrzane: sprawdź zegar komputera", other: "Czasy {n} nurkowania są podejrzane: sprawdź zegar komputera" }),
+    serviceLate: "{name}: serwis zaległy od {date}",
+    serviceSoon: "{name}: serwis do {date}",
+    documentLate: "{name}: nieważne od {date}",
+    documentSoon: "{name}: ważne do {date}",
+    todos: plural({ one: "{n} nurkowaniu brakuje szczegółów", other: "{n} nurkowaniom brakuje szczegółów" }),
+    refresher: "{months} mies. od ostatniego nurkowania: zaplanuj łatwe nurkowanie sprawdzające",
+    drills: "Nie ćwiczone od pół roku: {drills}",
+  },
   drills: {
     title: "Przećwiczone umiejętności",
     smb: "Boja (SMB)",
@@ -962,13 +973,6 @@ export const pl: Messages = {
     shift: "O ile godzin przesunąć",
     move: "Przesuń",
     corrected: "Czas poprawiony o {shift} (zegar komputera się mylił).",
-  },
-  kitDue: {
-    title: "Sprzęt i dokumenty",
-    serviceLate: "serwis zaległy od {date}",
-    serviceSoon: "serwis do {date}",
-    documentLate: "nieważne od {date}",
-    documentSoon: "ważne do {date}",
   },
   memories: {
     seenBefore: "Widziane wcześniej",

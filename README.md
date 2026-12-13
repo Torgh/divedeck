@@ -56,6 +56,10 @@ seconds on Google Drive).
   Google Photos, a shared file: the files stay where they are). *More → Sites* puts the sites on an
   OpenStreetMap map, from positions the companion researched (`update_kit` `site_positions`) or a
   trip's site of the same name, and shows what was seen and the photos at each site.
+- **Needs attention:** the dashboard opens with one line per thing to sort out, the most urgent
+  first: dive times that can't be right, gear service and documents (late, then soon), a refresher
+  after a long break, dives missing details, skills not practised. Each line leads to where it is
+  sorted out; the phone's home screen has the same strip for gear, documents and the refresher.
 - **Gear service:** each piece can have its last service and how often it needs one (regulators and
   BCDs usually yearly). The gear card shows when it is due, and *Ready to go* lists what is overdue
   or due before the trip ends. Gear marked as rented at the dive centre is left out of service and

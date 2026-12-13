@@ -823,6 +823,17 @@ export const es: Messages = {
     empty: "Tu bitácora está vacía. <a>Importa tus inmersiones</a> desde una exportación UDDF, migra la bitácora de la versión en Python o carga las inmersiones de ejemplo.",
     dataFolder: "Carpeta de datos: {folder}",
   },
+  attention: {
+    title: "Requiere atención",
+    clock: plural({ one: "La hora de {n} inmersión no puede ser correcta: revisa el reloj del ordenador", other: "Las horas de {n} inmersiones no pueden ser correctas: revisa el reloj del ordenador" }),
+    serviceLate: "{name}: revisión pendiente desde el {date}",
+    serviceSoon: "{name}: revisión antes del {date}",
+    documentLate: "{name} caducó el {date}",
+    documentSoon: "{name} caduca el {date}",
+    todos: plural({ one: "A {n} inmersión le faltan detalles", other: "A {n} inmersiones les faltan detalles" }),
+    refresher: "{months} meses desde tu última inmersión: planifica una inmersión de repaso fácil",
+    drills: "Sin practicar desde hace medio año: {drills}",
+  },
   drills: {
     title: "Habilidades practicadas",
     smb: "Boya (SMB)",
@@ -868,13 +879,6 @@ export const es: Messages = {
     shift: "Horas a mover",
     move: "Mover",
     corrected: "Hora corregida en {shift} (el reloj del ordenador se desviaba).",
-  },
-  kitDue: {
-    title: "Equipo y documentos",
-    serviceLate: "revisión pendiente desde el {date}",
-    serviceSoon: "revisión antes del {date}",
-    documentLate: "caducó el {date}",
-    documentSoon: "caduca el {date}",
   },
   memories: {
     seenBefore: "Visto antes",

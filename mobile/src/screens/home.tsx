@@ -9,7 +9,9 @@ import type { Key } from "@/lib/i18n";
 import { type DiveRecord, effectiveDive } from "@/lib/record";
 import { diveStreak, noFlyFromLog, stillToFill } from "@/lib/onTrip";
 import { localNow, OnTripNow } from "@/components/OnTripNow";
-import { KitRemindersCard } from "@/components/KitRemindersCard";
+import { AttentionStrip } from "@/components/AttentionStrip";
+import { attentionItems } from "@/lib/attention";
+import { daysSince, REFRESHER_DAYS } from "@/lib/progressPath";
 import { kitReminders } from "@/lib/kitReminders";
 import type { Kit } from "@/lib/kit";
 import { type TripRow, type TripView } from "@/lib/tripViews";
@@ -98,7 +100,14 @@ export function Home({
         diveHref={(id) => `#/dives/${id}`}
       />
       {diveDay && <TodayDives trip={diveDay} now={now} />}
-      <KitRemindersCard reminders={kitReminders(kit, localNow(now).slice(0, 10))} gearHref="#/gear" documentsHref="#/gear" />
+      <AttentionStrip
+        items={attentionItems({
+          reminders: kitReminders(kit, localNow(now).slice(0, 10)),
+          daysSinceLastDive: daysSince(latest?.start ?? null, localNow(now).slice(0, 10)),
+          refresherDays: REFRESHER_DAYS,
+        })}
+        href={(i) => (i.kind === "refresher" ? "#/plan" : "#/gear")}
+      />
       {next && <TripCard trip={next} />}
       {latest ? (
         <>
