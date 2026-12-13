@@ -15,7 +15,7 @@ describe("Tabs", () => {
   });
 
   it("renders a tab list and the open panel", () => {
-    const html = renderToStaticMarkup(createElement(Tabs, { tabs, label: "The dive", children: (tab: string) => `panel ${tab}` }));
+    const html = renderToStaticMarkup(createElement(Tabs, { tabs, label: "The dive" } as Parameters<typeof Tabs>[0], ((tab: string) => `panel ${tab}`) as never));
     expect(html).toContain('role="tablist" aria-label="The dive"');
     expect(html).toContain('aria-selected="true" aria-controls="panel-analysis"');
     expect(html).toContain('class="tab-dot"');
