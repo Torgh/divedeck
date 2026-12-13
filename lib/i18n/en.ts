@@ -829,11 +829,12 @@ export const en = {
   },
   clock: {
     title: "Dive times to check",
-    help: "The dive computer's clock looks wrong for these dives. Move each by how far it was off, in hours (-1, -1:30 or 2).",
+    help: "The dive computer's clock looks wrong for these dives. Move each by how far it was off: an hour either way is the usual slip; for anything else choose Other and type the hours (-1:30, 3).",
     future: "in the future",
     reset: "before 2000: a reset clock",
     overlap: "starts during dive #{seq}",
     shift: "Hours to move it",
+    other: "Other…",
     move: "Move",
     corrected: "Time corrected by {shift} (the computer's clock was off).",
   },

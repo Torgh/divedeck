@@ -973,11 +973,12 @@ export const pl: Messages = {
   },
   clock: {
     title: "Czasy nurkowań do sprawdzenia",
-    help: "Zegar komputera nurkowego przy tych nurkowaniach wygląda na błędny. Przesuń każde o tyle, ile się mylił, w godzinach (-1, -1:30 lub 2).",
+    help: "Zegar komputera nurkowego przy tych nurkowaniach wygląda na błędny. Przesuń każde o tyle, ile się mylił: najczęściej to godzina w jedną lub drugą stronę; inaczej wybierz Inna i wpisz godziny (-1:30, 3).",
     future: "w przyszłości",
     reset: "przed 2000: zresetowany zegar",
     overlap: "zaczyna się w trakcie nurkowania #{seq}",
     shift: "O ile godzin przesunąć",
+    other: "Inna…",
     move: "Przesuń",
     corrected: "Czas poprawiony o {shift} (zegar komputera się mylił).",
   },
