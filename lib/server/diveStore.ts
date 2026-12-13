@@ -166,7 +166,14 @@ export class DiveStore {
     const name = recordFileName(record);
     const others = (await this.records()).filter((e) => e.record.id === record.id && e.file.name !== name);
     await this.backend.write("dives", name, JSON.stringify(record, null, 1) + "\n");
-    for (const e of others) await this.backend.remove("dives", e.file.name);
+    // A name that differs only in case is the same file on Windows and macOS: the write went into it,
+    // so removing it would remove the dive. It is another file only when both names are listed.
+    const caseOnly = others.some((e) => e.file.name.toLowerCase() === name.toLowerCase());
+    const listed = caseOnly ? new Set((await this.backend.list("dives")).map((f) => f.name)) : null;
+    for (const e of others) {
+      if (listed && e.file.name.toLowerCase() === name.toLowerCase() && !(listed.has(name) && listed.has(e.file.name))) continue;
+      await this.backend.remove("dives", e.file.name);
+    }
   }
 
   /**

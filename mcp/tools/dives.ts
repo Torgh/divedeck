@@ -4,6 +4,8 @@ import path from "node:path";
 import { z } from "zod";
 import { DESCRIPTIONS, diveAnalysis, diveGear, diveProfile, listDives, overview, progressTrend } from "../../lib/coach";
 import { manualDive } from "../../lib/manualDive";
+import { siteCatalogue } from "../../lib/siteCatalogue";
+import { renameSite } from "../../lib/server/siteRename";
 import { analyzeRecord, parseGas } from "../../lib/record";
 import { findSet, KitInputError } from "../../lib/kit";
 import { migrateFromPython } from "../../lib/server/migrate";
@@ -187,6 +189,30 @@ export function registerDiveTools(server: McpServer) {
         gear: diveGear(updated, kit),
       };
     }),
+  );
+
+  server.registerTool(
+    "get_my_dive_sites",
+    { title: "The diver's dive sites", description: DESCRIPTIONS.get_my_dive_sites, inputSchema: {}, annotations: READ_ONLY },
+    tool(async () => {
+      const [records, kit] = await Promise.all([store().list(), kits().get()]);
+      return siteCatalogue(records, kit).map(({ mapUrl: _map, key: _key, ...site }) => site);
+    }),
+  );
+
+  server.registerTool(
+    "rename_dive_site",
+    {
+      title: "Rename or merge a dive site",
+      description: DESCRIPTIONS.rename_dive_site,
+      inputSchema: {
+        from: z.array(z.string().max(200)).min(1).max(50).describe("The site's names now (one, or several to merge)."),
+        to: z.string().min(1).max(200).describe("The name to keep."),
+        location: z.string().max(200).optional().describe("Region or country, for every dive at the site."),
+      },
+      annotations: { ...WRITES, idempotentHint: true },
+    },
+    tool(async ({ from, to, location }: { from: string[]; to: string; location?: string }) => ({ changed_dives: await renameSite(from, to, location, store(), kits()) })),
   );
 
   server.registerTool(
