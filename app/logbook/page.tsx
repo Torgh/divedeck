@@ -7,6 +7,7 @@ import { api, useLive } from "@/components/useLive";
 import { type Cert, certDepth, CERT_LEVEL_IDS, type CertLevel } from "@/lib/certs";
 import type { Experience } from "@/lib/experience";
 import type { NextCourse } from "@/lib/progressPath";
+import { DOCUMENT_KINDS, type DocumentKind, type TravelDocument } from "@/lib/beforeTrip";
 import { formatDate } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n/useLang";
 
@@ -14,6 +15,7 @@ interface Data {
   version: string;
   name: string | null;
   certs: Cert[];
+  documents: TravelDocument[];
   limit: { maxDepthM: number; cert: Cert } | null;
   experience: Experience;
   nextCourses: NextCourse[];
@@ -121,6 +123,92 @@ function AddCert({ certs, onSaved }: { certs: Cert[]; onSaved: () => void }) {
   );
 }
 
+/** Dive medical, insurance, nitrox card…: a trip warns when one runs out before it ends. */
+function Documents({ docs, onSaved }: { docs: TravelDocument[]; onSaved: () => void }) {
+  const t = useT();
+  const lang = useLang();
+  const empty = { kind: "insurance" as DocumentKind, name: "", number: "", phone: "", expires: "" };
+  const [doc, setDoc] = useState(empty);
+  const [failure, setFailure] = useState<string | null>(null);
+  const set = (k: keyof typeof doc) => (e: { target: { value: string } }) => setDoc({ ...doc, [k]: e.target.value });
+  async function change(next: object[]) {
+    setFailure(null);
+    try {
+      await save({ documents: next });
+      onSaved();
+      return true;
+    } catch (err) {
+      setFailure((err as Error).message);
+      return false;
+    }
+  }
+  return (
+    <section className="card stack" id="documents">
+      <h2>{t("logbook.documents")}</h2>
+      {docs.length ? (
+        <ul className="bin-list">
+          {docs.map((d) => (
+            <li key={d.id}>
+              <span>
+                <strong>{d.name || t(`before.doc.${d.kind}`)}</strong>
+                <span className="muted">
+                  {" · "}
+                  {[t(`before.doc.${d.kind}`), d.number && `#${d.number}`, d.phone, d.expires && t("before.expires", { date: formatDate(d.expires, false, lang) })].filter(Boolean).join(" · ")}
+                </span>
+              </span>
+              <button className="button no-print" type="button" onClick={() => window.confirm(t("logbook.confirmRemove")) && void change(docs.filter((x) => x.id !== d.id))}>
+                {t("logbook.remove")}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="muted">{t("logbook.noDocuments")}</p>
+      )}
+      <form
+        className="form no-print"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (await change([...docs, doc])) setDoc(empty);
+        }}
+      >
+        <label>
+          {t("logbook.docKind")}
+          <select value={doc.kind} onChange={set("kind")}>
+            {DOCUMENT_KINDS.map((k) => (
+              <option key={k} value={k}>
+                {t(`before.doc.${k}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t("logbook.docName")}
+          <input value={doc.name} onChange={set("name")} placeholder="DAN Europe" />
+        </label>
+        <label>
+          {t("logbook.number")}
+          <input value={doc.number} onChange={set("number")} />
+        </label>
+        <label>
+          {t("logbook.docPhone")}
+          <input value={doc.phone} onChange={set("phone")} inputMode="tel" />
+        </label>
+        <label>
+          {t("logbook.docExpires")}
+          <input type="date" value={doc.expires} onChange={set("expires")} />
+        </label>
+        <div className="row" style={{ alignSelf: "end" }}>
+          <button className="button primary" type="submit">
+            {t("logbook.addDoc")}
+          </button>
+        </div>
+        {failure && <div className="error">{failure}</div>}
+      </form>
+    </section>
+  );
+}
+
 const CERT_LEVELS_DEPTH = (level: CertLevel) => certDepth({ id: "", level }) ?? "–";
 
 /** The logbook a dive centre asks for: who, which cards, how many dives, and the dives. Prints to PDF. */
@@ -200,6 +288,8 @@ export default function LogbookPage() {
         {data.limit && <p>{t("logbook.limit", { depth: show("depth", data.limit.maxDepthM) })}</p>}
         <AddCert certs={data.certs} onSaved={reload} />
       </section>
+
+      <Documents docs={data.documents} onSaved={reload} />
 
       {data.nextCourses.length > 0 && (
         <section className="card stack no-print">

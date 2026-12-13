@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DELETE as deleteDive, GET as getDive, PATCH as patchDive } from "./dives/[id]/route";
 import { GET as getBin } from "./dives/bin/route";
 import { GET as getLogbook } from "./logbook/route";
+import { GET as getReady } from "./trips/[id]/ready/route";
 import { DELETE as forgetConditions, POST as getConditions } from "./dives/[id]/conditions/route";
 import { GET as getSites } from "./sites/route";
 import { POST as renameSiteApi } from "./sites/rename/route";
@@ -192,6 +193,15 @@ describe("API", () => {
     const [, book] = await read(await getLogbook(req("/api/logbook"), {}));
     expect(book).toMatchObject({ name: "Ola", limit: { maxDepthM: 30 }, experience: { logged: 1, before: 40, total: 41 }, dives: [{ number: 41, maxDepthM: 39.2, manual: true }] });
     expect((await read(await getDive(req(`/api/dives/${id}`), ctx(id))))[1].pastCert).toMatchObject({ maxDepthM: 30, cert: { agency: "PADI" } });
+  });
+
+  it("says what to sort out before a trip", async () => {
+    await new TripStore().save({ id: "egypt", name: "Egypt", dives: [{ itemId: "c1", title: "Night dive", date: "2027-03-02", gas: "EAN32" }] });
+    await putKit(json("/api/kit", "PUT", { items: [{ name: "Wetsuit", kind: "suit", thicknessMm: 5 }], documents: [{ kind: "insurance", expires: "2027-03-01" }] }), {});
+    const [, ready] = await read(await getReady(req("/api/trips/egypt/ready?water=26"), ctx("egypt")));
+    expect(ready).toMatchObject({ end: "2027-03-02", documents: [{ status: "expiresDuringTrip" }], missing: ["nitroxCard"], suits: [{ verdict: "fits" }], emergency: null });
+    expect((await read(await getReady(req("/api/trips/egypt/ready?water=hot"), ctx("egypt"))))[0]).toBe(400);
+    expect((await read(await getReady(req("/api/trips/nope/ready"), ctx("nope"))))[0]).toBe(404);
   });
 
   it("imports uploaded files, reporting unreadable ones", async () => {

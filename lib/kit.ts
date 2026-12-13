@@ -5,6 +5,7 @@
  */
 
 import { type Cert, CERT_LEVEL_IDS } from "./certs";
+import { DOCUMENT_KINDS, type TravelDocument } from "./beforeTrip";
 
 export const KIT_FORMAT = "divedeck/kit";
 export const KIT_VERSION = 1;
@@ -89,6 +90,8 @@ export interface Kit {
   sites: SiteWater[];
   /** Certification cards (certs.ts); older files have none. */
   certs?: Cert[];
+  /** Dive medical, insurance, nitrox card… with their expiry (beforeTrip.ts). */
+  documents?: TravelDocument[];
 }
 
 export const emptyKit = (updatedAt = ""): Kit => ({ format: KIT_FORMAT, version: KIT_VERSION, updatedAt, diver: {}, items: [], sets: [], sites: [] });
@@ -107,6 +110,8 @@ export interface KitChange {
   remove?: { items?: string[]; sets?: string[] };
   /** The whole list of cards, replacing the saved one; ids are made for new ones. */
   certs?: (Omit<Cert, "id"> & { id?: string })[];
+  /** The whole list of documents, replacing the saved one. */
+  documents?: (Omit<TravelDocument, "id"> & { id?: string })[];
 }
 
 export class KitInputError extends Error {}
@@ -261,6 +266,20 @@ export function updateKit(kit: Kit, change: KitChange, now: string): Kit {
       return cert;
     });
     if (!next.certs.length) delete next.certs;
+  }
+
+  if (change.documents) {
+    const taken = new Set<string>();
+    next.documents = change.documents.map((d) => {
+      if (!DOCUMENT_KINDS.includes(d.kind)) throw new KitInputError(`A document is one of ${DOCUMENT_KINDS.join(", ")}, not "${d.kind}".`);
+      if (d.expires && !/^\d{4}-\d{2}-\d{2}$/.test(d.expires)) throw new KitInputError(`A document's expiry is YYYY-MM-DD, not "${d.expires}".`);
+      const id = d.id && !taken.has(d.id) ? d.id : uniqueId(`${d.kind} ${d.name ?? ""}`, taken);
+      taken.add(id);
+      const doc: TravelDocument = { id, kind: d.kind };
+      for (const key of ["name", "number", "phone", "expires"] as const) if (d[key]?.trim()) doc[key] = d[key]!.trim();
+      return doc;
+    });
+    if (!next.documents.length) delete next.documents;
   }
   return next;
 }

@@ -67,6 +67,19 @@ export const kitChangeSchema = z.object({
     .max(50)
     .optional(),
   remove: z.object({ items: z.array(z.string().max(100)).optional(), sets: z.array(z.string().max(100)).optional() }).optional(),
+  documents: z
+    .array(
+      z.object({
+        id: z.string().max(80).optional(),
+        kind: z.enum(["medical", "insurance", "nitroxCard", "other"]),
+        name: z.string().max(100).optional(),
+        number: z.string().max(80).optional(),
+        phone: z.string().max(40).optional(),
+        expires: z.string().max(10).optional(),
+      }),
+    )
+    .max(30)
+    .optional(),
 });
 
 export const parseKitChange = (body: unknown): KitChange => kitChangeSchema.parse(body) as KitChange;

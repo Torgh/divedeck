@@ -1,8 +1,10 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { pastLimit } from "../../lib/certs";
+import type { TripEmergency } from "../../lib/beforeTrip";
+import { tripReadiness } from "../../lib/server/tripReady";
 import { daysSince, REFRESHER_DAYS } from "../../lib/progressPath";
 import { z } from "zod";
-import { DESCRIPTIONS, divePrep, resolveDive, tripCardUrl, tripPlans } from "../../lib/coach";
+import { DESCRIPTIONS, divePrep, resolveDive, snakeKeys, tripCardUrl, tripPlans } from "../../lib/coach";
 import { isoDate, kits, READ_ONLY, store, tool, trips, WRITES } from "./common";
 
 /** Trips from TripDeck: preparing the dive cards and saving the plans. */
@@ -174,6 +176,49 @@ export function registerTripTools(server: McpServer) {
         urls: Object.fromEntries(plan.dives.map((d) => [d.itemId, tripCardUrl(plan.id, d.itemId)])),
         stored_in: target.backend.location,
       };
+    }),
+  );
+
+  server.registerTool(
+    "save_trip_emergency",
+    {
+      title: "Save a trip's emergency card",
+      description: DESCRIPTIONS.save_trip_emergency,
+      inputSchema: {
+        trip_id: z.string().min(1).max(64),
+        chamber: z.string().max(300).optional().describe("The nearest hyperbaric chamber: name and place."),
+        chamber_phone: z.string().max(40).optional(),
+        dan_phone: z.string().max(40).optional().describe("DAN's (or the insurer's) emergency line for the region."),
+        local_emergency: z.string().max(40).optional(),
+        hospital: z.string().max(300).optional(),
+        notes: z.string().max(2000).optional(),
+        source: z.string().max(500).describe("Where it was found (URLs)."),
+      },
+      annotations: WRITES,
+    },
+    tool(async (args: { trip_id: string; chamber?: string; chamber_phone?: string; dan_phone?: string; local_emergency?: string; hospital?: string; notes?: string; source: string }) => {
+      const emergency: TripEmergency = { savedAt: new Date().toISOString(), source: args.source };
+      const fields = { chamber: args.chamber, chamberPhone: args.chamber_phone, danPhone: args.dan_phone, localEmergency: args.local_emergency, hospital: args.hospital, notes: args.notes };
+      for (const [k, v] of Object.entries(fields)) if (v?.trim()) (emergency as unknown as Record<string, string>)[k] = v.trim();
+      const plan = await trips().update(args.trip_id, (p) => {
+        p.emergency = emergency;
+      });
+      return { saved: true, trip: plan.name };
+    }),
+  );
+
+  server.registerTool(
+    "trip_readiness",
+    {
+      title: "Ready for a trip?",
+      description: DESCRIPTIONS.trip_readiness,
+      inputSchema: { trip_id: z.string().min(1).max(64), water_temp_c: z.number().min(-2).max(39).optional().describe("The water at the destination, °C (from get_site_conditions or the season).") },
+      annotations: READ_ONLY,
+    },
+    tool(async ({ trip_id, water_temp_c }: { trip_id: string; water_temp_c?: number }) => {
+      const ready = await tripReadiness(trip_id, water_temp_c ?? null);
+      if (!ready) throw new Error(`No saved trip with id ${trip_id}. Save it with save_trip_plan first.`);
+      return snakeKeys(ready);
     }),
   );
 

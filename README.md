@@ -33,6 +33,14 @@ seconds on Google Drive).
   it, and its tank's volume when the dive computer doesn't record one, so the gas consumption works
   straight away. A dive on a day a TripDeck trip card planned one site gets that site, the trip's
   place and the card's gas. The site field suggests the day's cards first, then your own sites.
+- **Ready to go** (a trip's page): your documents (dive medical, insurance, nitrox card, saved with
+  their expiry in the logbook) checked against the trip's last day, and what a dive trip usually
+  needs that isn't saved. Each suit is checked against the water you type in, from how it felt on
+  earlier dives at a known temperature (else its kind and thickness). A packing list comes from your
+  set plus what the cards ask for (SMB, a torch for a night dive, the nitrox card). The emergency
+  card (nearest chamber, DAN's line, local number) is researched by the companion with
+  `save_trip_emergency`, and the phone keeps it offline. The companion's `trip_readiness` gives the
+  same.
 - **Logbook** (*More → Logbook*): your name, the dives you made before DiveDeck, and your
   certification cards (level, agency, number, date, depth limit). It shows your experience (total
   dives, hours, deepest, last dive), the cards and every dive, numbered after the earlier ones. Print

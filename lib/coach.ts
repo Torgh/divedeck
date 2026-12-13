@@ -173,8 +173,13 @@ export const DESCRIPTIONS = {
   update_kit:
     "Change the diver's kit: the diver's body, gear items (added when the name is new, changed by id or name), gear sets (gear by id or name, " +
     "usual lead in kg), the water at dive sites (null forgets a site), and items or sets to remove; the diver's name and dives before DiveDeck, and the certification cards " +
-    "(level ow 18 m, aow 30 m, deep 40 m, deco 45 m, trimix 60 m, or rescue, nitrox, advancedNitrox, divemaster, instructor, other; agency, number, date). Only what is sent changes; a null field removes it. " +
+    "(level ow 18 m, aow 30 m, deep 40 m, deco 45 m, trimix 60 m, or rescue, nitrox, advancedNitrox, divemaster, instructor, other; agency, number, date), " +
+    "and documents with their expiry (dive medical, insurance with its policy number and emergency phone, nitrox card). Only what is sent changes; a null field removes it. " +
     "Never guess a buoyancy figure: ask, or leave it out.",
+  save_trip_emergency:
+    "Save the emergency card for a trip's region, for the diver to have offline on the phone: the nearest hyperbaric chamber (name, place, phone), DAN's or the insurer's emergency line for the region, the local emergency number, the nearest hospital, and notes. Research them on the web and give the source; never present a number from memory as certain.",
+  trip_readiness:
+    "What to sort out before a trip: the diver's documents (dive medical, insurance, nitrox card) against the trip's last day, documents a dive trip usually needs that aren't saved, a packing list from the kit's set and the trip's cards, the emergency card, and, given the water temperature, each suit's verdict (fits, cold, warm) from how it felt on earlier dives.",
   prepare_dive:
     "Get ready for a planned dive (e.g. a dive card of a TripDeck trip) from the diver's own log: comparable experience (depth, gas, the same site), " +
     "time since the last dive, gas consumption at the planned depth, ppO2 / MOD / best nitrox mix, recurring problems, and notes worth raising. Read-only.",

@@ -60,7 +60,7 @@ describe.skipIf(!bun)("MCP server", () => {
     expect(tools).toEqual([
       "add_dive", "choose_dive_sites", "estimate_weighting", "find_dive_sites", "get_dive_analysis", "get_dive_conditions", "get_dive_profile", "get_kit", "get_my_dive_sites", "get_overview", "get_progress_trend",
       "get_site_conditions", "get_trip_plans", "import_uddf", "list_dives", "migrate_from_python", "prepare_dive", "propose_dive_sites", "rename_dive_site", "save_dive_summary",
-      "save_site_profile", "save_trip_plan", "update_dive", "update_kit",
+      "save_site_profile", "save_trip_emergency", "save_trip_plan", "trip_readiness", "update_dive", "update_kit",
     ]);
     expect((await client.listPrompts()).prompts.map((p) => p.name).sort()).toEqual(["dive-review", "site-scout", "sort-out", "trip-prep"]);
     expect(client.getInstructions()).toContain("save it with update_dive");

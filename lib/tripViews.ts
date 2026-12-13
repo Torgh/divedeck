@@ -3,6 +3,7 @@
  * preparation, the numbers behind it (computed now, from the log as it is) and the logged dives.
  */
 
+import type { TripEmergency } from "./beforeTrip";
 import type { Lang } from "./i18n";
 import { type DivePrep, prepareDive, recurringNote } from "./prep";
 import { analyzeRecord, chronological, type DiveRecord, effectiveDive } from "./record";
@@ -94,6 +95,7 @@ export interface TripView extends TripRow {
   sites: TripSite[];
   siteNotes: SavedText | null;
   todos: TripTodo[];
+  emergency: TripEmergency | null;
 }
 
 const DAY_MS = 86_400_000;
@@ -226,6 +228,7 @@ export function tripView(plans: TripPlan[], records: DiveRecord[], id: string, t
     shop: plan.shop ?? null,
     sites: plan.sites ?? [],
     siteNotes: plan.siteNotes ?? null,
+    emergency: plan.emergency ?? null,
     todos: plan.todos ?? [],
     dives: plan.dives.map(({ prep, loggedDiveIds, ...card }) => {
       const facts = prepareDive(records, { site: card.site, maxDepthM: card.maxDepthM, gas: card.gas, dives: card.dives, date: card.date }, today, lang);
