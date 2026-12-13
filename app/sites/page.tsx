@@ -177,7 +177,7 @@ export default function SitesPage() {
               ))}
             </div>
           )}
-          <ul className="bin-list">
+          <ul className="row-list">
             {[...s.dives].reverse().map((d) => (
               <li key={d.id}>
                 <Link href={`/dives/${d.id}`}>

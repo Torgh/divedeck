@@ -114,7 +114,7 @@ export function DocumentList({ documents }: { documents: { doc: TravelDocument; 
   const t = useT();
   const lang = useLang();
   return (
-    <ul className="bin-list">
+    <ul className="row-list">
       {documents.map(({ doc, status }) => (
         <li key={doc.id}>
           <span>

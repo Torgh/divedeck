@@ -39,7 +39,7 @@ export function OnTripNow({
       {toFill.length > 0 && (
         <div>
           <p style={{ margin: 0 }}>{t("onTrip.fill")}</p>
-          <ul className="bin-list">
+          <ul className="row-list">
             {toFill.map((d) => (
               <li key={d.id}>
                 <a href={diveHref(d.id)}>{t("onTrip.dive", { seq: d.seq })}</a>

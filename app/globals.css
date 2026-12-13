@@ -916,8 +916,9 @@ table.log tbody tr:hover {
   margin-bottom: 0.5rem;
 }
 
-/* Deleted dives: one line each, the buttons on the right. */
-.bin-list {
+/* A list of things, one line each: what it is on the left, its state or buttons on the right.
+   Used for the bin, documents, service, suits, dive times to check and more. */
+.row-list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -925,12 +926,23 @@ table.log tbody tr:hover {
   flex-direction: column;
   gap: 0.6rem;
 }
-.bin-list li {
+.row-list li {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 0.5rem;
+}
+/* The same with a line between the rows instead of a gap. */
+.row-list.divided {
+  gap: 0;
+}
+.row-list.divided li {
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--grid);
+}
+.row-list.divided li:last-child {
+  border-bottom: 0;
 }
 
 /* A section that removes things, at the end of a page. */
@@ -1488,23 +1500,6 @@ details.table-view .table-scroll {
   background: var(--grid);
 }
 
-ul.logged {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-ul.logged li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-}
-
 @media (max-width: 520px) {
   .day-card {
     flex-direction: column;
@@ -1899,28 +1894,6 @@ ul.parts li {
 ul.parts strong {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-ul.gear-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-ul.gear-list li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  padding: 0.6rem 0;
-  border-bottom: 1px solid var(--grid);
-}
-
-ul.gear-list li:last-child {
-  border-bottom: 0;
 }
 
 .form select {

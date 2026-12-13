@@ -156,7 +156,7 @@ function EarlierVersions({ id, onRestored }: { id: string; onRestored: () => voi
         {t("dive.versions")} ({data.versions.length})
       </summary>
       <p className="muted">{t("dive.versionsHelp", { n: HISTORY_KEEP })}</p>
-      <ul className="bin-list">
+      <ul className="row-list">
         {data.versions.map((v) => (
           <li key={v.replacedAt}>
             <span>
@@ -333,7 +333,7 @@ function Memories({ data, onChanged }: { data: Data; onChanged: () => void }) {
         </div>
       )}
       {photos.length > 0 && (
-        <ul className="bin-list">
+        <ul className="row-list">
           {photos.map((p, i) => (
             <li key={`${i}${p.url}`}>
               <a href={p.url} target="_blank" rel="noreferrer">

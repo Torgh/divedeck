@@ -50,7 +50,7 @@ export function ClockCheck({ findings, onFixed }: { findings: ClockFinding[]; on
       <p className="muted" style={{ margin: 0 }}>
         {t("clock.help")}
       </p>
-      <ul className="bin-list">
+      <ul className="row-list">
         {findings.map((f) => (
           <li key={f.id}>
             <span>

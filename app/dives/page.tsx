@@ -51,7 +51,7 @@ function Bin() {
         </div>
       )}
       <p className="muted">{t("log.binHelp", { days: data.days })}</p>
-      <ul className="bin-list">
+      <ul className="row-list">
         {data.dives.map((d) => (
           <li key={d.id}>
             <span>
