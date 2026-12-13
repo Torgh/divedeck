@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "./EmptyState";
 import Link from "next/link";
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
@@ -382,9 +383,14 @@ export function RecurringIssues({ data }: { data: TripView }) {
 }
 
 /** The dive cards by date, with the days without diving between them; unscheduled ones last. */
-export function DiveDays({ data, edit }: { data: TripView; edit?: TripEdit }) {
+export function DiveDays({ data, edit, noCardsAction }: { data: TripView; edit?: TripEdit; noCardsAction?: React.ReactNode }) {
   const t = useT();
-  if (!data.dives.length) return <div className="notice">{t("prep.ui.noCards")}</div>;
+  if (!data.dives.length)
+    return (
+      <EmptyState title={t("prep.ui.noCardsTitle")} action={noCardsAction}>
+        {t("prep.ui.noCards")}
+      </EmptyState>
+    );
   const dated = data.dives.filter((d) => d.date).sort((a, b) => a.date!.localeCompare(b.date!) || (a.startTime ?? "").localeCompare(b.startTime ?? ""));
   const undated = data.dives.filter((d) => !d.date);
   // Open the first card to check or still to prepare, else the first one.

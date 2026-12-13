@@ -28,6 +28,8 @@ const minutes = (v: number) => `${Math.floor(v)}:${String(Math.round((v % 1) * 6
 export function ProfileCharts({ view }: { view: DiveView }) {
   const [hover, setHover] = useState<number | null>(null);
   const [tab, setTab] = useState<ChartKey>("depth");
+  // A stretch of the dive chosen by dragging across a chart (indexes into the profile).
+  const [range, setRange] = useState<[number, number] | null>(null);
   const narrow = useNarrow();
   const { show, value, unit } = useUnits();
   const t = useT();
@@ -38,7 +40,7 @@ export function ProfileCharts({ view }: { view: DiveView }) {
   const { profile } = view;
   const x = profile.map((p) => p.tMin);
   const has = (key: "tankBar" | "ppo2" | "tempC" | "ceilingM") => profile.some((p) => p[key] !== null);
-  const shared = { x, formatX: minutes, xUnit: t("charts.time"), hover, onHover: setHover, labelMargin: true };
+  const shared = { x, formatX: minutes, xUnit: t("charts.time"), hover, onHover: setHover, labelMargin: true, selection: range, onSelect: setRange };
   const ascent = (i: number) => [{ label: t("charts.ascentRate"), value: show("speed", Math.max(0, profile[i].ascentMMin)) }];
 
   if (!profile.length) return <p className="muted">{t("charts.noProfile")}</p>;
@@ -55,6 +57,7 @@ export function ProfileCharts({ view }: { view: DiveView }) {
           ))}
         </div>
       )}
+      {range ? <RangeStats view={view} range={range} onClear={() => setRange(null)} /> : <p className="muted" style={{ margin: 0, fontSize: "0.85rem" }}>{t("range.hint")}</p>}
       {showing("depth") && (
         <div>
           <h3>{t("charts.depth")}</h3>
@@ -66,10 +69,13 @@ export function ProfileCharts({ view }: { view: DiveView }) {
             height={260}
             formatY={(v) => `${num(v, 1)} ${unit("depth")}`}
             series={[
-              { key: "depth", label: t("charts.depth"), color: "var(--series-1)", values: profile.map((p) => value("depth", p.depthM)) },
+              { key: "depth", label: t("charts.depth"), color: "var(--series-1)", area: true, values: profile.map((p) => value("depth", p.depthM)) },
               ...(has("ceilingM") ? [{ key: "ceiling", label: t("charts.decoStop"), color: "var(--series-2)", values: profile.map((p) => to("depth", p.ceilingM)) }] : []),
             ]}
-            bands={view.fastAscents.map((a) => ({ from: a.fromMin, to: a.toMin, label: t("charts.fastAscent"), color: "var(--serious)" }))}
+            bands={[
+              ...view.fastAscents.map((a) => ({ from: a.fromMin, to: a.toMin, label: t("charts.fastAscent"), color: "var(--serious)" })),
+              ...view.safetyStops.map((a) => ({ from: a.fromMin, to: a.toMin, label: t("charts.safetyStop"), color: "var(--good)" })),
+            ].sort((a, b) => a.from - b.from)}
             markers={view.gasSwitches.map((g) => ({ x: g.tMin, label: `→ ${g.gas}` }))}
             extraRows={ascent}
           />
@@ -107,6 +113,52 @@ export function ProfileCharts({ view }: { view: DiveView }) {
           <LineChart {...shared} title={t("charts.waterTemp")} height={120} formatY={(v) => `${num(v, 1)} ${unit("temperature")}`} series={[{ key: "temp", label: t("charts.temperature"), color: "var(--series-1)", values: profile.map((p) => to("temperature", p.tempC)) }]} />
         </div>
       )}
+    </div>
+  );
+}
+
+/** The figures of a chosen stretch: its time, depths, the gas it took and the fastest ascent in it. */
+function RangeStats({ view, range: [a, b], onClear }: { view: DiveView; range: [number, number]; onClear: () => void }) {
+  const { show } = useUnits();
+  const t = useT();
+  const part = view.profile.slice(a, b + 1);
+  const minutesLong = part[part.length - 1].tMin - part[0].tMin;
+  // Time-weighted mean depth over the stretch.
+  let area = 0;
+  for (let i = 1; i < part.length; i++) area += ((part[i].depthM + part[i - 1].depthM) / 2) * (part[i].tMin - part[i - 1].tMin);
+  const avgDepth = minutesLong > 0 ? area / minutesLong : part[0].depthM;
+  const maxDepth = Math.max(...part.map((p) => p.depthM));
+  const maxAscent = Math.max(0, ...part.map((p) => p.ascentMMin));
+  const first = part.find((p) => p.tankBar !== null)?.tankBar ?? null;
+  const last = [...part].reverse().find((p) => p.tankBar !== null)?.tankBar ?? null;
+  const used = first !== null && last !== null && first > last ? first - last : null;
+  // Surface litres a minute, with one tank of known size: bar used × litres ÷ (minutes × ambient bar).
+  const volume = view.tanks.length === 1 ? view.tanks[0].volumeL : null;
+  const rmv = used !== null && volume && minutesLong > 0 ? (used * volume) / (minutesLong * (1 + avgDepth / 10)) : null;
+  return (
+    <div className="range-stats" role="status">
+      <span>
+        {t("range.time")} <strong>{minutes(part[0].tMin)}–{minutes(part[part.length - 1].tMin)}</strong> ({minutes(minutesLong)})
+      </span>
+      <span>
+        {t("range.depth")} <strong>{show("depth", avgDepth)}</strong> / <strong>{show("depth", maxDepth)}</strong>
+      </span>
+      {used !== null && (
+        <span>
+          {t("range.gas")} <strong>{show("pressure", used)}</strong>
+        </span>
+      )}
+      {rmv !== null && (
+        <span>
+          RMV <strong>{show("flow", rmv)}</strong>
+        </span>
+      )}
+      <span>
+        {t("range.ascent")} <strong>{show("speed", maxAscent)}</strong>
+      </span>
+      <button type="button" className="button" onClick={onClear}>
+        {t("range.clear")}
+      </button>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/components/EmptyState";
 import { TripCard } from "@/components/TripCard";
 import { TripPrepHint } from "@/components/TripPrepHint";
 import { useLive } from "@/components/useLive";
@@ -34,10 +35,9 @@ export default function Trips() {
         <h1>{t("nav.trips")}</h1>
       </div>
       {!data.trips.length ? (
-        <div className="notice">
-          {t("trips.none")}
-          <TripPrepHint />
-        </div>
+        <EmptyState title={t("trips.noneTitle")}>
+          {t("trips.none")} <TripPrepHint />
+        </EmptyState>
       ) : (
         <>
           <Group title={t("trips.comingUp")} trips={of("now", "upcoming")} />

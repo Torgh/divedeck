@@ -4,7 +4,8 @@ import Link from "next/link";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { api } from "@/components/useLive";
+import { api, useLive } from "@/components/useLive";
+import type { TripRow } from "@/lib/tripViews";
 import { useSettings } from "@/components/useSettings";
 import { Command } from "@/components/Command";
 import type { Key } from "@/lib/i18n";
@@ -44,6 +45,10 @@ export default function CompanionPage() {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  // With a trip coming: questions about it first.
+  const { data: tripData } = useLive<{ version: string; trips: TripRow[] }>("/api/trips");
+  const trip = tripData?.trips.find((x) => x.when === "now" || x.when === "upcoming");
+  const starters = [...(trip ? [t("companion.starter.lead", { trip: trip.name }), t("companion.starter.before", { trip: trip.name })] : []), ...STARTERS.map((key) => t(key))];
   const end = useRef<HTMLDivElement>(null);
 
   // Keep the newest message in view.
@@ -69,6 +74,7 @@ export default function CompanionPage() {
               <Command text="/mcp__divedeck__sort-out" />: {t("companion.sortOutCmd")}
             </li>
             <li>{t("companion.example")}</li>
+            {trip && <li>“{t("companion.starter.lead", { trip: trip.name })} {t("companion.starter.before", { trip: trip.name })}”</li>}
           </ul>
           <p className="muted">{rich(t("companion.showUp"), { a: (s) => <Link href="/settings#companion">{s}</Link> })}</p>
         </div>
@@ -124,9 +130,9 @@ export default function CompanionPage() {
             {t("companion.intro")}
           </p>
           <div className="chips">
-            {STARTERS.map((key) => (
-              <button key={key} type="button" className="chip" disabled={busy} onClick={() => send(t(key))}>
-                {t(key)}
+            {starters.map((text) => (
+              <button key={text} type="button" className="chip" disabled={busy} onClick={() => send(text)}>
+                {text}
               </button>
             ))}
           </div>

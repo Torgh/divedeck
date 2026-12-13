@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { Findings } from "@/components/Findings";
 import { GetStarted } from "@/components/GetStarted";
+import { LatestDive } from "@/components/LatestDive";
+import { TodayDives } from "@/components/TodayDives";
 import { Icon } from "@/components/Icons";
 import { TripCard } from "@/components/TripCard";
 import { LineChart } from "@/components/LineChart";
@@ -17,7 +19,7 @@ import type { Key } from "@/lib/i18n";
 import { rich } from "@/lib/i18n/rich";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import type { TodoKind } from "@/lib/record";
-import type { TripRow } from "@/lib/tripViews";
+import type { TripRow, TripView } from "@/lib/tripViews";
 import type { LogView, ProgressSeries } from "@/lib/views";
 import { Command } from "@/components/Command";
 
@@ -53,6 +55,18 @@ function UpcomingTrips() {
       ))}
     </section>
   );
+}
+
+/** During a trip (or the day before it): today's or tomorrow's dives, at the top. */
+function DiveDay() {
+  const { data } = useLive<{ version: string; trips: TripRow[] }>("/api/trips");
+  const trip = data?.trips.find((x) => x.when === "now" || (x.when === "upcoming" && (x.daysUntil ?? 99) <= 1));
+  return trip ? <DiveDayOf id={trip.id} /> : null;
+}
+
+function DiveDayOf({ id }: { id: string }) {
+  const { data } = useLive<TripView & { version: string }>(`/api/trips/${id}`);
+  return data ? <TodayDives trip={data} now={new Date()} /> : null;
 }
 
 const TODO_COPY: Record<TodoKind, { title: Key; why: Key }> = {
@@ -384,7 +398,11 @@ export default function Dashboard() {
     <div className={`stack ${loading ? "loading" : ""}`} style={{ gap: "1.25rem" }}>
       {head}
       <GetStarted dives={dives.length} onImported={reload} />
-      <UpcomingTrips />
+      <DiveDay />
+      <div className="dash-top">
+        <UpcomingTrips />
+        <LatestDive dive={dives[dives.length - 1]} />
+      </div>
       <SummaryTiles log={data} />
 
       {lastSave && (

@@ -135,6 +135,7 @@ export const es: Messages = {
     }),
     firstAtSite: "Primera inmersión en {site} de la bitácora.",
     ui: {
+      noCardsTitle: "Aún no hay fichas de inmersión",
       dives: plural({ one: "{n} inmersión", other: "{n} inmersiones" }),
       goneDive: "Una inmersión que ya no está en la bitácora",
       score: "puntuación {score}",
@@ -317,6 +318,9 @@ export const es: Messages = {
   severity: { critical: "Crítico", warning: "Atención", info: "Nota", good: "Bien" },
   findings: { none: "No hay observaciones para esta inmersión." },
   diveList: {
+    sortBy: "Ordenar",
+    sort: { seq: "Inmersión", site: "Sitio", depth: "Profundidad", time: "Tiempo", score: "Puntuación" },
+    col: { date: "Fecha", gas: "Gas" },
     all: "Todas",
     watch: "A vigilar",
     noDebrief: "Sin análisis",
@@ -332,6 +336,7 @@ export const es: Messages = {
     noMatch: "Ninguna inmersión coincide. Borra la búsqueda o elige otro filtro.",
   },
   tripCard: {
+    ready: "{done} de {n} listos: fichas de inmersión y pendientes",
     logged: plural({ one: "{n} inmersión registrada", other: "{n} inmersiones registradas" }),
     toCheck: plural({ one: "{n} por revisar", other: "{n} por revisar" }),
     toPrepare: plural({ one: "{n} por preparar", other: "{n} por preparar" }),
@@ -398,6 +403,7 @@ export const es: Messages = {
     noBreaches: "sin violaciones de techo ni alarmas",
   },
   charts: {
+    safetyStop: "Parada de seguridad",
     time: "Tiempo (min)",
     ascentRate: "velocidad de ascenso",
     noProfile: "El ordenador de buceo no registró ningún perfil para esta inmersión.",
@@ -683,6 +689,7 @@ export const es: Messages = {
     openLog: "Abrir la bitácora",
   },
   log: {
+    emptyTitle: "Tu diario está vacío",
     loadFailed: "No se pudo cargar la bitácora: {error}",
     loading: "Cargando la bitácora…",
     import: "Importar inmersiones",
@@ -714,6 +721,7 @@ export const es: Messages = {
     imported: "Importada de {file} el {date}",
   },
   trips: {
+    noneTitle: "Aún no hay viajes",
     loadFailed: "No se pudieron cargar los viajes: {error}",
     loading: "Cargando los viajes…",
     none: "Aún no hay viajes.",
@@ -730,6 +738,8 @@ export const es: Messages = {
     forgetHelp: "Olvidarlo quita el viaje y su preparación solo de DiveDeck: TripDeck lo conserva, y tu compañero puede volver a traerlo.",
   },
   dash: {
+    latestDive: "Última inmersión · #{seq}",
+    scoreLabel: "puntos",
     upcoming: "Próximos viajes",
     todo: {
       tank: "Tamaño de botella",
@@ -802,6 +812,8 @@ export const es: Messages = {
   },
   companion: {
     starter: {
+      lead: "¿Cuánto lastre debo llevar en {trip}?",
+      before: "¿Qué debería practicar antes de {trip}?",
       debrief: "Analiza mi última inmersión.",
       gas: "¿Está mejorando mi consumo de gas?",
       practise: "¿Qué debería practicar antes de mi próxima inmersión profunda?",
@@ -823,6 +835,7 @@ export const es: Messages = {
     new: "Nueva",
   },
   language: {
+    notePhone: "Guardado en este teléfono. Hasta que elijas uno, DiveDeck usa el idioma del teléfono. Tu compañero responde en el idioma en que escribes.",
     title: "Idioma",
     note: "Se guarda en este navegador. Hasta que elijas uno, DiveDeck usa el idioma de tu navegador. Tu compañero responde en el idioma en que escribas.",
   },
@@ -881,6 +894,8 @@ export const es: Messages = {
     fromPhoneError: "No se pudo buscar un archivo del móvil: {error}",
   },
   sync: {
+    more: "Mostrar {n} más",
+    fewer: "Mostrar menos",
     expired: "Google ya no acepta el inicio de sesión de DiveDeck (caducó o se revocó): la bitácora en Google Drive no se puede leer ni guardar, y el móvil no recibe un archivo nuevo. Vuelve a conectar para iniciar sesión otra vez; no se pierde nada.",
     failed: "No se pudo escribir el archivo del móvil: {error}. El móvil sigue teniendo el anterior.",
     failedShort: "No se pudo escribir el archivo del móvil: mira Ajustes.",
@@ -889,7 +904,39 @@ export const es: Messages = {
     fromPhone: "Desde el móvil:",
     changes: plural({ one: "{n} cambio", other: "{n} cambios" }),
   },
+  today: {
+    title: "Hoy buceas",
+    tomorrow: "Mañana buceas",
+    maxDepth: "hasta {depth}",
+    ready: "Listo",
+    check: "Por revisar",
+    plan: "Plan de gas y lista",
+  },
+  finish: {
+    title: "Completa la inmersión #{seq}",
+    missing: "Falta todavía: {parts}. Complétalo mientras lo recuerdas.",
+    fill: "Completar",
+    site: "sitio",
+    buddy: "compañero",
+    tank: "tamaño de botella",
+    lead: "lastre",
+    feel: "cómo se sintió el lastre",
+  },
+  range: {
+    hint: "Arrastra sobre un gráfico para ver las cifras de esa parte de la inmersión.",
+    time: "Tiempo",
+    depth: "Media / máx.",
+    gas: "Gas usado",
+    ascent: "Ascenso más rápido",
+    clear: "Borrar",
+  },
   phone: {
+    pullDown: "Desliza hacia abajo para actualizar desde Google Drive",
+    pullRelease: "Suelta para actualizar",
+    boatTitle: "Modo barco",
+    boatHelp: "Texto y botones más grandes, más contraste: se lee mejor al sol y se toca mejor con los dedos mojados.",
+    noDivesTitle: "Aún no hay inmersiones",
+    openFile: "Tu archivo: importar uno más reciente, enviar inmersiones al PC",
     yourFile: "Tu archivo",
     forPc: "Este es el archivo para el PC: impórtalo en la página Importar del PC.",
     imported: "Importadas {dives} y {trips}",

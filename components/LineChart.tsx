@@ -13,6 +13,8 @@ export interface Series {
   muted?: boolean;
   /** Draw a dot at every value (for one value per dive). */
   dots?: boolean;
+  /** Fill between the line and zero, fading in towards the line's far side (the depth: darker deeper). */
+  area?: boolean;
 }
 
 export interface ChartProps {
@@ -46,6 +48,10 @@ export interface ChartProps {
   extraRows?: (index: number) => { label: string; value: string }[];
   /** At most this many rows in the table view (evenly spaced). */
   tableRows?: number;
+  /** A chosen stretch, as indexes into x (first, last), drawn shaded. */
+  selection?: [number, number] | null;
+  /** Dragging across the chart chooses a stretch; a tap clears it. */
+  onSelect?: (range: [number, number] | null) => void;
 }
 
 const PAD = { top: 12, right: 16, bottom: 26, left: 44 };
@@ -85,6 +91,8 @@ export function LineChart(props: ChartProps) {
   const hover = props.onHover ? (props.hover ?? null) : ownHover;
   const setHover = props.onHover ?? setOwnHover;
   const tableId = useId();
+  // useId's colons and guillemets don't belong in url(#…).
+  const gradId = `g${tableId.replace(/[^\w-]/g, "")}`;
 
   useEffect(() => {
     const el = box.current;
@@ -123,6 +131,25 @@ export function LineChart(props: ChartProps) {
       refLabelY[r.i] = k ? Math.max(r.y, refLabelY[all[k - 1].i] + 13) : r.y;
     });
 
+  // Areas: each unbroken run of values, closed along the zero line.
+  const areas = series.map((s) => {
+    if (!s.area) return "";
+    let d = "";
+    let run: string[] = [];
+    const close = (lastX: number) => {
+      if (run.length > 1) d += `M${run[0].split(",")[0]},${ys(0).toFixed(1)}L${run.join("L")}L${lastX.toFixed(1)},${ys(0).toFixed(1)}Z`;
+      run = [];
+    };
+    let lastX = 0;
+    s.values.forEach((v, i) => {
+      if (v === null) return close(lastX);
+      lastX = xs(x[i]);
+      run.push(`${lastX.toFixed(1)},${ys(v).toFixed(1)}`);
+    });
+    close(lastX);
+    return d;
+  });
+
   const paths = series.map((s) => {
     let d = "";
     let pen = false;
@@ -137,14 +164,22 @@ export function LineChart(props: ChartProps) {
     return d;
   });
 
-  const pick = (clientX: number) => {
+  const indexAt = (clientX: number): number | null => {
     const rect = box.current?.getBoundingClientRect();
-    if (!rect || !x.length) return;
+    if (!rect || !x.length) return null;
     const x0 = x[0];
     const x1 = x[x.length - 1];
     const ratio = (clientX - rect.left - PAD.left) / (rect.width - PAD.left - right);
-    setHover(nearestIndex(x, x0 + ratio * (x1 - x0)));
+    return nearestIndex(x, x0 + ratio * (x1 - x0));
   };
+  const pick = (clientX: number) => {
+    const i = indexAt(clientX);
+    if (i !== null) setHover(i);
+    return i;
+  };
+  // Where a drag started (an index), while one goes on.
+  const [dragFrom, setDragFrom] = useState<number | null>(null);
+  const ordered = (a: number, b: number): [number, number] => (a < b ? [a, b] : [b, a]);
 
   const onKey = (e: KeyboardEvent) => {
     if (!x.length) return;
@@ -186,8 +221,28 @@ export function LineChart(props: ChartProps) {
         aria-label={t("chart.aria", { title })}
         aria-describedby={tableId}
         tabIndex={0}
-        onPointerMove={(e: PointerEvent) => pick(e.clientX)}
-        onPointerLeave={() => setHover(null)}
+        onPointerDown={(e: PointerEvent) => {
+          if (!props.onSelect) return;
+          const i = indexAt(e.clientX);
+          if (i === null) return;
+          setDragFrom(i);
+          (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+        }}
+        onPointerMove={(e: PointerEvent) => {
+          const i = pick(e.clientX);
+          if (dragFrom !== null && i !== null && Math.abs(i - dragFrom) > 1) props.onSelect?.(ordered(dragFrom, i));
+        }}
+        onPointerUp={(e: PointerEvent) => {
+          if (dragFrom === null) return;
+          const i = indexAt(e.clientX);
+          // A tap (no real drag) clears the stretch.
+          props.onSelect?.(i !== null && Math.abs(i - dragFrom) > 1 ? ordered(dragFrom, i) : null);
+          setDragFrom(null);
+        }}
+        onPointerLeave={() => {
+          if (dragFrom === null) setHover(null);
+        }}
+        style={props.onSelect ? { touchAction: "pan-y", cursor: "crosshair" } : undefined}
         onKeyDown={onKey}
         onBlur={() => setHover(null)}
       >
@@ -204,6 +259,15 @@ export function LineChart(props: ChartProps) {
             {formatX(t)}
           </text>
         ))}
+        {props.selection && x[props.selection[0]] !== undefined && x[props.selection[1]] !== undefined && (
+          <rect
+            className="selection"
+            x={xs(x[props.selection[0]])}
+            y={PAD.top}
+            width={Math.max(2, xs(x[props.selection[1]]) - xs(x[props.selection[0]]))}
+            height={innerBottom - PAD.top}
+          />
+        )}
         {bands.map((b, i) => (
           <g key={`b${i}`}>
             <rect x={xs(b.from)} y={PAD.top} width={Math.max(2, xs(b.to) - xs(b.from))} height={innerBottom - PAD.top} fill={b.color} opacity={0.14} />
@@ -239,6 +303,20 @@ export function LineChart(props: ChartProps) {
           </g>
         ))}
         <line x1={PAD.left} x2={width - right} y1={innerBottom} y2={innerBottom} stroke="var(--axis)" strokeWidth={1} />
+        {series.map((s, i) =>
+          s.area ? (
+            <g key={`a${s.key}`}>
+              <defs>
+                {/* Light by zero, stronger towards the far end of the axis (with depth, the bottom). */}
+                <linearGradient id={`${gradId}-${s.key}`} x1="0" y1={invertY ? "0" : "1"} x2="0" y2={invertY ? "1" : "0"}>
+                  <stop offset="0%" style={{ stopColor: s.color, stopOpacity: 0.04 }} />
+                  <stop offset="100%" style={{ stopColor: s.color, stopOpacity: 0.32 }} />
+                </linearGradient>
+              </defs>
+              <path d={areas[i]} fill={`url(#${gradId}-${s.key})`} stroke="none" />
+            </g>
+          ) : null,
+        )}
         {series.map((s, i) => (
           <path
             key={s.key}

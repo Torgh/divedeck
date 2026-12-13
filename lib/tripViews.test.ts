@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { fingerprint } from "./dive";
 import { type DiveRecord, RECORD_FORMAT } from "./record";
 import { mergeTripPlan, type TripPlan, type TripPlanInput } from "./trip";
-import { breakBefore, flightAfterDiving, tripRow, tripsView, tripView } from "./tripViews";
+import { breakBefore, diveDayAhead, flightAfterDiving, localDay, tripRow, tripsView, tripView } from "./tripViews";
 import { parseUddf } from "./uddf";
 
 const ROOT = path.resolve(__dirname, "..");
@@ -153,5 +153,26 @@ describe("before and after the trip", () => {
     expect(view.breakBefore?.days).toBe(25);
     expect(view.flight?.hours).toBe(50.6);
     expect(view.dives[0].verdict).toMatchObject({ status: "check", summary: "First cenotes." });
+  });
+});
+
+describe("diveDayAhead", () => {
+  const now = new Date(2027, 0, 12, 7, 30);
+  const cards = [
+    { id: "a", date: "2027-01-13", startTime: "08:00" },
+    { id: "b", date: "2027-01-12", startTime: "14:00" },
+    { id: "c", date: "2027-01-12", startTime: "09:00" },
+    { id: "d" },
+  ];
+
+  it("gives today's cards by start time", () => {
+    expect(localDay(now)).toBe("2027-01-12");
+    expect(diveDayAhead(cards, now)).toEqual({ when: "today", cards: [cards[2], cards[1]] });
+  });
+
+  it("falls back to tomorrow, and to nothing further ahead", () => {
+    expect(diveDayAhead(cards.slice(0, 1), now)).toEqual({ when: "tomorrow", cards: [cards[0]] });
+    expect(diveDayAhead(cards.slice(0, 1), new Date(2027, 0, 10))).toBeNull();
+    expect(localDay(new Date(2026, 11, 31), 1)).toBe("2027-01-01");
   });
 });

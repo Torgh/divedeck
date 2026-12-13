@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { EmptyState } from "@/components/EmptyState";
 import { DiveList } from "@/components/DiveList";
 import { useLive } from "@/components/useLive";
 import { rich } from "@/lib/i18n/rich";
@@ -24,9 +25,16 @@ export default function DiveLog() {
         </Link>
       </div>
       {!data.dives.length ? (
-        <div className="notice">
+        <EmptyState
+          title={t("log.emptyTitle")}
+          action={
+            <Link className="button primary" href="/import">
+              {t("log.import")}
+            </Link>
+          }
+        >
           {rich(t("log.empty"), { a: (s) => <Link href="/import">{s}</Link> })}
-        </div>
+        </EmptyState>
       ) : (
         <>
           <DiveList log={data} />
