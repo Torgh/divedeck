@@ -1,0 +1,86 @@
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import { camelKeys, DESCRIPTIONS, kitAnswer, weightingAnswer, weightingInput, snakeKeys } from "../../lib/coach";
+import { parseKitChange } from "../../lib/kitSchema";
+import type { RentalTank } from "../../lib/weighting";
+import { store, kits, tool, READ_ONLY, WRITES } from "./common";
+
+/** The diver's kit: body, gear, sets and the lead estimate. */
+export function registerKitTools(server: McpServer) {
+  server.registerTool(
+    "get_kit",
+    { title: "The diver's kit", description: DESCRIPTIONS.get_kit, inputSchema: {}, annotations: READ_ONLY },
+    tool(async () => {
+      const [kit, records] = await Promise.all([kits().get(), store().list()]);
+      return kitAnswer(kit, records);
+    }),
+  );
+
+  server.registerTool(
+    "estimate_weighting",
+    { title: "Estimate the lead", description: DESCRIPTIONS.estimate_weighting, inputSchema: weightingInput, annotations: READ_ONLY },
+    tool(async (args: { gear_set?: string; water?: "fresh" | "brackish" | "salt"; site?: string; density?: number; rental_tank?: RentalTank }) => {
+      const [kit, records] = await Promise.all([kits().get(), store().list()]);
+      return weightingAnswer(kit, records, { gearSet: args.gear_set, water: args.water, site: args.site, density: args.density, rentalTank: args.rental_tank });
+    }),
+  );
+
+  const nullableNumber = (what: string) => z.number().nullable().optional().describe(what);
+  server.registerTool(
+    "update_kit",
+    {
+      title: "Change the diver's kit",
+      description: DESCRIPTIONS.update_kit,
+      inputSchema: {
+        diver: z
+          .object({ mass_kg: nullableNumber("Body mass, kg."), height_cm: nullableNumber("Height, cm."), body_fat_percent: nullableNumber("Body fat, %.") })
+          .optional(),
+        items: z
+          .array(
+            z.object({
+              id: z.string().optional().describe("To change an item; leave out to add one (or to change it by its name)."),
+              name: z.string().optional(),
+              kind: z.enum(["suit", "hood", "gloves", "boots", "bcd", "regulator", "tank", "fins", "computer", "light", "camera", "other"]).optional(),
+              brand: z.string().nullable().optional(),
+              notes: z.string().nullable().optional(),
+              buoyancy_kg: nullableNumber("In the water: + floats, − sinks (maker's figure or weighed)."),
+              weight_kg: nullableNumber("On land, kg (not its buoyancy)."),
+              suit_type: z.enum(["wetsuit", "semidry", "drysuit"]).nullable().optional(),
+              thickness_mm: nullableNumber("Neoprene thickness, mm (a suit's torso)."),
+              thickness_limbs_mm: nullableNumber("A suit's arms and legs, when thinner (3/2 mm: 2)."),
+              undergarment: z.string().nullable().optional().describe("Under a drysuit."),
+              size: z.string().nullable().optional(),
+              age_years: nullableNumber("How old the neoprene is (old neoprene floats less)."),
+              material: z.enum(["steel", "aluminium", "carbon"]).nullable().optional(),
+              volume_l: nullableNumber("Tank water volume, L."),
+              working_pressure_bar: nullableNumber("Tank working pressure, bar."),
+              empty_buoyancy_kg: nullableNumber("Empty tank with valve, from the maker's sheet."),
+              plate: z.enum(["steel", "aluminium", "none"]).nullable().optional(),
+            }),
+          )
+          .optional(),
+        sets: z
+          .array(
+            z.object({
+              id: z.string().optional(),
+              name: z.string().optional(),
+              items: z.array(z.string()).optional().describe("Gear by id or name; replaces the set's list."),
+              ballast_kg: nullableNumber("The lead usually carried with this set, kg."),
+              water: z.enum(["fresh", "brackish", "salt"]).nullable().optional(),
+              notes: z.string().nullable().optional(),
+            }),
+          )
+          .optional(),
+        sites: z
+          .array(z.object({ name: z.string(), water: z.enum(["fresh", "brackish", "salt"]).nullable(), density: nullableNumber("kg/L, e.g. 1.03 for the Red Sea.") }))
+          .optional(),
+        remove: z.object({ items: z.array(z.string()).optional(), sets: z.array(z.string()).optional() }).optional(),
+      },
+      annotations: WRITES,
+    },
+    tool(async (args: Record<string, unknown>) => {
+      const kit = await kits().update(parseKitChange(camelKeys(args)));
+      return snakeKeys(kit);
+    }),
+  );
+}

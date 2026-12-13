@@ -23,10 +23,12 @@ import { tripsView, tripView } from "@/lib/tripViews";
 import { logView } from "@/lib/views";
 import { downloadPhoneFile, driveAccount, DriveSignInError, findPhoneFile, uploadFromPhone } from "./drive";
 import { PlanScreen } from "@/components/PlanScreen";
-import { type DriveState, DiveScreen, missingDetails, FileScreen, GearScreen, Home, LogScreen, TripScreen, TripsScreen, Welcome } from "./screens";
+import { DiveScreen, missingDetails, FileScreen, GearScreen, Home, LogScreen, TripScreen, TripsScreen, Welcome } from "./screens";
 import { shareFile } from "./share";
 import { forgetLog, loadEdits, loadLog, loadPhoneFiles, saveEdits, saveLog, savePhoneFiles } from "./storage";
 import { go, useHashPath } from "./useHashPath";
+import { DriveLive, useDriveState } from "./driveState";
+import { PULL_PX, useBackButton, useBoatMode, useInScreenLinks, usePullToRefresh, useScrollToPlace } from "./shell";
 
 const TABS: { href: string; label: Key; icon: string }[] = [
   { href: "/", label: "nav.dashboard", icon: "dashboard" },
@@ -36,24 +38,10 @@ const TABS: { href: string; label: Key; icon: string }[] = [
   { href: "/gear", label: "nav.gear", icon: "gear" },
 ];
 
-const DRIVE_STATE = "divedeck-drive-state";
-
-function readDriveState(): DriveState {
-  try {
-    return { syncing: false, ...(JSON.parse(localStorage.getItem(DRIVE_STATE) ?? "{}") as Partial<DriveState>) };
-  } catch {
-    return { syncing: false };
-  }
-}
-
-/** Long messages (what to do on the PC) stay longer: about the time it takes to read them. */
 /** A toast's tone: done, just so, or something to look at. */
 type Tone = "ok" | "info" | "warn";
 
-const BOAT = "divedeck.boat";
-/** How far to pull down (px) before letting go fetches the file again. */
-const PULL_PX = 80;
-
+/** Long messages (what to do on the PC) stay longer: about the time it takes to read them. */
 const toastMs = (text: string) => Math.min(12_000, Math.max(3500, text.length * 60));
 
 export function App() {
@@ -66,41 +54,13 @@ export function App() {
   const [notice, setNoticeRaw] = useState<{ text: string; tone: Tone } | null>(null);
   const setNotice = (text: string | null, tone: Tone = "info") => setNoticeRaw(text === null ? null : { text, tone });
   // The Drive build: the last check, whether it worked, a sign-in Google turned down, and the last send.
-  const [driveState, setDriveStateRaw] = useState<DriveState>(readDriveState);
-  const setDriveState = (change: Partial<DriveState>) =>
-    setDriveStateRaw((prev) => {
-      const next = { ...prev, ...change };
-      try {
-        const { syncing: _, ...kept } = next;
-        localStorage.setItem(DRIVE_STATE, JSON.stringify(kept));
-      } catch {
-        // not kept: shown until the app closes
-      }
-      return next;
-    });
+  const [driveState, setDriveState] = useDriveState();
   // Re-read on resume so "in 3 days" moves on when the app was left open overnight.
   const [now, setNow] = useState(() => new Date());
   // "/trips/x#todos": the screen, then a place on it to scroll to ("#details" opens a dive's details).
   const address = useHashPath();
   const [path, anchor = null] = address.split("#") as [string, string?];
-  // Boat mode: larger text and buttons, stronger contrast, for sun and wet fingers.
-  const [boat, setBoatRaw] = useState(() => {
-    try {
-      return localStorage.getItem(BOAT) === "1";
-    } catch {
-      return false;
-    }
-  });
-  const setBoat = (on: boolean) => {
-    try {
-      localStorage.setItem(BOAT, on ? "1" : "0");
-    } catch {
-      // not kept: on until the app closes
-    }
-    setBoatRaw(on);
-  };
-  // Pull down at the top of a screen to fetch the file from Drive again: how far it is pulled.
-  const [pull, setPull] = useState(0);
+  const [boat, setBoat] = useBoatMode();
   const t = useT();
   const lang = useLang();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -119,46 +79,9 @@ export function App() {
   const syncRef = useRef<(quiet: boolean) => Promise<void>>(async () => undefined);
   const loaded = log !== undefined;
 
-  // Android back button: back through the screens opened, out of the app from the dashboard.
-  const pathRef = useRef(path);
-  useEffect(() => {
-    pathRef.current = path;
-  }, [path]);
-  useEffect(() => {
-    const back = NativeApp.addListener("backButton", () => {
-      if (pathRef.current === "/") void NativeApp.exitApp();
-      else history.back();
-    });
-    const resume = NativeApp.addListener("resume", () => setNow(new Date()));
-    return () => {
-      void back.then((h) => h.remove());
-      void resume.then((h) => h.remove());
-    };
-  }, []);
-
-  // A new screen starts at its top, or at the place its address names.
-  useEffect(() => {
-    if (!anchor) return window.scrollTo(0, 0);
-    // After the screen has laid out (its charts take a moment).
-    const timer = setTimeout(() => document.getElementById(anchor)?.scrollIntoView({ block: "start" }), 250);
-    return () => clearTimeout(timer);
-  }, [path, anchor]);
-
-  useEffect(() => {
-    document.documentElement.toggleAttribute("data-boat", boat);
-  }, [boat]);
-
-  // Links within a screen ("#card-…", "#todos") scroll to it instead of changing the screen.
-  useEffect(() => {
-    const onClick = (e: MouseEvent) => {
-      const href = (e.target as Element).closest?.("a")?.getAttribute("href");
-      if (!href?.startsWith("#") || href.startsWith("#/")) return;
-      e.preventDefault();
-      document.getElementById(decodeURIComponent(href.slice(1)))?.scrollIntoView({ behavior: "smooth", block: "start" });
-    };
-    document.addEventListener("click", onClick);
-    return () => document.removeEventListener("click", onClick);
-  }, []);
+  useBackButton(path, () => setNow(new Date()));
+  useScrollToPlace(path, anchor);
+  useInScreenLinks();
 
   useEffect(() => {
     if (!notice) return;
@@ -257,38 +180,8 @@ export function App() {
     return () => void resume.then((h) => h.remove());
   }, [drive, loaded]);
 
-  // Pull to refresh (the Drive build, with a log): pulled down from the very top past PULL_PX.
-  const hasLog = !!log;
-  useEffect(() => {
-    if (!drive || !hasLog) return;
-    let from: number | null = null;
-    let pulled = 0;
-    const start = (e: TouchEvent) => {
-      from = window.scrollY <= 0 ? e.touches[0].clientY : null;
-      pulled = 0;
-    };
-    const move = (e: TouchEvent) => {
-      if (from === null) return;
-      pulled = Math.max(0, e.touches[0].clientY - from);
-      setPull(Math.min(pulled, PULL_PX * 1.5));
-    };
-    const end = () => {
-      if (from !== null && pulled >= PULL_PX) void syncRef.current(false);
-      from = null;
-      pulled = 0;
-      setPull(0);
-    };
-    window.addEventListener("touchstart", start, { passive: true });
-    window.addEventListener("touchmove", move, { passive: true });
-    window.addEventListener("touchend", end);
-    window.addEventListener("touchcancel", end);
-    return () => {
-      window.removeEventListener("touchstart", start);
-      window.removeEventListener("touchmove", move);
-      window.removeEventListener("touchend", end);
-      window.removeEventListener("touchcancel", end);
-    };
-  }, [drive, hasLog]);
+  // Pull to refresh (the Drive build, with a log): how far the screen is pulled down.
+  const pull = usePullToRefresh(!!drive && !!log, () => void syncRef.current(false));
 
   // One picker for both: the export from the PC (JSON), or a UDDF file from the dive computer's app.
   async function importFile(file: File) {
@@ -499,24 +392,5 @@ export function App() {
         </div>
       )}
     </UnitsProvider>
-  );
-}
-
-/** The header in the Drive build: when the file was last checked, amber when the last check failed. */
-function DriveLive({ state }: { state: DriveState }) {
-  const t = useT();
-  const lang = useLang();
-  const at = state.checkedAt ? localTime(state.checkedAt) : null;
-  const today = at?.slice(0, 10) === localTime(new Date().toISOString())?.slice(0, 10);
-  const when = at ? (today ? at.slice(11, 16) : formatDate(at, true, lang)) : null;
-  const good = state.ok !== false && !state.signIn;
-  return (
-    <>
-      <span className={`status ${good ? "" : "offline"}`}>
-        <span className={`dot ${good ? "good" : "warning"}`} />
-        <strong>{state.syncing ? t("phone.checking") : state.signIn ? t("phone.signInShort") : good ? t("phone.driveShort") : t("nav.offline")}</strong>
-      </span>
-      {when && <span>{t("phone.checkedAt", { when })}</span>}
-    </>
   );
 }

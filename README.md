@@ -436,11 +436,13 @@ lib/
     migrate.ts   copying AI Diving Monitor's SQLite log
     http.ts, version.ts, paths.ts   API guards; the tag the browser polls; the data folder
 mcp/server.ts    the MCP server (stdio, run by Bun)
+  tools/         its tools by area: dives, kit, trips, sites, prompts (common.ts: what they share)
 proxy.ts         the localhost and same-origin guard in front of the API
 app/             the web app (Next.js): dashboard, dive log, a dive, trips, a trip, gear, import,
                  companion, settings; api/
 mobile/
-  src/           the Android app's screens (Vite + React), reading an imported export file
+  src/           the Android app (Vite + React), reading an imported export file: App.tsx, screens/
+                 one file per screen, shell.ts (boat mode, back button, pull to refresh), driveState.tsx
   android/       Capacitor's Android project (capacitor.config.ts at the repo root)
   scripts/icons.mjs   launcher icons and splash screens from the logo (public/icon.svg)
   scripts/android.mjs debug install, signed release and the release key, with the Gradle wrapper
