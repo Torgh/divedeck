@@ -61,6 +61,8 @@ export interface GearSet {
   /** The water the set is meant for, as a hint. */
   water?: Water;
   notes?: string;
+  /** New dives get this set, and its tank's volume when the computer doesn't record one. One set at most. */
+  forNewDives?: boolean;
 }
 
 export interface SiteWater {
@@ -211,6 +213,12 @@ export function updateKit(kit: Kit, change: KitChange, now: string): Kit {
       apply(set as unknown as Record<string, unknown>, c, ["id", "name", "items"]);
       next.sets.push(set);
     }
+  }
+  // One set for new dives: the last one marked wins.
+  const marked = [...(change.sets ?? [])].reverse().find((c) => c.forNewDives);
+  if (marked) {
+    const chosen = (marked.id && next.sets.find((s) => s.id === marked.id)) || (marked.name ? find(next.sets, marked.name) : undefined);
+    for (const s of next.sets) if (s !== chosen) delete s.forNewDives;
   }
   const removedSets = new Set((change.remove?.sets ?? []).map((ref) => find(next.sets, ref)?.id ?? ref));
   next.sets = next.sets.filter((s) => !removedSets.has(s.id));

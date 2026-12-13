@@ -631,6 +631,19 @@ table.log tbody tr:hover {
   margin-top: 0.25rem;
 }
 
+/* A small text button, e.g. a suggestion under a field. */
+.link-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
 /* Earlier versions of a dive's details, folded until opened. */
 .versions summary {
   cursor: pointer;

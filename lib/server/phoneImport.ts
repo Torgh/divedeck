@@ -4,6 +4,7 @@ import { countEdits, noEdits, type PhoneEdits } from "../phoneEdits";
 import { UddfParseError } from "../uddf";
 import { DiveStore } from "./diveStore";
 import { KitStore } from "./kitStore";
+import { fillInNewDives } from "./newDives";
 import { savePhoneEdits } from "./phoneEdits";
 import { TripStore } from "./tripStore";
 
@@ -46,11 +47,12 @@ export async function importUpload(name: string, data: Uint8Array, stores = { di
   }
   const hasEdits = countEdits(found.edits) > 0;
   if (!found.files.length && !hasEdits) lines.push({ file: name, error: "No dives in this file." });
+  const fillIn = found.files.length ? await fillInNewDives(stores.kit, stores.trips) : undefined;
   for (const file of found.files) {
     const label = file.name === name ? name : `${file.name} (from the phone)`;
     try {
       // A dive deleted on the PC stays deleted, though the phone still holds it.
-      const r = await stores.dives.importFile(file.name, file.data, { keepDeleted: true });
+      const r = await stores.dives.importFile(file.name, file.data, { keepDeleted: true, fillIn });
       lines.push({ file: label, added: r.added.length, duplicates: r.duplicates.length });
     } catch (err) {
       if (!(err instanceof UddfParseError)) throw err;

@@ -91,6 +91,7 @@ export default function GearPage() {
               set.ballastKg !== undefined ? t("gearPage.usualLead", { kg: set.ballastKg }) : null,
               set.water ? t("gearPage.meantFor", { water: t(`water.long.${set.water}`) }) : null,
               set.notes,
+              set.forNewDives ? t("setEditor.forNewDives") : null,
             ]
               .filter(Boolean)
               .join(" · ") || t("gearPage.noUsual")}
