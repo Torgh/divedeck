@@ -323,6 +323,7 @@ export function App() {
         now={now}
         latestMissing={latestRecord ? missingDetails(latestRecord) : []}
         records={merged.dives}
+        kit={log.kit}
       />
     );
   }

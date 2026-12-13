@@ -12,6 +12,8 @@ import { LineChart } from "@/components/LineChart";
 import { SummaryTiles } from "@/components/SummaryTiles";
 import { api, useLive } from "@/components/useLive";
 import { localNow, OnTripNow } from "@/components/OnTripNow";
+import { KitRemindersCard } from "@/components/KitRemindersCard";
+import type { KitReminder } from "@/lib/kitReminders";
 import type { diveStreak, NoFly, stillToFill } from "@/lib/onTrip";
 import { daysSince, GOAL_KEPT, REFRESHER_DAYS } from "@/lib/progressPath";
 import { nextDiveFocus, type TypicalLine, typicalLines } from "@/lib/typical";
@@ -27,7 +29,7 @@ import type { TripRow, TripView } from "@/lib/tripViews";
 import type { LogView, ProgressSeries } from "@/lib/views";
 import { Command } from "@/components/Command";
 
-type Data = LogView & { version: string; dataFolder: string };
+type Data = LogView & { version: string; dataFolder: string; reminders: KitReminder[] };
 type Todo = Data["todos"][number];
 
 const UNIT: Record<string, string> = { rmvLMin: "L/min", maxAscentRateMMin: "m/min", safetyStopS: "s", score: "" };
@@ -507,6 +509,7 @@ export default function Dashboard() {
       {head}
       <GetStarted dives={dives.length} onImported={reload} />
       <WhatsNew changes={data.ruleChanges} />
+      <KitRemindersCard reminders={data.reminders} gearHref="/gear" documentsHref="/logbook#documents" />
       <Goals goals={data.goals} lastStart={dives[dives.length - 1].start} />
       <FewDives data={data} />
       <TripNow />

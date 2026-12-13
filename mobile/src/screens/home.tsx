@@ -9,6 +9,9 @@ import type { Key } from "@/lib/i18n";
 import { type DiveRecord, effectiveDive } from "@/lib/record";
 import { diveStreak, noFlyFromLog, stillToFill } from "@/lib/onTrip";
 import { localNow, OnTripNow } from "@/components/OnTripNow";
+import { KitRemindersCard } from "@/components/KitRemindersCard";
+import { kitReminders } from "@/lib/kitReminders";
+import type { Kit } from "@/lib/kit";
 import { type TripRow, type TripView } from "@/lib/tripViews";
 import { type LogView } from "@/lib/views";
 import { SignInNotice } from "./notices";
@@ -65,6 +68,7 @@ export function Home({
   now,
   latestMissing,
   records,
+  kit,
 }: {
   log: LogView;
   next: TripRow | null;
@@ -75,6 +79,7 @@ export function Home({
   latestMissing: Key[];
   /** Every dive, for flying after diving and days in a row (offline). */
   records: DiveRecord[];
+  kit: Kit;
 }) {
   const t = useT();
   const latest = log.dives[log.dives.length - 1];
@@ -93,6 +98,7 @@ export function Home({
         diveHref={(id) => `#/dives/${id}`}
       />
       {diveDay && <TodayDives trip={diveDay} now={now} />}
+      <KitRemindersCard reminders={kitReminders(kit, localNow(now).slice(0, 10))} gearHref="#/gear" documentsHref="#/gear" />
       {next && <TripCard trip={next} />}
       {latest ? (
         <>

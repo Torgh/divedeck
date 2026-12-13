@@ -910,6 +910,13 @@ export const pl: Messages = {
     empty: "Twój dziennik jest pusty. <a>Zaimportuj nurkowania</a> z eksportu UDDF, przenieś dziennik wersji w Pythonie albo wczytaj przykładowe nurkowania.",
     dataFolder: "Folder danych: {folder}",
   },
+  kitDue: {
+    title: "Sprzęt i dokumenty",
+    serviceLate: "serwis zaległy od {date}",
+    serviceSoon: "serwis do {date}",
+    documentLate: "nieważne od {date}",
+    documentSoon: "ważne do {date}",
+  },
   memories: {
     title: "Wspomnienia",
     life: "Życie morskie",

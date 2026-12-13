@@ -816,6 +816,13 @@ export const es: Messages = {
     empty: "Tu bitácora está vacía. <a>Importa tus inmersiones</a> desde una exportación UDDF, migra la bitácora de la versión en Python o carga las inmersiones de ejemplo.",
     dataFolder: "Carpeta de datos: {folder}",
   },
+  kitDue: {
+    title: "Equipo y documentos",
+    serviceLate: "revisión pendiente desde el {date}",
+    serviceSoon: "revisión antes del {date}",
+    documentLate: "caducó el {date}",
+    documentSoon: "caduca el {date}",
+  },
   memories: {
     title: "Recuerdos",
     life: "Vida marina",
