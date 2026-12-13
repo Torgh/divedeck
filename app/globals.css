@@ -631,6 +631,30 @@ table.log tbody tr:hover {
   margin-top: 0.25rem;
 }
 
+/* How it went: a label column and a row of choices. */
+.went-grid {
+  display: grid;
+  grid-template-columns: minmax(7rem, auto) 1fr;
+  gap: 0.5rem 1rem;
+  align-items: center;
+}
+.went-grid .chips {
+  margin: 0;
+}
+.small-input {
+  max-width: 14rem;
+  border: 1px solid var(--axis);
+  background: var(--raised);
+  border-radius: 8px;
+  padding: 0.3rem 0.6rem;
+  font: inherit;
+}
+@media (max-width: 560px) {
+  .went-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* A small text button, e.g. a suggestion under a field. */
 .link-button {
   background: none;

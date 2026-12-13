@@ -18,6 +18,7 @@ import {
   type Trend,
 } from "./analysis";
 import { history } from "./coach";
+import type { DiveTag } from "./record";
 import { RULE_CHANGES, rescoredBy, type RuleChange } from "./ruleChanges";
 import type { Lang } from "./i18n";
 import { type Dive, gasLabel } from "./dive";
@@ -40,6 +41,8 @@ export interface DiveRow {
   hasReview: boolean;
   /** Left out of the trends and progress charts by the diver. */
   leftOut: boolean;
+  /** The kind of dive, as the diver tagged it. */
+  tags: DiveTag[];
   /** The depth profile in a few points, for a thumbnail. */
   sparkline: number[];
 }
@@ -118,6 +121,7 @@ export function logView(records: DiveRecord[], lang: Lang = "en"): LogView {
       worstSeverity: findings[0]?.severity ?? "good",
       hasReview: r.review !== null,
       leftOut: !!r.details.leaveOut,
+      tags: r.details.tags ?? [],
       sparkline: sparkline(dive.samples),
     };
   });
