@@ -1,5 +1,5 @@
 import { FoldedMarkdown } from "@/components/FoldedMarkdown";
-import { DocumentList, EmergencyCard, PackingChecklist } from "@/components/TripChecklists";
+import { DocumentList, documentWarns, EmergencyCard, PackingChecklist, packedCount, ReadySection } from "@/components/TripChecklists";
 import { documentStatus, packingList } from "@/lib/beforeTrip";
 import type { Kit } from "@/lib/kit";
 import { BeforeYouGo, DiveDays, RecurringIssues, tripLine } from "@/components/TripPrep";
@@ -54,19 +54,26 @@ function PhoneReady({ plan, records, kit, onPack }: { plan: TripPlan; records: D
   const end = plan.dives.map((d) => d.date).filter((d): d is string => !!d).sort().pop() ?? null;
   const documents = documentStatus(kit.documents ?? [], end, new Date().toISOString().slice(0, 10));
   const packed = new Set(plan.packed ?? []);
+  const lines = packingList(kit, records, plan);
+  const count = packedCount(lines, packed);
   return (
     <section className="card stack" aria-labelledby="ready-h">
       <h2 id="ready-h">{t("before.title")}</h2>
       {documents.length > 0 && (
-        <>
-          <h3>{t("before.documents")}</h3>
+        <ReadySection title={t("before.documents")} open={documents.some((d) => documentWarns(d.status))}>
           <DocumentList documents={documents} />
-        </>
+        </ReadySection>
       )}
-      <h3>{t("before.packing")}</h3>
-      <PackingChecklist lines={packingList(kit, records, plan)} packed={packed} onToggle={(key) => onPack(key, !packed.has(key))} />
-      <h3>{t("before.emergency")}</h3>
-      <EmergencyCard emergency={plan.emergency ?? null} />
+      <ReadySection
+        title={t("before.packing")}
+        open={count.done < count.total}
+        aside={<span className="badge">{t("before.packedCount", { done: count.done, total: count.total })}</span>}
+      >
+        <PackingChecklist lines={lines} packed={packed} onToggle={(key) => onPack(key, !packed.has(key))} />
+      </ReadySection>
+      <ReadySection title={t("before.emergency")} open={!plan.emergency}>
+        <EmergencyCard emergency={plan.emergency ?? null} />
+      </ReadySection>
     </section>
   );
 }

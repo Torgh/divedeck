@@ -9,7 +9,7 @@ import type { ServiceStatus } from "@/lib/gearService";
 import type { GearItem } from "@/lib/kit";
 import { api, useLive } from "./useLive";
 import { SaveError, SaveStatus, useSaveState } from "./SaveStatus";
-import { DocumentList, EmergencyCard, PackingChecklist } from "./TripChecklists";
+import { DocumentList, documentWarns, EmergencyCard, PackingChecklist, packedCount, ReadySection } from "./TripChecklists";
 
 interface Ready {
   version: string;
@@ -36,6 +36,8 @@ export function TripReady({ tripId }: { tripId: string }) {
   const saving = useSaveState();
   if (!data) return null;
   const packed = new Set([...data.packed.filter((k) => ticks[k] !== false), ...Object.keys(ticks).filter((k) => ticks[k])]);
+  const count = packedCount(data.packing, packed);
+  const docsWarn = data.missing.length > 0 || data.documents.some((d) => documentWarns(d.status));
   const toggle = (key: string) => {
     const done = !packed.has(key);
     setTicks((old) => ({ ...old, [key]: done }));
@@ -46,27 +48,27 @@ export function TripReady({ tripId }: { tripId: string }) {
     <section className="card stack" aria-labelledby="ready-h" id="ready">
       <h2 id="ready-h">{t("before.title")}</h2>
 
-      <h3>{t("before.documents")}</h3>
-      <DocumentList documents={data.documents} />
-      {data.missing.length > 0 && (
-        <ul className="bin-list">
-          {data.missing.map((k) => (
-            <li key={k}>
-              <span>
-                <strong>{t(`before.doc.${k}`)}</strong>
-              </span>
-              <span className="badge warning">{t("before.notSaved")}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="muted">
-        {t("before.documentsHelp")} <Link href="/logbook#documents">{t("nav.logbook")}</Link>
-      </p>
+      <ReadySection title={t("before.documents")} open={docsWarn}>
+        <DocumentList documents={data.documents} />
+        {data.missing.length > 0 && (
+          <ul className="bin-list">
+            {data.missing.map((k) => (
+              <li key={k}>
+                <span>
+                  <strong>{t(`before.doc.${k}`)}</strong>
+                </span>
+                <span className="badge warning">{t("before.notSaved")}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="muted">
+          {t("before.documentsHelp")} <Link href="/logbook#documents">{t("nav.logbook")}</Link>
+        </p>
+      </ReadySection>
 
       {data.service.length > 0 && (
-        <>
-          <h3>{t("before.service.title")}</h3>
+        <ReadySection title={t("before.service.title")} open>
           <ul className="bin-list">
             {data.service.map(({ item, due, status }) => (
               <li key={item.id}>
@@ -81,43 +83,52 @@ export function TripReady({ tripId }: { tripId: string }) {
           <p className="muted">
             <Link href="/gear">{t("nav.gear")}</Link>
           </p>
-        </>
+        </ReadySection>
       )}
 
-      <h3>{t("before.suit")}</h3>
-      <label className="row" style={{ gap: "0.5rem" }}>
-        {t("before.water")}
-        <input className="small-input" inputMode="decimal" value={water} onChange={(e) => setWater(e.target.value)} placeholder="°C" style={{ maxWidth: "6rem" }} />
-      </label>
-      {data.waterC !== null &&
-        (data.suits.length ? (
-          <ul className="bin-list">
-            {data.suits.map((s) => (
-              <li key={s.item.id}>
-                <span>
-                  <strong>{s.item.name}</strong>
-                  <span className="muted">
-                    {s.fineDownToC !== null && ` · ${t("before.fineDown", { temp: s.fineDownToC })}`}
-                    {s.coldAtC !== null && ` · ${t("before.coldAt", { temp: s.coldAtC })}`}
+      <ReadySection title={t("before.suit")} open={data.waterC === null || data.suits.some((s) => s.verdict === "cold")}>
+        <label className="row" style={{ gap: "0.5rem" }}>
+          {t("before.water")}
+          <input className="small-input" inputMode="decimal" value={water} onChange={(e) => setWater(e.target.value)} placeholder="°C" style={{ maxWidth: "6rem" }} />
+        </label>
+        {data.waterC !== null &&
+          (data.suits.length ? (
+            <ul className="bin-list">
+              {data.suits.map((s) => (
+                <li key={s.item.id}>
+                  <span>
+                    <strong>{s.item.name}</strong>
+                    <span className="muted">
+                      {s.fineDownToC !== null && ` · ${t("before.fineDown", { temp: s.fineDownToC })}`}
+                      {s.coldAtC !== null && ` · ${t("before.coldAt", { temp: s.coldAtC })}`}
+                    </span>
                   </span>
-                </span>
-                <span className={`badge ${s.verdict === "cold" ? "warning" : ""}`}>{t(`before.suitVerdict.${s.verdict}`)}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="muted">{t("before.noSuits")}</p>
-        ))}
+                  <span className={`badge ${s.verdict === "cold" ? "warning" : ""}`}>{t(`before.suitVerdict.${s.verdict}`)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted">{t("before.noSuits")}</p>
+          ))}
+      </ReadySection>
 
-      <div className="card-head">
-        <h3>{t("before.packing")}</h3>
-        <SaveStatus state={saving.state} />
-      </div>
-      <SaveError state={saving.state} />
-      <PackingChecklist lines={data.packing} packed={packed} onToggle={toggle} />
+      <ReadySection
+        title={t("before.packing")}
+        open={count.done < count.total}
+        aside={
+          <span className="ready-aside">
+            <span className="badge">{t("before.packedCount", { done: count.done, total: count.total })}</span>
+            <SaveStatus state={saving.state} />
+          </span>
+        }
+      >
+        <SaveError state={saving.state} />
+        <PackingChecklist lines={data.packing} packed={packed} onToggle={toggle} />
+      </ReadySection>
 
-      <h3>{t("before.emergency")}</h3>
-      <EmergencyCard emergency={data.emergency} />
+      <ReadySection title={t("before.emergency")} open={!data.emergency}>
+        <EmergencyCard emergency={data.emergency} />
+      </ReadySection>
     </section>
   );
 }

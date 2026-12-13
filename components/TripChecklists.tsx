@@ -2,6 +2,28 @@ import { type DocumentStatus, type PackingLine, packingKey, type TravelDocument,
 import { formatDate } from "@/lib/format";
 import type { Key } from "@/lib/i18n";
 import { useLang, useT } from "@/lib/i18n/useLang";
+import type { ReactNode } from "react";
+
+/** How many lines of the packing list are ticked: "7/12". */
+export function packedCount(lines: PackingLine[], packed: Set<string>): { done: number; total: number } {
+  return { done: lines.filter((l) => packed.has(packingKey(l))).length, total: lines.length };
+}
+
+/** Whether a document needs a look before the trip (expired, or runs out before it ends). */
+export const documentWarns = (status: DocumentStatus) => status !== "ok" && status !== "noDate";
+
+/** A part of the "ready to go" card that folds away; `open` is how it starts (a warning keeps it open). */
+export function ReadySection({ title, aside, open, children }: { title: string; aside?: ReactNode; open: boolean; children: ReactNode }) {
+  return (
+    <details className="ready-section" open={open}>
+      <summary>
+        <h3>{title}</h3>
+        {aside}
+      </summary>
+      <div className="stack">{children}</div>
+    </details>
+  );
+}
 
 /** The packing list with its ticks; shared by the web app and the phone (offline). */
 export function PackingChecklist({ lines, packed, onToggle }: { lines: PackingLine[]; packed: Set<string>; onToggle: (key: string) => void }) {
@@ -105,7 +127,7 @@ export function DocumentList({ documents }: { documents: { doc: TravelDocument; 
               </>
             )}
           </span>
-          <span className={`badge ${status === "ok" || status === "noDate" ? "" : "warning"}`}>{t(`before.status.${status}`)}</span>
+          <span className={`badge ${documentWarns(status) ? "warning" : ""}`}>{t(`before.status.${status}`)}</span>
         </li>
       ))}
     </ul>
