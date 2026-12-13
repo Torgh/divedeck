@@ -1103,7 +1103,7 @@ export const en = {
     samplesThere: "The sample dives are already in your log.",
     migrated: "Copied {added} dives and {reviews} reviews from the Python version ({there} were already here)",
     unreadable: "couldn't read {files}.",
-    drop: "Drop .uddf files here, exported from Subsurface, Shearwater Cloud, Garmin Dive, Suunto DM5, MacDive or DiveMate, or the file from the phone app.",
+    drop: "Drop .uddf files here, exported from Subsurface, Shearwater Cloud, Garmin Dive, Suunto DM5, MacDive or DiveMate, or the file from the phone app. Subsurface's own logbook (.ssrf) brings its sites' positions for the map, and a CSV table (a paper logbook typed in: date, max depth, time, and site, tank, pressures…) adds dives without a profile.",
     importing: "Importing…",
     choose: "Choose files",
     skipped: "Dives already in your log are skipped. The original files are kept, so dives are parsed again when the parser improves.",

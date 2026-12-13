@@ -167,7 +167,7 @@ export default function ImportPage() {
         </p>
         <label className="button primary">
           {busy ? t("import.importing") : t("import.choose")}
-          <input type="file" accept=".uddf,.xml,.json" multiple hidden disabled={busy} onChange={(e) => e.target.files && upload(e.target.files)} />
+          <input type="file" accept=".uddf,.xml,.ssrf,.csv,.json" multiple hidden disabled={busy} onChange={(e) => e.target.files && upload(e.target.files)} />
         </label>
         <p className="muted">{t("import.skipped")}</p>
       </div>

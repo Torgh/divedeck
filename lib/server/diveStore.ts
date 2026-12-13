@@ -1,8 +1,9 @@
+import { parseDiveFile } from "../diveFile";
 import { shiftStart } from "../clockCheck";
 import { createHash } from "node:crypto";
 import { type Dive, fingerprint } from "../dive";
 import { applyDetailsPatch, BIN_DAYS, chronological, HISTORY_KEEP, type DiveDetails, effectiveDive, type DetailsPatch, type DiveRecord, newRecord, RECORD_FORMAT, recordFileName, type Review } from "../record";
-import { PARSER_VERSION, parseUddf } from "../uddf";
+import { PARSER_VERSION } from "../uddf";
 import { activeBackend, type Backend, type StoredFile } from "./backends";
 import { withLock } from "./files";
 
@@ -252,7 +253,7 @@ export class DiveStore {
    * gets a newer export, and a dive deleted on the PC must not return that way.
    */
   async importFile(fileName: string, data: Uint8Array, options: { legacyIds?: Map<string, number>; keepDeleted?: boolean; fillIn?: (dive: Dive) => DiveDetails } = {}): Promise<ImportResult> {
-    const dives = parseUddf(data); // throws UddfParseError on bad input
+    const dives = parseDiveFile(data, fileName); // throws UddfParseError on bad input
     const hash = sha256(data);
     const result: ImportResult = { fileName, added: [], duplicates: [] };
     // The original goes first, so no dive is ever stored without the file it can be parsed again from.
@@ -300,7 +301,7 @@ export class DiveStore {
     let dive: Dive | undefined;
     try {
       const data = await this.original(record);
-      dive = data && parseUddf(data).find((d) => fingerprint(d) === record.id);
+      dive = data && parseDiveFile(data, record.source.fileName).find((d) => fingerprint(d) === record.id);
     } catch {
       dive = undefined; // keep what was parsed before
     }

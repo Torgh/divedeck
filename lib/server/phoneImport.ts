@@ -1,3 +1,4 @@
+import { subsurfaceSites } from "../subsurface";
 import { ExportFileError } from "../exportFile";
 import { isPhoneDives, readPhoneDives, readPhoneEdits } from "../phoneDives";
 import { countEdits, noEdits, type PhoneEdits } from "../phoneEdits";
@@ -17,6 +18,17 @@ export interface ImportLine {
   dives?: number;
   todos?: number;
   skipped?: string[];
+  /** Site positions taken from a Subsurface logbook, for the map. */
+  positions?: number;
+}
+
+/** A Subsurface logbook's GPS positions, for the sites that have none yet. */
+async function savePositions(data: Uint8Array, kit: KitStore): Promise<number> {
+  if (!/<divelog[\s>]/i.test(new TextDecoder().decode(data.slice(0, 4096)))) return 0;
+  const known = new Set(((await kit.get()).sitePositions ?? []).map((p) => p.name.trim().toLowerCase()));
+  const fresh = subsurfaceSites(data).filter((s) => s.lat !== null && s.lng !== null && !known.has(s.name.toLowerCase()));
+  if (fresh.length) await kit.update({ sitePositions: fresh.map((s) => ({ name: s.name, lat: s.lat, lng: s.lng })) });
+  return fresh.length;
 }
 
 /** The original files in an upload: a UDDF file as it is, the file from the phone app as the ones it carries, with its changes. */
@@ -53,7 +65,8 @@ export async function importUpload(name: string, data: Uint8Array, stores = { di
     try {
       // A dive deleted on the PC stays deleted, though the phone still holds it.
       const r = await stores.dives.importFile(file.name, file.data, { keepDeleted: true, fillIn });
-      lines.push({ file: label, added: r.added.length, duplicates: r.duplicates.length });
+      const positions = await savePositions(file.data, stores.kit);
+      lines.push({ file: label, added: r.added.length, duplicates: r.duplicates.length, ...(positions ? { positions } : {}) });
     } catch (err) {
       if (!(err instanceof UddfParseError)) throw err;
       lines.push({ file: label, error: err.message });
