@@ -5,6 +5,7 @@ import { rich } from "@/lib/i18n/rich";
 import { useT } from "@/lib/i18n/useLang";
 import { api } from "./useLive";
 import { Command } from "./Command";
+import { done, failed, type Outcome, StatusLine } from "./StatusLine";
 
 interface StorageView {
   active: "local" | "onedrive" | "google";
@@ -20,7 +21,7 @@ interface StorageView {
 export function StorageSettings() {
   const t = useT();
   const [view, setView] = useState<StorageView | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<Outcome>(null);
   const [busy, setBusy] = useState(false);
   const [folder, setFolder] = useState("");
   const [client, setClient] = useState({ id: "", secret: "" });
@@ -34,10 +35,10 @@ export function StorageSettings() {
         setView(v);
         // Back from the Google sign-in.
         const params = new URLSearchParams(window.location.search);
-        if (params.get("google") === "connected") setMessage(t("storage.googleConnected", { n: Number(params.get("copied") ?? 0) }));
-        if (params.get("google") === "error") setMessage(`⛔ ${params.get("message") ?? t("storage.googleFailed")}`);
+        if (params.get("google") === "connected") setMessage(done(t("storage.googleConnected", { n: Number(params.get("copied") ?? 0) })));
+        if (params.get("google") === "error") setMessage(failed(params.get("message") ?? t("storage.googleFailed")));
       })
-      .catch((err: Error) => alive && setMessage(`⛔ ${err.message}`));
+      .catch((err: Error) => alive && setMessage(failed(err)));
     return () => {
       alive = false;
     };
@@ -45,15 +46,15 @@ export function StorageSettings() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function post(body: object, done: (v: StorageView) => string) {
+  async function post(body: object, outcome: (v: StorageView) => Outcome) {
     setBusy(true);
     setMessage(null);
     try {
       const next = await api<StorageView>("/api/storage", "POST", body);
       setView(next);
-      setMessage(done(next));
+      setMessage(outcome(next));
     } catch (err) {
-      setMessage(`⛔ ${(err as Error).message}`);
+      setMessage(failed(err));
     } finally {
       setBusy(false);
     }
@@ -61,7 +62,7 @@ export function StorageSettings() {
 
   if (!view) return null;
   const copied = (v: StorageView) => (v.copied ? ` ${t("storage.copied", { n: v.copied })}` : "");
-  const choose = (storage: StorageView["active"]) => post({ storage }, (v) => `${t("storage.nowIn", { location: v.location })}${copied(v)}`);
+  const choose = (storage: StorageView["active"]) => post({ storage }, (v) => done(`${t("storage.nowIn", { location: v.location })}${copied(v)}`));
 
   return (
     <div className="card stack" id="storage">
@@ -85,15 +86,16 @@ export function StorageSettings() {
             </span>
           </span>
         </label>
-        <div className="row" style={{ paddingLeft: "1.6rem" }}>
-          <input
+        <div className="row field-row" style={{ paddingLeft: "1.6rem" }}>
+          <label>
+            {t("storage.oneDriveField")}
+            <input value={folder} onChange={(e) => setFolder(e.target.value)} placeholder={view.onedrive.configuredFolder ?? t("storage.oneDrivePlaceholder")} />
+          </label>
+          <button
             className="button"
-            style={{ minWidth: "18rem", cursor: "text" }}
-            value={folder}
-            onChange={(e) => setFolder(e.target.value)}
-            placeholder={view.onedrive.configuredFolder ?? t("storage.oneDrivePlaceholder")}
-          />
-          <button className="button" disabled={busy || !folder.trim()} onClick={() => post({ oneDriveFolder: folder }, (v) => (v.onedrive.folder ? t("storage.folderSaved") : `⛔ ${t("storage.noFolder")}`))}>
+            disabled={busy || !folder.trim()}
+            onClick={() => post({ oneDriveFolder: folder }, (v) => (v.onedrive.folder ? done(t("storage.folderSaved")) : failed(t("storage.noFolder"))))}
+          >
             {t("storage.saveFolder")}
           </button>
         </div>
@@ -110,11 +112,7 @@ export function StorageSettings() {
           </span>
         </label>
         <div className="stack" style={{ paddingLeft: "1.6rem", gap: "0.4rem" }}>
-          {view.google.account !== null && view.google.expired && (
-            <p role="alert" style={{ margin: 0, color: "var(--critical)" }}>
-              ⚠️ {t("storage.expired")}
-            </p>
-          )}
+          {view.google.account !== null && view.google.expired && <StatusLine outcome={failed(t("storage.expired"))} />}
           {view.google.account !== null ? (
             <div className="row" style={{ gap: "0.5rem" }}>
               {/* Signing in again replaces the saved access; the dives stay where they are. */}
@@ -128,10 +126,10 @@ export function StorageSettings() {
                   setBusy(true);
                   try {
                     const r = await api<{ copied: number }>("/api/auth/google/disconnect", "POST");
-                    setMessage(`${t("storage.disconnected")}${r.copied ? ` ${t("storage.copiedBack", { n: r.copied })}` : ""}`);
+                    setMessage(done(`${t("storage.disconnected")}${r.copied ? ` ${t("storage.copiedBack", { n: r.copied })}` : ""}`));
                     setView(await (await fetch("/api/storage", { cache: "no-store" })).json());
                   } catch (err) {
-                    setMessage(`⛔ ${(err as Error).message}`);
+                    setMessage(failed(err));
                   } finally {
                     setBusy(false);
                   }
@@ -163,7 +161,7 @@ export function StorageSettings() {
                 className="button"
                 style={{ alignSelf: "start" }}
                 disabled={busy || !client.id.trim() || !client.secret.trim()}
-                onClick={() => post({ googleClientId: client.id, googleClientSecret: client.secret }, () => t("storage.clientSaved"))}
+                onClick={() => post({ googleClientId: client.id, googleClientSecret: client.secret }, () => done(t("storage.clientSaved")))}
               >
                 {t("storage.saveClient")}
               </button>
@@ -172,11 +170,7 @@ export function StorageSettings() {
         </div>
       </div>
 
-      {message && (
-        <p className="secondary" role="status">
-          {message}
-        </p>
-      )}
+      <StatusLine outcome={message} />
     </div>
   );
 }

@@ -1,3 +1,5 @@
+"use client";
+
 import { useMemo, useState } from "react";
 import { ASCENT_RATE_M_MIN, median, planGas } from "@/lib/gasPlan";
 import { gasLabel } from "@/lib/dive";
@@ -10,7 +12,7 @@ import { estimateWeighting } from "@/lib/weighting";
 
 const CHECKLIST_KEY = "divedeck-checklist";
 
-/** Ticks of the checklist, kept on the phone between opening the app on the boat. */
+/** Ticks of the checklist, kept in this browser or on the phone between openings (on the boat). */
 function useTicks(): [Set<string>, (id: string) => void, () => void] {
   const [ticks, setTicks] = useState<Set<string>>(() => {
     try {
@@ -41,7 +43,7 @@ const num = (text: string) => {
   return text.trim() && Number.isFinite(n) ? n : null;
 };
 
-/** Plan the next dive on the phone: gas (rock bottom, turn, MOD), what the log says, and a checklist. */
+/** Plan the next dive, on the phone or the PC: gas (rock bottom, turn, MOD), what the log says, and a checklist. */
 export function PlanScreen({ records, kit, now }: { records: DiveRecord[]; kit: Kit; now: Date }) {
   const t = useT();
   const lang = useLang();

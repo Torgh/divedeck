@@ -565,6 +565,67 @@ table.log tbody tr:hover {
   margin-bottom: 1rem;
 }
 
+/* Something the diver has to do (a sign-in to renew, a file that couldn't be written). */
+.notice.warning {
+  border-left-color: var(--warning);
+  background: var(--warning-wash);
+}
+
+/* Notices on every page (above each page's own content). */
+.page > .notice + .page-head,
+.page > .notice {
+  margin-bottom: 1rem;
+}
+
+/* A button that removes something: set apart, and red. */
+.button.danger {
+  color: var(--critical);
+  border-color: color-mix(in srgb, var(--critical) 45%, transparent);
+}
+.button.danger:hover {
+  background: rgba(208, 59, 59, 0.08);
+}
+
+/* A section that removes things, at the end of a page. */
+.danger-zone {
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+  margin-top: 0.5rem;
+}
+
+/* A text field that is a text field (not styled as a button). */
+.field-row {
+  align-items: end;
+}
+.field-row label {
+  flex: 1 1 20rem;
+  max-width: 34rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--fg-2);
+}
+.field-row input {
+  min-width: min(18rem, 100%);
+  min-height: 44px;
+  border: 1px solid var(--axis);
+  background: var(--raised);
+  border-radius: 8px;
+  padding: 0.4rem 0.65rem;
+}
+
+/* In-page links at the top of a long page (Settings). */
+.toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+
 .error {
   border-left: 3px solid var(--critical);
   padding: 0.6rem 0.8rem;
@@ -2025,4 +2086,26 @@ ul.todos li.done span {
     border-left: 0;
     border-top: 1px solid var(--axis);
   }
+}
+
+/* The outcome of an action on a settings card, or a state: an icon and a line. */
+.status-line {
+  display: flex;
+  gap: 0.45rem;
+  align-items: baseline;
+  margin: 0;
+  color: var(--fg-2);
+}
+.status-line > svg {
+  flex: none;
+  transform: translateY(2px);
+}
+.status-line.ok > svg {
+  color: var(--good);
+}
+.status-line.warn > svg {
+  color: var(--warning-text);
+}
+.status-line.bad {
+  color: var(--critical);
 }

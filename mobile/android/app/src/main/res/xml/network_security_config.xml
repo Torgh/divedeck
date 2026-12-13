@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Debug builds also trust user-installed CAs. Norton 360 on the dev PC scans HTTPS and re-signs
+  every connection with its own root ("Norton Web/Mail Shield Root"); that root is installed as a
+  user CA in the emulator. Release builds are unaffected: they trust system CAs only.
+-->
+<network-security-config>
+    <debug-overrides>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </debug-overrides>
+</network-security-config>

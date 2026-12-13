@@ -3,8 +3,10 @@ import { buildExport } from "../exportFile";
 import type { Backend } from "./backends";
 import { units } from "./config";
 import { DiveStore } from "./diveStore";
+import { readJson, writeFileAtomic } from "./files";
 import { KitStore } from "./kitStore";
-import { envVar } from "./paths";
+import { dataDir, envVar } from "./paths";
+import { type ImportLine, importUpload } from "./phoneImport";
 import { TripStore } from "./tripStore";
 
 /**
@@ -15,6 +17,12 @@ import { TripStore } from "./tripStore";
  */
 export const PHONE_AREA = "phone";
 export const PHONE_FILE_NAME = "DiveDeck.divedeck.json";
+/**
+ * What the phone sends back (its own dives and changes), next to the phone's file. The diver's own
+ * phone build puts it there on Google Drive; anyone can also drop it there by hand. DiveDeck reads
+ * it, saves what it holds and removes it.
+ */
+export const FROM_PHONE_FILE_NAME = "from-phone.divedeck.json";
 /** Changes come in bursts (an import, a review saved after the details): one write after they settle. */
 export const PHONE_FILE_DELAY_MS = 3000;
 
@@ -25,11 +33,70 @@ export function phoneFileLocation(backend: Backend): string {
     : path.join(backend.location, PHONE_AREA, PHONE_FILE_NAME);
 }
 
-/** Writes the phone's file now, from the log as it is in `backend`. */
+/** What the pages show about the phone's file: when it was last written, the last failure, the last file from the phone. */
+export interface PhoneFileStatus {
+  writtenAt?: string;
+  /** The last write that failed, if none succeeded since. */
+  failed?: { at: string; message: string };
+  fromPhone?: { at: string; lines: ImportLine[] };
+}
+
+/** Kept in the data folder, so the MCP server's writes are seen by the app too. */
+const statusFile = () => path.join(dataDir(), "phone-file.json");
+
+export async function phoneFileStatus(): Promise<PhoneFileStatus> {
+  return (await readJson<PhoneFileStatus>(statusFile())) ?? {};
+}
+
+async function noteStatus(change: Partial<PhoneFileStatus>, drop: (keyof PhoneFileStatus)[] = []): Promise<void> {
+  const next = { ...(await phoneFileStatus()), ...change };
+  for (const key of drop) delete next[key];
+  await writeFileAtomic(statusFile(), JSON.stringify(next, null, 2)).catch(() => undefined);
+}
+
+/** Writes the phone's file now, from the log as it is in `backend`; the outcome is noted for the pages. */
 export async function writePhoneFile(backend: Backend, now = new Date()): Promise<void> {
-  const [dives, trips, kit] = await Promise.all([new DiveStore(backend).list(), new TripStore(backend).list(), new KitStore(backend).get()]);
-  const file = buildExport({ dives, trips, kit, units: units() }, now.toISOString());
-  await backend.write(PHONE_AREA, PHONE_FILE_NAME, JSON.stringify(file));
+  try {
+    const [dives, trips, kit] = await Promise.all([new DiveStore(backend).list(), new TripStore(backend).list(), new KitStore(backend).get()]);
+    const file = buildExport({ dives, trips, kit, units: units() }, now.toISOString());
+    await backend.write(PHONE_AREA, PHONE_FILE_NAME, JSON.stringify(file));
+  } catch (err) {
+    await noteStatus({ failed: { at: new Date().toISOString(), message: (err as Error).message } });
+    throw err;
+  }
+  await noteStatus({ writtenAt: now.toISOString() }, ["failed"]);
+}
+
+/** Not more often than this, however many pages ask: on Google Drive each look is a request. */
+export const FROM_PHONE_EVERY_MS = 30_000;
+const lookedAt = new Map<string, number>();
+let taking: Promise<ImportLine[] | null> | null = null;
+
+/**
+ * Saves what the phone sent, if it left a file next to the phone's file, and removes that file.
+ * Returns what was saved, or null when there was nothing (or it was looked at a moment ago).
+ */
+export function takeFromPhone(backend: Backend, now = Date.now()): Promise<ImportLine[] | null> {
+  const key = `${backend.kind}|${backend.location}`;
+  if (taking) return taking;
+  if (now - (lookedAt.get(key) ?? 0) < FROM_PHONE_EVERY_MS) return Promise.resolve(null);
+  lookedAt.set(key, now);
+  taking = (async () => {
+    const data = await backend.read(PHONE_AREA, FROM_PHONE_FILE_NAME);
+    if (!data) return null;
+    const lines = await importUpload(FROM_PHONE_FILE_NAME, data, { dives: new DiveStore(backend), trips: new TripStore(backend), kit: new KitStore(backend) });
+    await backend.remove(PHONE_AREA, FROM_PHONE_FILE_NAME);
+    await noteStatus({ fromPhone: { at: new Date(now).toISOString(), lines } });
+    return lines;
+  })().finally(() => {
+    taking = null;
+  });
+  return taking;
+}
+
+/** Tests: look for the phone's file again at once. */
+export function forgetFromPhoneLooks() {
+  lookedAt.clear();
 }
 
 const pending = new Map<string, ReturnType<typeof setTimeout>>();

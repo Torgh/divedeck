@@ -56,9 +56,6 @@ export default function TripPage() {
             {Icon.external}
             <span style={{ marginLeft: "0.4rem" }}>{t("trip.openTripDeck")}</span>
           </a>
-          <button className="button" onClick={forget}>
-            {t("trip.forget")}
-          </button>
         </div>
       </div>
       {failure && <div className="error">{failure}</div>}
@@ -78,6 +75,20 @@ export default function TripPage() {
       <TripSites trip={data.name} shop={data.shop} sites={data.sites} notes={data.siteNotes} edit={edit} />
 
       <DiveDays data={data} edit={edit} />
+
+      <section className="danger-zone stack" style={{ gap: "0.5rem" }} aria-labelledby="forget-h">
+        <h2 id="forget-h" className="visually-hidden">
+          {t("trip.forget")}
+        </h2>
+        <p className="muted" style={{ margin: 0 }}>
+          {t("trip.forgetHelp")}
+        </p>
+        <div className="row">
+          <button className="button danger" onClick={forget}>
+            {t("trip.forget")}
+          </button>
+        </div>
+      </section>
     </div>
   );
 }

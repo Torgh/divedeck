@@ -3,9 +3,21 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readExport } from "../exportFile";
-import { activeBackend, FolderBackend } from "./backends";
+import { activeBackend, type Backend, FolderBackend } from "./backends";
 import { DiveStore } from "./diveStore";
-import { PHONE_FILE_DELAY_MS, PHONE_FILE_NAME, phoneFileLocation, withPhoneFile, writePhoneFile } from "./phoneFile";
+import { buildPhoneDives, phoneFile as phoneUddf } from "../phoneDives";
+import { noEdits, withDetailsChange } from "../phoneEdits";
+import {
+  forgetFromPhoneLooks,
+  FROM_PHONE_FILE_NAME,
+  PHONE_FILE_DELAY_MS,
+  PHONE_FILE_NAME,
+  phoneFileLocation,
+  phoneFileStatus,
+  takeFromPhone,
+  withPhoneFile,
+  writePhoneFile,
+} from "./phoneFile";
 import { isolateEnv, restoreEnv } from "../../test-env";
 
 const ROOT = path.resolve(__dirname, "..", "..");
@@ -21,6 +33,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  forgetFromPhoneLooks();
   restoreEnv(saved);
   fs.rmSync(home, { recursive: true, force: true });
 });
@@ -59,5 +72,65 @@ describe("the phone's file", () => {
   it("is kept by the storage the app and the MCP server use, unless turned off", () => {
     expect(activeBackend()).not.toBeInstanceOf(FolderBackend);
     expect(activeBackend().location).toBe(home);
+  });
+});
+
+describe("what the phone sends back", () => {
+  const AT = "2026-12-01T10:00:00.000Z";
+
+  it("is saved from the file next to the phone's file, which is then removed", async () => {
+    const backend = new FolderBackend("local", home);
+    const { file, records } = phoneUddf("spring.uddf", SPRING, AT);
+    const edits = withDetailsChange(noEdits(), records[0].id, { site: "Koparki" }, AT);
+    await backend.write("phone", FROM_PHONE_FILE_NAME, JSON.stringify(buildPhoneDives([file], AT, edits)));
+
+    const lines = await takeFromPhone(backend);
+    expect(lines?.find((l) => l.added !== undefined)?.added).toBe(5);
+    expect(lines?.find((l) => l.dives !== undefined)?.dives).toBe(1);
+    expect(fs.existsSync(path.join(home, "phone", FROM_PHONE_FILE_NAME))).toBe(false);
+    expect((await new DiveStore(backend).get(records[0].id))?.details.site).toBe("Koparki");
+    expect((await phoneFileStatus()).fromPhone?.lines).toEqual(lines);
+  });
+
+  it("is looked for at most every half minute, and nothing there is nothing to do", async () => {
+    const backend = new FolderBackend("local", home);
+    expect(await takeFromPhone(backend, 1_000_000)).toBeNull();
+    await backend.write("phone", FROM_PHONE_FILE_NAME, JSON.stringify(buildPhoneDives([phoneUddf("spring.uddf", SPRING, AT).file], AT)));
+    expect(await takeFromPhone(backend, 1_010_000)).toBeNull();
+    expect(await takeFromPhone(backend, 1_031_000)).not.toBeNull();
+  });
+
+  it("is removed also when it can't be read, so it isn't tried again and again", async () => {
+    const backend = new FolderBackend("local", home);
+    await backend.write("phone", FROM_PHONE_FILE_NAME, "not json");
+    const lines = await takeFromPhone(backend);
+    expect(lines?.[0].error).toMatch(/valid JSON/);
+    expect(fs.existsSync(path.join(home, "phone", FROM_PHONE_FILE_NAME))).toBe(false);
+  });
+});
+
+describe("the phone file's status", () => {
+  it("notes the last write, and a failure until the next write works", async () => {
+    const backend = new FolderBackend("local", home);
+    await writePhoneFile(backend, new Date("2026-12-01T10:00:00Z"));
+    expect(await phoneFileStatus()).toEqual({ writtenAt: "2026-12-01T10:00:00.000Z" });
+
+    const broken: Backend = {
+      kind: backend.kind,
+      location: backend.location,
+      list: (area) => backend.list(area),
+      read: (area, name) => backend.read(area, name),
+      remove: (area, name) => backend.remove(area, name),
+      write: async () => {
+        throw new Error("disk full");
+      },
+    };
+    await expect(writePhoneFile(broken)).rejects.toThrow("disk full");
+    expect((await phoneFileStatus()).failed?.message).toBe("disk full");
+
+    await writePhoneFile(backend, new Date("2026-12-01T11:00:00Z"));
+    const status = await phoneFileStatus();
+    expect(status.failed).toBeUndefined();
+    expect(status.writtenAt).toBe("2026-12-01T11:00:00.000Z");
   });
 });

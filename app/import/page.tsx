@@ -6,9 +6,8 @@ import { Icon } from "@/components/Icons";
 import { api } from "@/components/useLive";
 import { rich } from "@/lib/i18n/rich";
 import { useT } from "@/lib/i18n/useLang";
+import type { ImportLine as Result } from "@/lib/server/phoneImport";
 import type { LogView } from "@/lib/views";
-
-type Result = { file: string; added?: number; duplicates?: number; error?: string; dives?: number; todos?: number; skipped?: string[] };
 
 /** One file's line: dives added, or the changes the phone sent. */
 function resultText(r: Result, t: ReturnType<typeof useT>): string {
@@ -176,6 +175,13 @@ export default function ImportPage() {
       )}
 
       <div className="grid cols-2">
+        <div className="card" id="from-phone">
+          <h2>{t("import.phoneTitle")}</h2>
+          <p className="secondary">{t("import.phoneHelp")}</p>
+          <p className="muted" style={{ marginBottom: 0 }}>
+            {rich(t("import.phoneAuto"), { a: (s) => <Link href="/settings#phone">{s}</Link> })}
+          </p>
+        </div>
         {python?.available && (
           <div className="card">
             <h2>{t("import.pythonTitle")}</h2>

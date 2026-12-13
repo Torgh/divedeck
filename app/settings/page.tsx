@@ -4,27 +4,30 @@ import { useState } from "react";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { StorageSettings } from "@/components/StorageSettings";
 import { rich } from "@/lib/i18n/rich";
-import { useT } from "@/lib/i18n/useLang";
+import { useLang, useT } from "@/lib/i18n/useLang";
 import { useUnits } from "@/components/Units";
 import type { UnitSystem } from "@/lib/measure";
 import { type ProviderView, useSettings } from "@/components/useSettings";
 import { api } from "@/components/useLive";
 import type { AppStatus } from "@/lib/server/agentApps";
 import { Command } from "@/components/Command";
+import { done, failed, OkLine, type Outcome, StatusLine, WarnLine } from "@/components/StatusLine";
+import { fromPhoneSummary, reloadPhoneStatus, usePhoneStatus } from "@/components/PhoneStatus";
+import { formatDate, localTime } from "@/lib/format";
 
 function Commands({ status }: { status: AppStatus }) {
   const t = useT();
   const name = status.app === "claude-code" ? "Claude Code" : "Codex";
-  if (status.runs === "typescript") return <p className="secondary">✅ {t("settings.connected", { name })}</p>;
+  if (status.runs === "typescript") return <OkLine>{t("settings.connected", { name })}</OkLine>;
   return (
     <div className="stack" style={{ gap: "0.4rem" }}>
-      <p className="secondary">
-        {status.runs === "python"
-          ? `⚠️ ${t("settings.python", { name })}`
-          : status.registered
-            ? `⚠️ ${t("settings.otherServer", { name })}`
-            : t("settings.connectOnce", { name })}
-      </p>
+      {status.runs === "python" ? (
+        <WarnLine>{t("settings.python", { name })}</WarnLine>
+      ) : status.registered ? (
+        <WarnLine>{t("settings.otherServer", { name })}</WarnLine>
+      ) : (
+        <p className="secondary">{t("settings.connectOnce", { name })}</p>
+      )}
       <Command block text={status.commands.join("\n")} />
       <p className="muted">{t("settings.restart", { name })}</p>
     </div>
@@ -35,18 +38,18 @@ function ApiProvider({ p, onSave }: { p: ProviderView; onSave: (patch: object) =
   const [key, setKey] = useState("");
   const [model, setModel] = useState(p.model);
   const [models, setModels] = useState<string[]>(p.models);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<Outcome>(null);
   const [busy, setBusy] = useState(false);
   const t = useT();
 
-  async function run(fn: () => Promise<unknown>, done: string) {
+  async function run(fn: () => Promise<unknown>, doneText: string) {
     setBusy(true);
     setMessage(null);
     try {
       await fn();
-      setMessage(done);
+      setMessage(done(doneText));
     } catch (err) {
-      setMessage(`⛔ ${(err as Error).message}`);
+      setMessage(failed(err));
     } finally {
       setBusy(false);
     }
@@ -104,11 +107,7 @@ function ApiProvider({ p, onSave }: { p: ProviderView; onSave: (patch: object) =
           {t("settings.loadModels")}
         </button>
       </div>
-      {message && (
-        <p className="wide secondary" role="status">
-          {message}
-        </p>
-      )}
+      <StatusLine outcome={message} className="wide" />
     </div>
   );
 }
@@ -120,7 +119,7 @@ function UnitsSettings() {
   const [failure, setFailure] = useState<string | null>(null);
   const choose = (next: UnitSystem) => setSystem(next).then(() => setFailure(null), (err: Error) => setFailure(err.message));
   return (
-    <div className="card stack">
+    <div className="card stack" id="units">
       <h2>{t("settings.units")}</h2>
       <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0, gap: "0.4rem" }}>
         <legend className="muted">{t("settings.unitsHow")}</legend>
@@ -141,9 +140,18 @@ function UnitsSettings() {
   );
 }
 
+/** The page's cards, most used first, with links to them at the top. */
+const SECTIONS = [
+  { id: "storage", label: "storage.title" },
+  { id: "phone", label: "settings.phone" },
+  { id: "companion", label: "settings.companion" },
+  { id: "units", label: "settings.units" },
+  { id: "computer", label: "settings.computer" },
+] as const;
+
 export default function SettingsPage() {
   const { settings, error, save } = useSettings();
-  const [installed, setInstalled] = useState<string | null>(null);
+  const [installed, setInstalled] = useState<Outcome>(null);
   const t = useT();
   if (error) return <div className="error">{error}</div>;
   if (!settings) return <p className="muted">{t("settings.loading")}</p>;
@@ -151,9 +159,25 @@ export default function SettingsPage() {
 
   return (
     <div className="stack">
-      <h1>{t("nav.settings")}</h1>
-      <LanguagePicker />
-      <div className="card stack">
+      <div className="page-head">
+        <h1>{t("nav.settings")}</h1>
+        <LanguagePicker />
+      </div>
+      <nav aria-label={t("settings.onThisPage")}>
+        <ul className="toc">
+          {SECTIONS.map((s) => (
+            <li key={s.id}>
+              <a href={`#${s.id}`}>{t(s.label)}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <StorageSettings />
+
+      <PhoneCard file={settings.phoneFile} />
+
+      <div className="card stack" id="companion">
         <h2>{t("settings.companion")}</h2>
         <p className="secondary">{t("settings.companionIntro")}</p>
         <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0, gap: "0.4rem" }}>
@@ -168,34 +192,30 @@ export default function SettingsPage() {
             </label>
           ))}
         </fieldset>
-      </div>
-
-      <div className="card stack">
-        <h2>{active.name}</h2>
+        <h3 style={{ margin: "0.5rem 0 0" }}>{active.name}</h3>
         {active.usesApi ? (
           <ApiProvider key={active.id} p={active} onSave={save} />
         ) : (
           <>
             <Commands status={active.id === "claude-code" ? settings.apps.claudeCode : settings.apps.codex} />
-            {active.id === "claude-code" && (
-              <div className="row">
-                {settings.apps.claudeCode.reviewCommandInstalled ? (
-                  <span className="secondary">✅ {t("settings.commandInstalled")}</span>
-                ) : (
+            {active.id === "claude-code" &&
+              (settings.apps.claudeCode.reviewCommandInstalled ? (
+                <OkLine>{t("settings.commandInstalled")}</OkLine>
+              ) : (
+                <div className="row">
                   <button
                     className="button"
                     onClick={() =>
                       api("/api/settings/review-command", "POST")
-                        .then(() => setInstalled(t("settings.installedMsg")))
-                        .catch((err: Error) => setInstalled(`⛔ ${err.message}`))
+                        .then(() => setInstalled(done(t("settings.installedMsg"))))
+                        .catch((err: Error) => setInstalled(failed(err)))
                     }
                   >
                     {t("settings.install")}
                   </button>
-                )}
-                {installed && <span className="secondary">{installed}</span>}
-              </div>
-            )}
+                </div>
+              ))}
+            <StatusLine outcome={installed} />
             <p className="muted">
               {rich(t("settings.thenAsk", { app: active.app ?? "" }), { cmd: () => <Command text="/mcp__divedeck__dive-review" /> })}
             </p>
@@ -204,20 +224,8 @@ export default function SettingsPage() {
       </div>
 
       <UnitsSettings />
-      <StorageSettings />
 
-      <div className="card stack">
-        <h2>{t("settings.phone")}</h2>
-        <p className="secondary" style={{ margin: 0 }}>
-          {t("settings.phoneHelp")}
-        </p>
-        <p style={{ margin: 0 }}>
-          {t("settings.phoneFile")} <code>{settings.phoneFile}</code>
-        </p>
-        <PhoneFileButtons />
-      </div>
-
-      <div className="card">
+      <div className="card" id="computer">
         <h2>{t("settings.computer")}</h2>
         <p className="secondary">
           {t("settings.configPath")} <code>{settings.configPath}</code>
@@ -229,31 +237,69 @@ export default function SettingsPage() {
   );
 }
 
+/** The phone's file: where it is, when it was last written, what went wrong, and what the phone sent last. */
+function PhoneCard({ file }: { file: string }) {
+  const t = useT();
+  const lang = useLang();
+  const s = usePhoneStatus();
+  const when = (iso: string) => formatDate(localTime(iso), true, lang);
+  return (
+    <div className="card stack" id="phone">
+      <h2>{t("settings.phone")}</h2>
+      <p className="secondary" style={{ margin: 0 }}>
+        {t("settings.phoneHelp")}
+      </p>
+      <p style={{ margin: 0 }}>
+        {t("settings.phoneFile")} <code>{file}</code>
+      </p>
+      {s?.failed ? (
+        <StatusLine outcome={failed(t("sync.failed", { error: s.failed.message }))} />
+      ) : s?.writtenAt ? (
+        <OkLine>{t("settings.phoneWrittenAt", { date: when(s.writtenAt) })}</OkLine>
+      ) : null}
+      <PhoneFileButtons />
+      <h3 style={{ margin: "0.5rem 0 0" }}>{t("settings.fromPhoneTitle")}</h3>
+      <p className="secondary" style={{ margin: 0 }}>
+        {t("settings.fromPhoneHelp")}
+      </p>
+      {s?.fromPhone && (
+        <p style={{ margin: 0 }}>
+          {t("settings.fromPhoneLast", { date: when(s.fromPhone.at), what: fromPhoneSummary(s.fromPhone.lines, t) })}
+        </p>
+      )}
+      {s?.fromPhoneError && <WarnLine>{t("settings.fromPhoneError", { error: s.fromPhoneError })}</WarnLine>}
+    </div>
+  );
+}
+
 /** Writes the phone's file now (it is also written after every change), or downloads it. */
 function PhoneFileButtons() {
   const t = useT();
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<Outcome>(null);
   const [busy, setBusy] = useState(false);
   async function refresh() {
     setBusy(true);
     try {
       await api("/api/export", "POST");
-      setMessage(t("settings.phoneFileWritten"));
+      setMessage(done(t("settings.phoneFileWritten")));
     } catch (err) {
-      setMessage((err as Error).message);
+      setMessage(failed(err));
     } finally {
       setBusy(false);
+      void reloadPhoneStatus();
     }
   }
   return (
-    <div className="row">
-      <button type="button" className="button primary" onClick={refresh} disabled={busy}>
-        {t("settings.phoneFileNow")}
-      </button>
-      <a className="button" href="/api/export" download>
-        {t("settings.export")}
-      </a>
-      {message && <span className="secondary">{message}</span>}
-    </div>
+    <>
+      <div className="row">
+        <button type="button" className="button primary" onClick={refresh} disabled={busy}>
+          {busy ? t("common.saving") : t("settings.phoneFileNow")}
+        </button>
+        <a className="button" href="/api/export" download>
+          {t("settings.export")}
+        </a>
+      </div>
+      <StatusLine outcome={message} />
+    </>
   );
 }
