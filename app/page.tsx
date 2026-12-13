@@ -11,6 +11,7 @@ import { TripCard } from "@/components/TripCard";
 import { LineChart } from "@/components/LineChart";
 import { SummaryTiles } from "@/components/SummaryTiles";
 import { api, useLive } from "@/components/useLive";
+import { daysSince, GOAL_KEPT, REFRESHER_DAYS } from "@/lib/progressPath";
 import { useUnits } from "@/components/Units";
 import { useSettings } from "@/components/useSettings";
 import type { Quantity } from "@/lib/measure";
@@ -366,6 +367,38 @@ function Progress({ data }: { data: Data }) {
   );
 }
 
+/** The habits recent dives asked to work on, and a refresher after a long break. */
+function Goals({ goals, lastStart }: { goals: Data["goals"]; lastStart: string | null }) {
+  const t = useT();
+  const [today] = useState(() => new Date().toISOString().slice(0, 10));
+  const days = daysSince(lastStart, today);
+  const refresher = days !== null && days >= REFRESHER_DAYS;
+  if (!goals.length && !refresher) return null;
+  return (
+    <section className="card stack" aria-labelledby="goals-h">
+      <h2 id="goals-h">{t("goals.title")}</h2>
+      {refresher && <div className="notice warning">{t("goals.refresher", { months: Math.floor(days! / 30) })}</div>}
+      {goals.length > 0 && (
+        <ul className="bin-list">
+          {goals.map((g) => (
+            <li key={g.id}>
+              <span>
+                <strong>{t(`goals.${g.id}`)}</strong>
+                <span className="muted">
+                  {" · "}
+                  {t("goals.setOn", { seq: g.setOn })}
+                  {" · "}
+                  {g.keptOn.length ? t("goals.kept", { dives: g.keptOn.map((s) => `#${s}`).join(", "), left: GOAL_KEPT - g.keptOn.length }) : t("goals.notYet")}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 const SEEN_RULES = "divedeck.rulesSeen";
 
 /** Once after an update: the new analysis rules that changed scores of dives already in the log. */
@@ -429,6 +462,7 @@ export default function Dashboard() {
       {head}
       <GetStarted dives={dives.length} onImported={reload} />
       <WhatsNew changes={data.ruleChanges} />
+      <Goals goals={data.goals} lastStart={dives[dives.length - 1].start} />
       <DiveDay />
       <div className="dash-top">
         <UpcomingTrips />

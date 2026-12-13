@@ -38,6 +38,11 @@ seconds on Google Drive).
   dives, hours, deepest, last dive), the cards and every dive, numbered after the earlier ones. Print
   it, or save it as a PDF, for a dive centre. A dive deeper than your cards allow says so on its page,
   and the companion's `prepare_dive` checks a planned depth against them.
+- **Progress beyond the numbers:** the dashboard lists the habits recent debriefs asked for (slow
+  ascents, the last 3 m, the safety stop, a steady depth) and the dives since that kept them; three in
+  a row make it a habit. After six months without a dive it suggests a refresher. The logbook shows
+  the next courses with what they need (the card before, dives, dives below 18 m). The companion
+  sees the goals in `get_overview`, and `prepare_dive` flags a refresher.
 - **How it went:** on a dive's page, a tap each: cold / fine / warm, the current, visibility, ear
   trouble, seasickness, the kind of dive (boat, shore, night, wreck, drift, reef, wall, cave, deep,
   training), the site's stars, the dive centre and whether you'd go back. The dive log filters by the

@@ -4,6 +4,7 @@
  * version's snake_case names (`rmv_l_min`), so prompts and slash commands written for it keep working.
  */
 
+import { GOAL_KEPT, goalChecks } from "./progressPath";
 import { z } from "zod";
 import { PROGRESS_METRICS, type ProgressMetric, trend } from "./analysis";
 import { gasLabel } from "./dive";
@@ -350,6 +351,12 @@ export function overview(records: DiveRecord[], dataFolder: string): string {
     const shown = todo.dives.slice(0, 10).map((id) => label(log[seqOf.get(id)! - 1], seqOf.get(id)!));
     const more = todo.dives.length > 10 ? ` and ${todo.dives.length - 10} more` : "";
     lines.push(`- ${todo.text} Dives: ${shown.join(", ")}${more}.`);
+  }
+  const goals = goalChecks(log);
+  const GOAL_TEXT = { ascent: "ascend at 9 m/min or less", finalAscent: "take the last 3 m slowly", safetyStop: "do the full 3-minute safety stop", sawtooth: "keep a steady depth" };
+  if (goals.length) {
+    lines.push("Goals from recent debriefs (check them in the next review):");
+    for (const g of goals) lines.push(`- ${GOAL_TEXT[g.id]}: set by dive #${g.setOn}; kept since on ${g.keptOn.length ? g.keptOn.map((s) => `#${s}`).join(", ") : "no dive yet"} (${GOAL_KEPT} in a row make it a habit).`);
   }
   return lines.join("\n");
 }
