@@ -37,6 +37,9 @@ seconds on Google Drive).
   you may fly (DAN: 12 h after one no-stop dive, 18 h after several dives or days, 24 h after a deco
   dive), the days of diving in a row with a rest day suggested after four, and the dives of the last
   24 hours still missing the lead and how they felt.
+- **Skill drills:** on a dive's *How it went*, tick the skills practised (SMB, hovering, mask clear,
+  regulator recovery, air sharing, navigation, CESA). Once you tick drills, the dashboard's goals
+  name the ones not practised for half a year, and so does the companion's `get_overview`.
 - **Year in diving** (*More → Year*): dives and days, time under water, the deepest, longest and
   best dive, the sites and species with the new ones, dives by kind, and how gas use, lead and score
   changed from the year's first dives to its last. The companion's `get_year_summary` gives the same.

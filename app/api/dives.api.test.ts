@@ -178,6 +178,14 @@ describe("API: dives", () => {
     expect((await read(await move(60, "f".repeat(24))))[0]).toBe(404);
   });
 
+  it("ticks the skills practised on a dive, and suggests the stale ones", async () => {
+    const [, added] = await read(await addDive(json("/api/dives", "POST", { start: `${new Date(Date.now() - 86_400_000).toISOString().slice(0, 10)}T09:00`, maxDepthM: 18, durationMin: 50 }), {}));
+    const id = (added as { id: string }).id;
+    expect((await read(await patchDive(json(`/api/dives/${id}`, "PATCH", { drills: ["smb"] }), ctx(id))))[0]).toBe(200);
+    expect((await read(await patchDive(json(`/api/dives/${id}`, "PATCH", { drills: ["juggling"] }), ctx(id))))[0]).toBe(400);
+    expect((await read(await getDives(req("/api/dives"), {})))[1].drills).toEqual(["hover", "maskClear", "regRecovery"]);
+  });
+
   it("sums up a year of diving", async () => {
     await addDive(json("/api/dives", "POST", { start: "2026-03-02T09:00", maxDepthM: 18, durationMin: 50, site: "Reef" }), {});
     const [, year] = await read(await getYear(req("/api/year"), {}));

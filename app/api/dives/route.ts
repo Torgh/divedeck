@@ -1,3 +1,4 @@
+import { drillsToPractise } from "@/lib/drills";
 import { z } from "zod";
 import { manualDive } from "@/lib/manualDive";
 import { parseGas } from "@/lib/record";
@@ -15,7 +16,7 @@ export const GET = handle(async (req) => {
   const version = await logVersion();
   const store = new DiveStore();
   const [records, kit] = await Promise.all([store.list(), new KitStore().get()]);
-  return { version, dataFolder: store.backend.location, ...logView(records, langOf(req)), reminders: kitReminders(kit, new Date().toISOString().slice(0, 10)), clock: clockFindings(records, localNow()) };
+  return { version, dataFolder: store.backend.location, ...logView(records, langOf(req)), reminders: kitReminders(kit, new Date().toISOString().slice(0, 10)), clock: clockFindings(records, localNow()), drills: drillsToPractise(records, new Date().toISOString().slice(0, 10)) };
 });
 
 const text = z.string().max(2000).optional();

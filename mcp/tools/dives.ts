@@ -1,3 +1,4 @@
+import { type Drill, DRILLS, drillsToPractise } from "../../lib/drills";
 import { kitReminders } from "../../lib/kitReminders";
 import { divingYears, yearSummary } from "../../lib/yearSummary";
 import { applyClockShift, clockFindings, MAX_SHIFT_MIN } from "../../lib/clockCheck";
@@ -32,7 +33,8 @@ export function registerDiveTools(server: McpServer) {
     { title: "Dive log overview", description: DESCRIPTIONS.get_overview, annotations: READ_ONLY },
     tool(async () => {
       const [records, kit] = await Promise.all([store().list(), kits().get()]);
-      return overview(records, store().backend.location, kitReminders(kit, new Date().toISOString().slice(0, 10)), clockFindings(records, localNow()));
+      const today = new Date().toISOString().slice(0, 10);
+      return overview(records, store().backend.location, kitReminders(kit, today), clockFindings(records, localNow()), drillsToPractise(records, today));
     }),
   );
 
@@ -144,6 +146,7 @@ export function registerDiveTools(server: McpServer) {
         ears: z.boolean().nullable().optional().describe("true: trouble equalising or ear pain."),
         seasick: z.boolean().nullable().optional(),
         tags: z.array(z.enum(DIVE_TAGS)).nullable().optional().describe("The kind of dive; replaces the list ([] or null clears it)."),
+        drills: z.array(z.enum(DRILLS)).nullable().optional().describe("Skills practised on the dive (SMB, hovering, mask clear, regulator recovery, air sharing, navigation, CESA); replaces the list."),
         site_stars: z.number().int().min(1).max(5).nullable().optional().describe("The diver's rating of the site, 1–5."),
         centre: z.string().max(2000).nullable().optional().describe("The dive centre it was dived with."),
         would_return: z.enum(["yes", "no"]).nullable().optional().describe("Would the diver dive the site (with that centre) again."),
@@ -176,6 +179,7 @@ export function registerDiveTools(server: McpServer) {
       ears?: boolean | null;
       seasick?: boolean | null;
       tags?: DiveTag[] | null;
+      drills?: Drill[] | null;
       site_stars?: number | null;
       centre?: string | null;
       would_return?: "yes" | "no" | null;
@@ -213,6 +217,7 @@ export function registerDiveTools(server: McpServer) {
         ears: args.ears,
         seasick: args.seasick,
         tags: args.tags,
+        drills: args.drills,
         siteStars: args.site_stars,
         centre: args.centre,
         wouldReturn: args.would_return,

@@ -1,3 +1,4 @@
+import { DRILLS } from "@/lib/drills";
 import { lifeSuggestions } from "@/lib/siteCatalogue";
 import { z } from "zod";
 import { pastLimit } from "@/lib/certs";
@@ -49,6 +50,7 @@ const detailsPatch = z.object({
   ears: z.boolean().nullable().optional(),
   seasick: z.boolean().nullable().optional(),
   tags: z.array(z.enum(DIVE_TAGS)).max(DIVE_TAGS.length).nullable().optional(),
+  drills: z.array(z.enum(DRILLS)).max(DRILLS.length).nullable().optional(),
   siteStars: z.number().int().min(1).max(5).nullable().optional(),
   centre: text,
   wouldReturn: z.enum(["yes", "no"]).nullable().optional(),
