@@ -1,7 +1,8 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { pastLimit } from "../../lib/certs";
 import { z } from "zod";
 import { DESCRIPTIONS, divePrep, resolveDive, tripCardUrl, tripPlans } from "../../lib/coach";
-import { isoDate, READ_ONLY, store, tool, trips, WRITES } from "./common";
+import { isoDate, kits, READ_ONLY, store, tool, trips, WRITES } from "./common";
 
 /** Trips from TripDeck: preparing the dive cards and saving the plans. */
 export function registerTripTools(server: McpServer) {
@@ -22,16 +23,26 @@ export function registerTripTools(server: McpServer) {
       },
       annotations: READ_ONLY,
     },
-    tool(async (args: { site?: string; location?: string; max_depth_m?: number; gas?: string; dives?: number; date?: string }) =>
-      divePrep(await store().list(), {
+    tool(async (args: { site?: string; location?: string; max_depth_m?: number; gas?: string; dives?: number; date?: string }) => {
+      const prep = divePrep(await store().list(), {
         site: args.site,
         location: args.location,
         maxDepthM: args.max_depth_m,
         gas: args.gas,
         dives: args.dives,
         date: args.date,
-      }),
-    ),
+      });
+      const certs = (await kits().get()).certs ?? [];
+      const past = args.max_depth_m !== undefined ? pastLimit(args.max_depth_m, certs) : null;
+      return {
+        ...(prep as Record<string, unknown>),
+        certification: past
+          ? { past_limit: true, limit_m: past.maxDepthM, card: [past.cert.agency, past.cert.name ?? past.cert.level].filter(Boolean).join(" ") }
+          : certs.length
+            ? { past_limit: false }
+            : { note: "No certification cards saved (update_kit certs): ask the diver what they are certified for." },
+      };
+    }),
   );
 
   const tripCard = z.object({

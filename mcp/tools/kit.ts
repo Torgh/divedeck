@@ -1,9 +1,10 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { CERT_LEVEL_IDS, type CertLevel } from "../../lib/certs";
 import { z } from "zod";
 import { camelKeys, DESCRIPTIONS, kitAnswer, weightingAnswer, weightingInput, snakeKeys } from "../../lib/coach";
 import { parseKitChange } from "../../lib/kitSchema";
 import type { RentalTank } from "../../lib/weighting";
-import { store, kits, tool, READ_ONLY, WRITES } from "./common";
+import { isoDate, store, kits, tool, READ_ONLY, WRITES } from "./common";
 
 /** The diver's kit: body, gear, sets and the lead estimate. */
 export function registerKitTools(server: McpServer) {
@@ -33,7 +34,13 @@ export function registerKitTools(server: McpServer) {
       description: DESCRIPTIONS.update_kit,
       inputSchema: {
         diver: z
-          .object({ mass_kg: nullableNumber("Body mass, kg."), height_cm: nullableNumber("Height, cm."), body_fat_percent: nullableNumber("Body fat, %.") })
+          .object({
+            mass_kg: nullableNumber("Body mass, kg."),
+            height_cm: nullableNumber("Height, cm."),
+            body_fat_percent: nullableNumber("Body fat, %."),
+            name: z.string().max(100).nullable().optional().describe("The diver's name, for the logbook."),
+            dives_before: z.number().int().min(0).nullable().optional().describe("Dives logged before DiveDeck (paper logbook, another app)."),
+          })
           .optional(),
         items: z
           .array(
@@ -76,6 +83,20 @@ export function registerKitTools(server: McpServer) {
           .array(z.object({ name: z.string(), water: z.enum(["fresh", "brackish", "salt"]).nullable(), density: nullableNumber("kg/L, e.g. 1.03 for the Red Sea.") }))
           .optional(),
         remove: z.object({ items: z.array(z.string()).optional(), sets: z.array(z.string()).optional() }).optional(),
+        certs: z
+          .array(
+            z.object({
+              id: z.string().optional().describe("Keep a saved card's id when sending it back."),
+              level: z.enum(CERT_LEVEL_IDS as [CertLevel, ...CertLevel[]]),
+              agency: z.string().optional(),
+              number: z.string().optional(),
+              date: isoDate.optional(),
+              max_depth_m: z.number().optional().describe("Only when the card allows another depth than the level's usual one."),
+              name: z.string().optional().describe("For other or a speciality: its name."),
+            }),
+          )
+          .optional()
+          .describe("The whole list of certification cards (replaces the saved one): send the saved ones too."),
       },
       annotations: WRITES,
     },

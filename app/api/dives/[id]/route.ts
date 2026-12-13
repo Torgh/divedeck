@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { pastLimit } from "@/lib/certs";
 import { siteSuggestions } from "@/lib/diveDefaults";
 import { DIVE_TAGS, parseGas } from "@/lib/record";
 import { TripStore } from "@/lib/server/tripStore";
@@ -18,7 +19,13 @@ export const GET = handle(async (req, { params }: Ctx) => {
   const view = diveView(records, id, langOf(req));
   if (!view) throw new HttpError(404, `No dive with id ${id}.`);
   const record = records.find((r) => r.id === id)!;
-  return { version, ...view, siteSuggestions: siteSuggestions(record, records, await new TripStore().list()) };
+  const kit = await new KitStore().get();
+  return {
+    version,
+    ...view,
+    siteSuggestions: siteSuggestions(record, records, await new TripStore().list()),
+    pastCert: pastLimit(view.dive.maxDepthM, kit.certs ?? []),
+  };
 });
 
 const text = z.string().max(2000).nullable().optional();

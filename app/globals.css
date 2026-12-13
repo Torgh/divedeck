@@ -631,6 +631,37 @@ table.log tbody tr:hover {
   margin-top: 0.25rem;
 }
 
+/* The logbook: a plain table, and nothing but the logbook on paper. */
+.table-wrap {
+  overflow-x: auto;
+}
+.logbook-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.logbook-table th,
+.logbook-table td {
+  text-align: left;
+  padding: 0.35rem 0.6rem;
+  border-bottom: 1px solid var(--axis);
+  white-space: nowrap;
+}
+@media print {
+  .no-print,
+  nav,
+  header,
+  .nav,
+  .tabbar {
+    display: none !important;
+  }
+  .logbook .card {
+    box-shadow: none;
+    border: 0;
+    break-inside: avoid;
+  }
+}
+
 /* How it went: a label column and a row of choices. */
 .went-grid {
   display: grid;

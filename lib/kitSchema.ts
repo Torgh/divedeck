@@ -1,3 +1,4 @@
+import { CERT_LEVEL_IDS, type CertLevel } from "./certs";
 import { z } from "zod";
 import { GEAR_KINDS, type KitChange, WATERS } from "./kit";
 
@@ -7,7 +8,7 @@ const text = z.string().max(200).nullable().optional();
 const water = z.enum(WATERS as [string, ...string[]]);
 
 export const kitChangeSchema = z.object({
-  diver: z.object({ massKg: num, heightCm: num, bodyFatPercent: num }).optional(),
+  diver: z.object({ massKg: num, heightCm: num, bodyFatPercent: num, name: z.string().max(100).nullable().optional(), divesBefore: z.number().int().min(0).max(100000).nullable().optional() }).optional(),
   items: z
     .array(
       z.object({
@@ -50,6 +51,20 @@ export const kitChangeSchema = z.object({
   sites: z
     .array(z.object({ name: z.string().max(200), water: water.nullable(), density: num }))
     .max(200)
+    .optional(),
+  certs: z
+    .array(
+      z.object({
+        id: z.string().max(80).optional(),
+        level: z.enum(CERT_LEVEL_IDS as [CertLevel, ...CertLevel[]]),
+        agency: z.string().max(60).optional(),
+        number: z.string().max(60).optional(),
+        date: z.string().max(10).optional(),
+        maxDepthM: z.number().min(1).max(200).optional(),
+        name: z.string().max(100).optional(),
+      }),
+    )
+    .max(50)
     .optional(),
   remove: z.object({ items: z.array(z.string().max(100)).optional(), sets: z.array(z.string().max(100)).optional() }).optional(),
 });

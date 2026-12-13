@@ -33,6 +33,11 @@ seconds on Google Drive).
   it, and its tank's volume when the dive computer doesn't record one, so the gas consumption works
   straight away. A dive on a day a TripDeck trip card planned one site gets that site, the trip's
   place and the card's gas. The site field suggests the day's cards first, then your own sites.
+- **Logbook** (*More → Logbook*): your name, the dives you made before DiveDeck, and your
+  certification cards (level, agency, number, date, depth limit). It shows your experience (total
+  dives, hours, deepest, last dive), the cards and every dive, numbered after the earlier ones. Print
+  it, or save it as a PDF, for a dive centre. A dive deeper than your cards allow says so on its page,
+  and the companion's `prepare_dive` checks a planned depth against them.
 - **How it went:** on a dive's page, a tap each: cold / fine / warm, the current, visibility, ear
   trouble, seasickness, the kind of dive (boat, shore, night, wreck, drift, reef, wall, cave, deep,
   training), the site's stars, the dive centre and whether you'd go back. The dive log filters by the

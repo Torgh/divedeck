@@ -4,6 +4,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DELETE as deleteDive, GET as getDive, PATCH as patchDive } from "./dives/[id]/route";
 import { GET as getBin } from "./dives/bin/route";
+import { GET as getLogbook } from "./logbook/route";
 import { DELETE as forgetConditions, POST as getConditions } from "./dives/[id]/conditions/route";
 import { GET as getSites } from "./sites/route";
 import { POST as renameSiteApi } from "./sites/rename/route";
@@ -183,6 +184,14 @@ describe("API", () => {
     // An empty list clears the tags; a tag that isn't one is refused.
     expect((await read(await patchDive(json(`/api/dives/${id}`, "PATCH", { tags: [] }), ctx(id))))[1].details.tags).toBeUndefined();
     expect((await read(await patchDive(json(`/api/dives/${id}`, "PATCH", { tags: ["moon"] }), ctx(id))))[0]).toBe(400);
+  });
+
+  it("keeps the cards and dives before DiveDeck, and warns on a dive past them", async () => {
+    await putKit(json("/api/kit", "PUT", { diver: { name: "Ola", divesBefore: 40 }, certs: [{ level: "aow", agency: "PADI" }] }), {});
+    const [, { id }] = await read(await addDive(json("/api/dives", "POST", { start: "2026-09-25T20:29", maxDepthM: 39.2, durationMin: 33, centre: "x" }), {}));
+    const [, book] = await read(await getLogbook(req("/api/logbook"), {}));
+    expect(book).toMatchObject({ name: "Ola", limit: { maxDepthM: 30 }, experience: { logged: 1, before: 40, total: 41 }, dives: [{ number: 41, maxDepthM: 39.2, manual: true }] });
+    expect((await read(await getDive(req(`/api/dives/${id}`), ctx(id))))[1].pastCert).toMatchObject({ maxDepthM: 30, cert: { agency: "PADI" } });
   });
 
   it("imports uploaded files, reporting unreadable ones", async () => {

@@ -4,6 +4,8 @@
  * and the agent see the same. Dives point at a set by its id (DiveDetails.gearSetId).
  */
 
+import { type Cert, CERT_LEVEL_IDS } from "./certs";
+
 export const KIT_FORMAT = "divedeck/kit";
 export const KIT_VERSION = 1;
 
@@ -21,6 +23,10 @@ export interface Diver {
   heightCm?: number;
   /** Fat floats and muscle sinks: the biggest unknown in a diver's own buoyancy. */
   bodyFatPercent?: number;
+  /** For the logbook a dive centre sees. */
+  name?: string;
+  /** Dives logged before DiveDeck (a paper logbook, another app). */
+  divesBefore?: number;
 }
 
 export interface GearItem {
@@ -81,6 +87,8 @@ export interface Kit {
   items: GearItem[];
   sets: GearSet[];
   sites: SiteWater[];
+  /** Certification cards (certs.ts); older files have none. */
+  certs?: Cert[];
 }
 
 export const emptyKit = (updatedAt = ""): Kit => ({ format: KIT_FORMAT, version: KIT_VERSION, updatedAt, diver: {}, items: [], sets: [], sites: [] });
@@ -97,6 +105,8 @@ export interface KitChange {
   /** A null water forgets the site. */
   sites?: { name: string; water: Water | null; density?: number | null }[];
   remove?: { items?: string[]; sets?: string[] };
+  /** The whole list of cards, replacing the saved one; ids are made for new ones. */
+  certs?: (Omit<Cert, "id"> & { id?: string })[];
 }
 
 export class KitInputError extends Error {}
@@ -237,6 +247,21 @@ export function updateKit(kit: Kit, change: KitChange, now: string): Kit {
     if (index < 0) next.sites.push(site);
   }
   next.sites.sort((a, b) => a.name.localeCompare(b.name));
+
+  if (change.certs) {
+    const taken = new Set<string>();
+    next.certs = change.certs.map((c) => {
+      if (!CERT_LEVEL_IDS.includes(c.level)) throw new KitInputError(`A card's level is one of ${CERT_LEVEL_IDS.join(", ")}, not "${c.level}".`);
+      if (c.date && !/^\d{4}-\d{2}-\d{2}$/.test(c.date)) throw new KitInputError(`A card's date is YYYY-MM-DD, not "${c.date}".`);
+      const id = c.id && !taken.has(c.id) ? c.id : uniqueId(`${c.agency ?? ""} ${c.name ?? c.level}`, taken);
+      taken.add(id);
+      const cert: Cert = { id, level: c.level };
+      for (const key of ["agency", "number", "date", "name"] as const) if (c[key]?.trim()) cert[key] = c[key]!.trim();
+      if (c.maxDepthM !== undefined && c.maxDepthM !== null) cert.maxDepthM = c.maxDepthM;
+      return cert;
+    });
+    if (!next.certs.length) delete next.certs;
+  }
   return next;
 }
 
