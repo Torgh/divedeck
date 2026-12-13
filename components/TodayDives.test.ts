@@ -1,12 +1,15 @@
-import { createElement } from "react";
+import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { TripView } from "@/lib/tripViews";
 import { TodayDives } from "./TodayDives";
 import { UnitsProvider } from "./Units";
 
+/** UnitsProvider with its children optional, as createElement passes them separately. */
+const Units = UnitsProvider as (props: { fixed: "metric"; children?: ReactNode }) => ReactNode;
+
 /** The card as the page shows it: with the units around it. */
-const render = (props: Parameters<typeof TodayDives>[0]) => renderToStaticMarkup(createElement(UnitsProvider, { fixed: "metric", children: createElement(TodayDives, props) }));
+const render = (props: Parameters<typeof TodayDives>[0]) => renderToStaticMarkup(createElement(Units, { fixed: "metric" }, createElement(TodayDives, props)));
 
 const card = (itemId: string, date: string, more: object = {}) => ({ itemId, title: `Card ${itemId}`, date, prep: null, logged: [], loggedThatDay: [], notes: [], ...more });
 const trip = (dives: object[]) => ({ id: "t1", name: "Koh Tao", dives }) as unknown as TripView;
