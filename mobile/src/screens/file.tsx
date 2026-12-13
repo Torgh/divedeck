@@ -1,0 +1,130 @@
+import { LanguagePicker } from "@/components/LanguagePicker";
+import type { DiveDeckExport } from "@/lib/exportFile";
+import { formatDate, localTime } from "@/lib/format";
+import { rich } from "@/lib/i18n/rich";
+import { useLang, useT } from "@/lib/i18n/useLang";
+import type { DriveState } from "../driveState";
+import { SignInNotice, How } from "./notices";
+
+/** What was imported, getting a newer export, and the dives imported here on their way to the PC. */
+export function FileScreen({
+  log,
+  onPhone,
+  changes,
+  drive,
+  driveState,
+  onDrive,
+  onImport,
+  onSend,
+  onForget,
+  boat,
+  onBoat,
+}: {
+  log: DiveDeckExport;
+  onPhone: number;
+  changes: number;
+  drive: string | null;
+  driveState: DriveState;
+  onDrive?: () => void;
+  onImport: () => void;
+  onSend: () => void;
+  onForget: () => void;
+  boat: boolean;
+  onBoat: (on: boolean) => void;
+}) {
+  const t = useT();
+  const lang = useLang();
+  const waiting = onPhone > 0 || changes > 0;
+  const at = (iso: string) => formatDate(localTime(iso), true, lang);
+  return (
+    <div className="stack" style={{ gap: "1.25rem" }}>
+      <div className="page-head">
+        <h1>{t("phone.yourFile")}</h1>
+      </div>
+      {drive && driveState.signIn && <SignInNotice />}
+      <div className="card stack">
+        <p style={{ margin: 0 }}>
+          {rich(
+            t("phone.exportedOn", {
+              date: at(log.exportedAt),
+              dives: t("log.count", { n: log.dives.length }),
+              trips: t("phone.trips", { n: log.trips.length }),
+              units: log.units,
+            }),
+            { b: (s) => <strong>{s}</strong> },
+          )}
+        </p>
+        {drive ? (
+          <>
+            <p className="secondary" style={{ margin: 0 }}>
+              {rich(t("phone.driveYours", { account: drive }), { b: (s) => <strong>{s}</strong> })}
+            </p>
+            {driveState.checkedAt && (
+              <p className="secondary" style={{ margin: 0 }}>
+                {driveState.ok ? t("phone.lastCheckOk", { date: at(driveState.checkedAt) }) : t("phone.lastCheckFailed", { date: at(driveState.checkedAt) })}
+              </p>
+            )}
+          </>
+        ) : (
+          <p className="secondary" style={{ margin: 0 }}>
+            {t("phone.asThen")} <How />
+          </p>
+        )}
+        <div className="row actions">
+          {onDrive && (
+            <button type="button" className="button primary" onClick={onDrive} disabled={driveState.syncing}>
+              {driveState.syncing ? t("phone.checking") : t("phone.fromDrive")}
+            </button>
+          )}
+          <button type="button" className={`button ${onDrive ? "" : "primary"}`} onClick={onImport}>
+            {t("phone.importNewer")}
+          </button>
+        </div>
+      </div>
+      <section className="card stack" aria-labelledby="uddf-h">
+        <h2 id="uddf-h" style={{ margin: 0 }}>
+          {t("phone.fromComputer")}
+        </h2>
+        <p className="secondary" style={{ margin: 0 }}>
+          {drive ? t("phone.fromComputerHelpDrive") : t("phone.fromComputerHelp")}
+        </p>
+        {onPhone > 0 && <p style={{ margin: 0 }}>{rich(t("phone.onlyOnPhone", { n: onPhone }), { b: (s) => <strong>{s}</strong> })}</p>}
+        {changes > 0 && <p style={{ margin: 0 }}>{rich(t("phone.changesOnPhone", { n: changes }), { b: (s) => <strong>{s}</strong> })}</p>}
+        {drive && waiting && driveState.sentAt && <p className="secondary" style={{ margin: 0 }}>{t("phone.sentAt", { date: at(driveState.sentAt) })}</p>}
+        <div className="row actions">
+          <button type="button" className={`button ${waiting ? "" : "primary"}`} onClick={onImport}>
+            {t("phone.importUddf")}
+          </button>
+          {waiting && (
+            <button type="button" className="button primary" onClick={onSend} disabled={driveState.sending}>
+              {driveState.sending ? t("phone.sending") : t("phone.send")}
+            </button>
+          )}
+        </div>
+      </section>
+      <LanguagePicker phone />
+      <section className="card stack" aria-labelledby="boat-h">
+        <h2 id="boat-h" style={{ margin: 0 }}>
+          {t("phone.boatTitle")}
+        </h2>
+        <label className="switch-row">
+          <input type="checkbox" role="switch" checked={boat} onChange={(e) => onBoat(e.target.checked)} />
+          <span>{t("phone.boatHelp")}</span>
+        </label>
+      </section>
+      <section className="danger-zone stack" style={{ gap: "0.5rem" }} aria-labelledby="remove-h">
+        <h2 id="remove-h" className="visually-hidden">
+          {t("phone.remove")}
+        </h2>
+        <p className="muted" style={{ margin: 0 }}>
+          {drive ? t("phone.removeHelpDrive") : t("phone.removeHelp")}
+        </p>
+        <div className="row">
+          <button type="button" className="button danger" onClick={onForget}>
+            {t("phone.remove")}
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}

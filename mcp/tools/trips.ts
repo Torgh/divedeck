@@ -1,0 +1,173 @@
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import { DESCRIPTIONS, divePrep, resolveDive, tripCardUrl, tripPlans } from "../../lib/coach";
+import { isoDate, READ_ONLY, store, tool, trips, WRITES } from "./common";
+
+/** Trips from TripDeck: preparing the dive cards and saving the plans. */
+export function registerTripTools(server: McpServer) {
+  const gasText = z.string().max(40).describe('"air", "nitrox", "trimix" (as TripDeck has it) or the mix: "EAN32", "Tx 18/45".');
+
+  server.registerTool(
+    "prepare_dive",
+    {
+      title: "Prepare for a dive",
+      description: DESCRIPTIONS.prepare_dive,
+      inputSchema: {
+        site: z.string().max(200).optional().describe("Dive site, e.g. Blue Hole."),
+        location: z.string().max(200).optional().describe("Region or country."),
+        max_depth_m: z.number().positive().max(200).optional().describe("Planned maximum depth in metres."),
+        gas: gasText.optional(),
+        dives: z.number().int().min(1).max(10).optional().describe("Dives in the outing, e.g. 2 for a two-tank boat trip."),
+        date: isoDate.optional().describe("The day of the dive, YYYY-MM-DD (default: today)."),
+      },
+      annotations: READ_ONLY,
+    },
+    tool(async (args: { site?: string; location?: string; max_depth_m?: number; gas?: string; dives?: number; date?: string }) =>
+      divePrep(await store().list(), {
+        site: args.site,
+        location: args.location,
+        maxDepthM: args.max_depth_m,
+        gas: args.gas,
+        dives: args.dives,
+        date: args.date,
+      }),
+    ),
+  );
+
+  const tripCard = z.object({
+    item_id: z.string().min(1).max(64).describe("The card's id in TripDeck."),
+    title: z.string().max(200),
+    day: z.number().int().min(1).optional().describe("Trip day, 1 = the first."),
+    date: isoDate.optional(),
+    start_time: z.string().regex(/^\d{2}:\d{2}$/).optional().describe("HH:MM"),
+    site: z.string().max(200).optional(),
+    center: z.string().max(200).optional().describe("Dive centre."),
+    lat: z.number().min(-90).max(90).optional(),
+    lng: z.number().min(-180).max(180).optional(),
+    max_depth_m: z.number().positive().max(200).optional(),
+    gas: gasText.optional(),
+    dives: z.number().int().min(1).max(10).optional(),
+    prep_markdown: z.string().max(20000).optional().describe('Your preparation for this dive. Omit to keep the saved one; "" removes it.'),
+    verdict: z
+      .enum(["ready", "check", ""])
+      .optional()
+      .describe('The verdict you also save on the TripDeck card: ready, or check when something is still to sort out. Omit to keep the saved one; "" removes it.'),
+    verdict_summary: z.string().max(300).optional().describe("The verdict in one line, as on the TripDeck card."),
+    logged_dives: z
+      .array(z.union([z.number().int(), z.string()]))
+      .max(20)
+      .optional()
+      .describe("Logged dives this card turned into (numbers or ids). Omit to keep the saved links."),
+    site_id: z
+      .string()
+      .max(80)
+      .optional()
+      .describe('The proposed site this card dives (an id from propose_dive_sites), when its title doesn\'t name it; "none" for no site. Omit to keep; "" goes back to matching by name.'),
+  });
+
+  server.registerTool(
+    "save_trip_plan",
+    {
+      title: "Save trip preparation",
+      description: DESCRIPTIONS.save_trip_plan,
+      inputSchema: {
+        trip_id: z.string().min(1).max(64).describe("The trip's id in TripDeck."),
+        trip_name: z.string().min(1).max(200),
+        destination: z.string().max(200).optional(),
+        start_date: isoDate.optional(),
+        end_date: isoDate.optional(),
+        summary_markdown: z.string().max(20000).optional().describe('Notes for the whole trip. Omit to keep the saved ones; "" removes them.'),
+        flights: z
+          .array(
+            z.object({
+              date: isoDate,
+              time: z.string().regex(/^\d{2}:\d{2}$/).optional().describe("Departure, HH:MM local time, as on the ticket."),
+              from: z.string().max(100).optional(),
+              to: z.string().max(100).optional(),
+            }),
+          )
+          .max(20)
+          .optional()
+          .describe("The trip's flights from TripDeck (its transport cards). Omit to keep the saved ones; [] removes them."),
+        todos: z
+          .array(
+            z.object({
+              text: z.string().min(1).max(300).describe("One line: what to sort out, e.g. Ask Big Blue which tanks they give."),
+              item_id: z.string().max(64).optional().describe("The dive card it is about."),
+            }),
+          )
+          .max(40)
+          .optional()
+          .describe("What is still to sort out before the dives. Replaces your earlier list (a to-do with the same text stays ticked off); the diver's own stay. Omit to keep; [] removes yours."),
+        dives: z.array(tripCard).max(100).describe("Every dive card of the trip."),
+      },
+      annotations: WRITES,
+    },
+    tool(async (args: {
+      trip_id: string;
+      trip_name: string;
+      destination?: string;
+      start_date?: string;
+      end_date?: string;
+      summary_markdown?: string;
+      flights?: { date: string; time?: string; from?: string; to?: string }[];
+      todos?: { text: string; item_id?: string }[];
+      dives: z.infer<typeof tripCard>[];
+    }) => {
+      const records = await store().list();
+      const target = trips();
+      const plan = await target.save({
+        id: args.trip_id,
+        name: args.trip_name,
+        destination: args.destination,
+        startDate: args.start_date,
+        endDate: args.end_date,
+        summaryMarkdown: args.summary_markdown,
+        flights: args.flights,
+        todos: args.todos?.map((t) => ({ text: t.text, itemId: t.item_id })),
+        dives: args.dives.map((c) => ({
+          itemId: c.item_id,
+          title: c.title,
+          day: c.day,
+          date: c.date,
+          startTime: c.start_time,
+          site: c.site,
+          center: c.center,
+          lat: c.lat,
+          lng: c.lng,
+          maxDepthM: c.max_depth_m,
+          gas: c.gas,
+          dives: c.dives,
+          prepMarkdown: c.prep_markdown,
+          verdict: c.verdict,
+          verdictSummary: c.verdict_summary,
+          loggedDiveIds: c.logged_dives?.map((ref) => resolveDive(records, ref).record.id),
+          siteId: c.site_id,
+        })),
+      });
+      return {
+        saved: true,
+        trip_id: plan.id,
+        dive_cards: plan.dives.length,
+        prepared: plan.dives.filter((d) => d.prep).length,
+        to_check: plan.dives.filter((d) => d.verdict?.status === "check").map((d) => d.itemId),
+        without_prep: plan.dives.filter((d) => !d.prep).map((d) => d.itemId),
+        open_todos: (plan.todos ?? []).filter((t) => !t.done).map((t) => t.text),
+        // For TripDeck's save_dive_prep: where each card's preparation opens.
+        urls: Object.fromEntries(plan.dives.map((d) => [d.itemId, tripCardUrl(plan.id, d.itemId)])),
+        stored_in: target.backend.location,
+      };
+    }),
+  );
+
+  server.registerTool(
+    "get_trip_plans",
+    {
+      title: "Saved trips",
+      description: DESCRIPTIONS.get_trip_plans,
+      inputSchema: { trip_id: z.string().max(64).optional().describe("A trip's id, for its cards in full.") },
+      annotations: READ_ONLY,
+    },
+    tool(async ({ trip_id }: { trip_id?: string }) => tripPlans(await trips().list(), await store().list(), trip_id?.trim() || undefined)),
+  );
+}

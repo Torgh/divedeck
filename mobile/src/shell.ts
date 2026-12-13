@@ -1,0 +1,119 @@
+import { App as NativeApp } from "@capacitor/app";
+import { useEffect, useRef, useState } from "react";
+
+/**
+ * The phone app's frame around the screens: boat mode, the Android back button, scrolling to a place
+ * on a screen, and pull to refresh.
+ */
+
+const BOAT = "divedeck.boat";
+/** How far to pull down (px) before letting go fetches the file again. */
+export const PULL_PX = 80;
+
+/** Boat mode: larger text and buttons, stronger contrast, for sun and wet fingers. Kept on the phone. */
+export function useBoatMode(): [boolean, (on: boolean) => void] {
+  const [boat, setBoatRaw] = useState(() => {
+    try {
+      return localStorage.getItem(BOAT) === "1";
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-boat", boat);
+  }, [boat]);
+  const setBoat = (on: boolean) => {
+    try {
+      localStorage.setItem(BOAT, on ? "1" : "0");
+    } catch {
+      // not kept: on until the app closes
+    }
+    setBoatRaw(on);
+  };
+  return [boat, setBoat];
+}
+
+/** Android back button: back through the screens opened, out of the app from the dashboard. */
+export function useBackButton(path: string, onResume: () => void) {
+  const pathRef = useRef(path);
+  const resumeRef = useRef(onResume);
+  useEffect(() => {
+    pathRef.current = path;
+    resumeRef.current = onResume;
+  });
+  useEffect(() => {
+    const back = NativeApp.addListener("backButton", () => {
+      if (pathRef.current === "/") void NativeApp.exitApp();
+      else history.back();
+    });
+    const resume = NativeApp.addListener("resume", () => resumeRef.current());
+    return () => {
+      void back.then((h) => h.remove());
+      void resume.then((h) => h.remove());
+    };
+  }, []);
+}
+
+/** A new screen starts at its top, or at the place its address names. */
+export function useScrollToPlace(path: string, anchor: string | null) {
+  useEffect(() => {
+    if (!anchor) return window.scrollTo(0, 0);
+    // After the screen has laid out (its charts take a moment).
+    const timer = setTimeout(() => document.getElementById(anchor)?.scrollIntoView({ block: "start" }), 250);
+    return () => clearTimeout(timer);
+  }, [path, anchor]);
+}
+
+/** Links within a screen ("#card-…", "#todos") scroll to it instead of changing the screen. */
+export function useInScreenLinks() {
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const href = (e.target as Element).closest?.("a")?.getAttribute("href");
+      if (!href?.startsWith("#") || href.startsWith("#/")) return;
+      e.preventDefault();
+      document.getElementById(decodeURIComponent(href.slice(1)))?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, []);
+}
+
+/** Pulled down from the very top past PULL_PX and let go: `onRelease`. Answers how far it is pulled. */
+export function usePullToRefresh(enabled: boolean, onRelease: () => void): number {
+  const [pull, setPull] = useState(0);
+  const releaseRef = useRef(onRelease);
+  useEffect(() => {
+    releaseRef.current = onRelease;
+  });
+  useEffect(() => {
+    if (!enabled) return;
+    let from: number | null = null;
+    let pulled = 0;
+    const start = (e: TouchEvent) => {
+      from = window.scrollY <= 0 ? e.touches[0].clientY : null;
+      pulled = 0;
+    };
+    const move = (e: TouchEvent) => {
+      if (from === null) return;
+      pulled = Math.max(0, e.touches[0].clientY - from);
+      setPull(Math.min(pulled, PULL_PX * 1.5));
+    };
+    const end = () => {
+      if (from !== null && pulled >= PULL_PX) releaseRef.current();
+      from = null;
+      pulled = 0;
+      setPull(0);
+    };
+    window.addEventListener("touchstart", start, { passive: true });
+    window.addEventListener("touchmove", move, { passive: true });
+    window.addEventListener("touchend", end);
+    window.addEventListener("touchcancel", end);
+    return () => {
+      window.removeEventListener("touchstart", start);
+      window.removeEventListener("touchmove", move);
+      window.removeEventListener("touchend", end);
+      window.removeEventListener("touchcancel", end);
+    };
+  }, [enabled]);
+  return pull;
+}
