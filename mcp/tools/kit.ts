@@ -63,6 +63,9 @@ export function registerKitTools(server: McpServer) {
               working_pressure_bar: nullableNumber("Tank working pressure, bar."),
               empty_buoyancy_kg: nullableNumber("Empty tank with valve, from the maker's sheet."),
               plate: z.enum(["steel", "aluminium", "none"]).nullable().optional(),
+              last_service: isoDate.nullable().optional().describe("The last service, YYYY-MM-DD."),
+              service_months: z.number().int().min(1).max(120).nullable().optional().describe("How often it is serviced, in months (regulators and BCDs: 12)."),
+              rented: z.boolean().nullable().optional().describe("Rented at the dive centre, not taken along."),
             }),
           )
           .optional(),

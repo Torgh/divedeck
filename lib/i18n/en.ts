@@ -518,6 +518,9 @@ export const en = {
     },
     suitType: { wetsuit: "Wetsuit", semidry: "Semi-dry", drysuit: "Drysuit" },
     card: {
+      rented: "rented",
+      serviceDue: "Service due {date}",
+      serviceOverdue: "Service overdue since {date}",
       split: "{torso} mm torso · {limbs} mm limbs",
       size: "size {size}",
       age: plural({ other: "{n} y old" }),
@@ -596,6 +599,9 @@ export const en = {
     remove: "Remove set",
   },
   itemEditor: {
+    lastService: "Last service",
+    serviceMonths: "Service every (months)",
+    rented: "Rented there, not taken along (left off the packing list)",
     confirmRemove: 'Remove "{name}"? It also leaves the sets it is in.',
     namePlaceholder: "e.g. Wetsuit 5 mm",
     kind: "Kind",
@@ -779,6 +785,12 @@ export const en = {
     },
   },
   before: {
+    service: {
+      title: "Service before the trip",
+      overdue: "overdue",
+      dueBy: "due before the trip ends",
+      soon: "due within 30 days",
+    },
     title: "Ready to go",
     documents: "Documents",
     documentsHelp: "Dive medical, insurance and nitrox card, with their expiry, are kept on the",
@@ -827,6 +839,7 @@ export const en = {
       insurance: "Insurance policy number",
     },
     why: {
+      rent: "rent there",
       boat: "boat dives",
       night: "a night dive is planned",
       nitrox: "nitrox is planned",

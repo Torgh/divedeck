@@ -57,6 +57,11 @@ export interface GearItem {
   emptyBuoyancyKg?: number;
   /** BCDs: a backplate's material (or none for a jacket). */
   plate?: "steel" | "aluminium" | "none";
+  /** Service: the last one ("YYYY-MM-DD") and how often, in months (regulators and BCDs yearly, a computer's battery…). */
+  lastService?: string;
+  serviceMonths?: number;
+  /** Rented where the diver dives, not taken along: the packing list leaves it out. */
+  rented?: boolean;
 }
 
 export interface GearSet {
@@ -163,7 +168,11 @@ const RANGES: Record<string, [number, number]> = {
   emptyBuoyancyKg: [-10, 10],
   ballastKg: [0, 40],
   density: [0.99, 1.25],
+  serviceMonths: [1, 120],
 };
+
+/** Fields that are a day, "YYYY-MM-DD". */
+const DATES = new Set(["lastService"]);
 
 /** Copies the fields given onto `target`: null or "" removes one, a number must be in range. */
 function apply(target: Record<string, unknown>, change: Record<string, unknown>, skip: string[] = []) {
@@ -176,6 +185,7 @@ function apply(target: Record<string, unknown>, change: Record<string, unknown>,
     const range = RANGES[key];
     if (range && (typeof value !== "number" || !Number.isFinite(value) || value < range[0] || value > range[1]))
       throw new KitInputError(`${key} must be a number from ${range[0]} to ${range[1]}, not ${JSON.stringify(value)}.`);
+    if (DATES.has(key) && (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value))) throw new KitInputError(`${key} is YYYY-MM-DD, not ${JSON.stringify(value)}.`);
     target[key] = typeof value === "string" ? value.trim() : value;
   }
 }

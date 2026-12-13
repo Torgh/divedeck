@@ -22,6 +22,9 @@ export const EMPTY_ITEM = {
   emptyBuoyancyKg: "",
   plate: "steel",
   notes: "",
+  lastService: "",
+  serviceMonths: "",
+  rented: "",
 };
 export type ItemForm = typeof EMPTY_ITEM;
 
@@ -51,6 +54,9 @@ function itemChange(form: ItemForm): NonNullable<KitChange["items"]>[number] {
     workingPressureBar: k === "tank" ? num(form.workingPressureBar) : null,
     emptyBuoyancyKg: k === "tank" ? num(form.emptyBuoyancyKg) : null,
     plate: k === "bcd" ? (form.plate as GearItem["plate"]) : null,
+    lastService: form.lastService || null,
+    serviceMonths: num(form.serviceMonths),
+    rented: form.rented === "true" ? true : null,
   };
 }
 
@@ -182,6 +188,18 @@ export function ItemEditor({ initial, set, onDone }: { initial: ItemForm; set: G
       <label>
         {t("itemEditor.weight")}
         <input value={form.weightKg} onChange={field("weightKg")} inputMode="decimal" />
+      </label>
+      <label>
+        {t("itemEditor.lastService")}
+        <input type="date" value={form.lastService} onChange={field("lastService")} />
+      </label>
+      <label>
+        {t("itemEditor.serviceMonths")}
+        <input value={form.serviceMonths} onChange={field("serviceMonths")} inputMode="numeric" placeholder={k === "regulator" || k === "bcd" ? "12" : ""} />
+      </label>
+      <label className="wide check">
+        <input type="checkbox" checked={form.rented === "true"} onChange={(e) => setForm({ ...form, rented: e.target.checked ? "true" : "" })} />
+        {t("itemEditor.rented")}
       </label>
       <label className="wide">
         {t("details.notes")}

@@ -86,7 +86,7 @@ export function suitAdvice(kit: Kit, records: DiveRecord[], waterC: number): Sui
   });
 }
 
-export type PackingReason = "set" | "always" | "boat" | "night" | "nitrox" | "documents";
+export type PackingReason = "set" | "rent" | "always" | "boat" | "night" | "nitrox" | "documents";
 
 export interface PackingLine {
   /** A gear item's name, or a key under before.pack.* for the usual extras. */
@@ -102,7 +102,7 @@ export function packingList(kit: Kit, records: DiveRecord[], plan: TripPlan): Pa
   const set = kit.sets.find((s) => s.forNewDives) ?? [...kit.sets].sort((a, b) => (used.get(b.id) ?? 0) - (used.get(a.id) ?? 0))[0];
   const lines: PackingLine[] = (set?.itemIds ?? []).flatMap((id) => {
     const item = kit.items.find((i) => i.id === id);
-    return item ? [{ name: item.name, isKey: false, reason: "set" as const }] : [];
+    return item ? [{ name: item.name, isKey: false, reason: item.rented ? ("rent" as const) : ("set" as const) }] : [];
   });
   const extra = (name: string, reason: PackingReason) => lines.push({ name, isKey: true, reason });
   extra("certCards", "always");

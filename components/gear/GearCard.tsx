@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { useUnits } from "@/components/Units";
+import { serviceDue } from "@/lib/gearService";
 import type { T } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useLang";
 import type { GearItem } from "@/lib/kit";
@@ -20,6 +22,7 @@ function chips(item: GearItem, weight: (kg: number) => string, t: T): string[] {
     item.workingPressureBar ? `${item.workingPressureBar} bar` : null,
     item.emptyBuoyancyKg !== undefined ? t("gear.card.empty", { kg: `${item.emptyBuoyancyKg > 0 ? "+" : "−"}${weight(Math.abs(item.emptyBuoyancyKg))}` }) : null,
     item.weightKg !== undefined ? t("gear.card.onLand", { kg: weight(item.weightKg) }) : null,
+    item.rented ? t("gear.card.rented") : null,
   ].filter((c): c is string => !!c);
 }
 
@@ -41,6 +44,8 @@ export function GearCard({ item, part, onEdit, action }: { item: GearItem; part:
   const { show } = useUnits();
   const t = useT();
   const list = chips(item, (kg) => show("weight", kg), t);
+  const due = item.rented ? null : serviceDue(item);
+  const [today] = useState(() => new Date().toISOString().slice(0, 10));
   return (
     <article className={`card gear-card ${part?.status === "unknown" ? "warn" : ""}`}>
       <div className="gear-card-head">
@@ -53,6 +58,11 @@ export function GearCard({ item, part, onEdit, action }: { item: GearItem; part:
         </div>
         <BuoyancyPill part={part} />
       </div>
+      {due && (
+        <div className={due < today ? "notice warning" : "muted"} style={{ fontSize: "0.85rem" }}>
+          {t(due < today ? "gear.card.serviceOverdue" : "gear.card.serviceDue", { date: due })}
+        </div>
+      )}
       {list.length > 0 && (
         <div className="chip-list">
           {list.map((c) => (
