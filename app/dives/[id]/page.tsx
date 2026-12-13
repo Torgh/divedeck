@@ -262,6 +262,90 @@ function HowItWent({ data, onChanged }: { data: Data; onChanged: () => void }) {
   );
 }
 
+/** What the diver saw and links to the photos: memories of the dive. */
+function Memories({ data, onChanged }: { data: Data; onChanged: () => void }) {
+  const t = useT();
+  const d = data.details;
+  const life = d.marineLife ?? [];
+  const photos = d.photos ?? [];
+  const [species, setSpecies] = useState("");
+  const [url, setUrl] = useState("");
+  const [caption, setCaption] = useState("");
+  const [failure, setFailure] = useState<string | null>(null);
+
+  async function save(patch: DetailsPatch) {
+    setFailure(null);
+    try {
+      await api(`/api/dives/${data.id}`, "PATCH", patch);
+      onChanged();
+      return true;
+    } catch (err) {
+      setFailure((err as Error).message);
+      return false;
+    }
+  }
+  return (
+    <section className="card stack" aria-labelledby="memories-h">
+      <h2 id="memories-h">{t("memories.title")}</h2>
+      <div className="chips" role="group" aria-label={t("memories.life")}>
+        {life.map((name) => (
+          <button key={name} type="button" className="chip" aria-pressed onClick={() => void save({ marineLife: life.filter((x) => x !== name) })} title={t("memories.removeSpecies")}>
+            {name} ×
+          </button>
+        ))}
+      </div>
+      <form
+        className="row"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          // Several at once: "turtle, moray, nudibranch".
+          if (species.trim() && (await save({ marineLife: [...life, ...species.split(",")] }))) setSpecies("");
+        }}
+      >
+        <input value={species} onChange={(e) => setSpecies(e.target.value)} placeholder={t("memories.lifePlaceholder")} aria-label={t("memories.life")} />
+        <button className="button" type="submit" disabled={!species.trim()}>
+          {t("common.add")}
+        </button>
+      </form>
+      {photos.length > 0 && (
+        <ul className="bin-list">
+          {photos.map((p, i) => (
+            <li key={`${i}${p.url}`}>
+              <a href={p.url} target="_blank" rel="noreferrer">
+                {p.caption || p.url}
+              </a>
+              <button className="button" type="button" onClick={() => void save({ photos: photos.filter((_, j) => j !== i) })}>
+                {t("logbook.remove")}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form
+        className="row"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const photo = { url: url.trim(), ...(caption.trim() ? { caption: caption.trim() } : {}) };
+          if (await save({ photos: [...photos, photo] })) {
+            setUrl("");
+            setCaption("");
+          }
+        }}
+      >
+        <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://photos.app.goo.gl/…" aria-label={t("memories.photoLink")} />
+        <input value={caption} onChange={(e) => setCaption(e.target.value)} placeholder={t("memories.caption")} aria-label={t("memories.caption")} />
+        <button className="button" type="submit" disabled={!url.trim().startsWith("https://")}>
+          {t("memories.addPhoto")}
+        </button>
+      </form>
+      <p className="muted" style={{ margin: 0 }}>
+        {t("memories.photosHelp")}
+      </p>
+      {failure && <div className="error">{failure}</div>}
+    </section>
+  );
+}
+
 /** The weather and sea at the dive's place and hour, looked up on Open-Meteo when the diver asks. */
 function Conditions({ data, onChanged }: { data: Data; onChanged: () => void }) {
   const t = useT();
@@ -465,6 +549,7 @@ export default function DivePage() {
       <DebriefAndFindings data={data} onSaved={reload} />
 
       <HowItWent key={JSON.stringify(data.details)} data={data} onChanged={reload} />
+      <Memories data={data} onChanged={reload} />
 
       <Conditions data={data} onChanged={reload} />
 

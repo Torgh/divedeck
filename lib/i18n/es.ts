@@ -816,6 +816,17 @@ export const es: Messages = {
     empty: "Tu bitácora está vacía. <a>Importa tus inmersiones</a> desde una exportación UDDF, migra la bitácora de la versión en Python o carga las inmersiones de ejemplo.",
     dataFolder: "Carpeta de datos: {folder}",
   },
+  memories: {
+    title: "Recuerdos",
+    life: "Vida marina",
+    lifePlaceholder: "tortuga, morena, nudibranquio…",
+    removeSpecies: "Quitar",
+    photo: "Foto",
+    photoLink: "Enlace a una foto o álbum",
+    caption: "Pie de foto",
+    addPhoto: "Añadir el enlace",
+    photosHelp: "Enlaces a tus fotos o vídeos (Google Fotos, Drive, cualquier enlace compartido): los archivos se quedan donde están.",
+  },
   onTrip: {
     title: "En el viaje",
     noFly: "Vuela a partir de {time} (en {hours} h).",
@@ -1047,6 +1058,9 @@ export const es: Messages = {
     remove: "Quitar",
   },
   mySites: {
+    mapTitle: "Mapa de tus puntos de buceo",
+    noPosition: "Aún no están en el mapa: {names}. Pide a tu compañero que busque dónde están.",
+    life: "Visto aquí",
     wouldReturn: "volver: {yes} sí, {no} no",
     title: "Puntos de inmersión",
     help: "Cada punto en el que has buceado, con sus inmersiones. Los nombres que solo difieren en mayúsculas, acentos o espacios son un mismo punto; une aquí otros nombres del mismo lugar y se renombrará cada inmersión.",

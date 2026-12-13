@@ -631,6 +631,27 @@ table.log tbody tr:hover {
   margin-top: 0.25rem;
 }
 
+/* The map of the diver's sites: OpenStreetMap tiles in an SVG. */
+.site-map {
+  margin: 0;
+}
+.site-map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-s);
+  background: var(--surface);
+}
+.site-pin {
+  fill: var(--accent-2);
+  stroke: #fff;
+  stroke-width: 2.5;
+}
+.site-map figcaption {
+  font-size: 0.75rem;
+  text-align: right;
+}
+
 /* Before a trip: the packing checklist and the emergency card. */
 .pack-list {
   list-style: none;

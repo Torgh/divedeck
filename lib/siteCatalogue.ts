@@ -5,6 +5,7 @@
  */
 
 import { analyzeRecord, chronological, type DiveRecord, effectiveDive } from "./record";
+import type { TripPlan } from "./trip";
 import type { Kit, Water } from "./kit";
 
 /** What makes two spellings one site. */
@@ -46,10 +47,16 @@ export interface SiteEntry {
   wouldReturn: { yes: number; no: number };
   /** The dive centres it was dived with. */
   centres: string[];
+  /** Where it is: saved in the kit, else from a trip's site or card of the same name; null when unknown. */
+  position: { lat: number; lng: number; from: "kit" | "trip" } | null;
+  /** What was seen there, the most seen first, with on how many dives. */
+  life: { name: string; dives: number }[];
+  /** The photo links of its dives, the latest dive first. */
+  photos: { url: string; caption?: string; diveId: string; seq: number }[];
 }
 
 /** The sites in the log, the most recently dived first; dives without a site are left out. */
-export function siteCatalogue(records: DiveRecord[], kit?: Kit): SiteEntry[] {
+export function siteCatalogue(records: DiveRecord[], kit?: Kit, trips: TripPlan[] = []): SiteEntry[] {
   const groups = new Map<string, { names: Map<string, number>; locations: Map<string, number>; dives: SiteDive[]; records: DiveRecord[] }>();
   chronological(records).forEach((r, i) => {
     const dive = effectiveDive(r);
@@ -88,9 +95,39 @@ export function siteCatalogue(records: DiveRecord[], kit?: Kit): SiteEntry[] {
       lastStart: starts.length ? starts[starts.length - 1] : null,
       mapUrl: `https://www.openstreetmap.org/search?query=${encodeURIComponent([name, location].filter(Boolean).join(", "))}`,
       ...ratings(g.records),
+      position: positionOf(key, kit, trips),
+      life: lifeSeen(g.records),
+      photos: g.records
+        .flatMap((r, i) => (r.details.photos ?? []).map((p) => ({ ...p, diveId: r.id, seq: g.dives[i].seq })))
+        .reverse(),
     };
   });
   return entries.sort((a, b) => (b.lastStart ?? "").localeCompare(a.lastStart ?? "") || a.name.localeCompare(b.name));
+}
+
+function positionOf(key: string, kit: Kit | undefined, trips: TripPlan[]): SiteEntry["position"] {
+  const saved = kit?.sitePositions?.find((p) => siteKey(p.name) === key);
+  if (saved) return { lat: saved.lat, lng: saved.lng, from: "kit" };
+  for (const t of trips) {
+    const found = [...(t.sites ?? []), ...t.dives.map((d) => ({ name: d.site, lat: d.lat, lng: d.lng }))].find(
+      (s) => s.name && siteKey(s.name) === key && typeof s.lat === "number" && typeof s.lng === "number",
+    );
+    if (found) return { lat: found.lat!, lng: found.lng!, from: "trip" };
+  }
+  return null;
+}
+
+/** Species seen over the dives, by name (any case), the most seen first. */
+export function lifeSeen(records: DiveRecord[]): { name: string; dives: number }[] {
+  const counts = new Map<string, { name: string; dives: number }>();
+  for (const r of records)
+    for (const name of r.details.marineLife ?? []) {
+      const k = name.toLowerCase();
+      const c = counts.get(k) ?? { name, dives: 0 };
+      c.dives++;
+      counts.set(k, c);
+    }
+  return [...counts.values()].sort((a, b) => b.dives - a.dives || a.name.localeCompare(b.name));
 }
 
 function ratings(records: DiveRecord[]): Pick<SiteEntry, "stars" | "wouldReturn" | "centres"> {

@@ -59,6 +59,28 @@ export interface DiveDetails {
   centre?: string;
   /** Would the diver dive the site (with that centre) again. */
   wouldReturn?: "yes" | "no";
+  /** What the diver saw: "turtle", "manta", "nudibranch"… */
+  marineLife?: string[];
+  /** Links to the dive's photos or videos (an album, a shared file); the files stay where they are. */
+  photos?: DivePhoto[];
+}
+
+export interface DivePhoto {
+  /** https only. */
+  url: string;
+  caption?: string;
+}
+
+/** The species, trimmed, without empty ones or repeats (any case), in the order given. */
+export function cleanLife(names: string[]): string[] {
+  const seen = new Set<string>();
+  return names.flatMap((n) => {
+    const name = n.trim().replace(/\s+/g, " ");
+    const key = name.toLowerCase();
+    if (!name || seen.has(key)) return [];
+    seen.add(key);
+    return [name];
+  });
 }
 
 export type Weighting = "light" | "ok" | "heavy";
@@ -76,7 +98,11 @@ export function applyDetailsPatch(details: DiveDetails, patch: DetailsPatch): Di
   for (const [key, value] of Object.entries(patch)) {
     if (value === undefined) continue;
     if (value === null || value === "" || value === false || (Array.isArray(value) && !value.length)) delete out[key];
-    else out[key] = typeof value === "string" ? value.trim() : value;
+    else if (key === "marineLife") {
+      const life = cleanLife(value as string[]);
+      if (life.length) out[key] = life;
+      else delete out[key];
+    } else out[key] = typeof value === "string" ? value.trim() : value;
   }
   return out as DiveDetails;
 }

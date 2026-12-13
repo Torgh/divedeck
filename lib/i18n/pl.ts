@@ -910,6 +910,17 @@ export const pl: Messages = {
     empty: "Twój dziennik jest pusty. <a>Zaimportuj nurkowania</a> z eksportu UDDF, przenieś dziennik wersji w Pythonie albo wczytaj przykładowe nurkowania.",
     dataFolder: "Folder danych: {folder}",
   },
+  memories: {
+    title: "Wspomnienia",
+    life: "Życie morskie",
+    lifePlaceholder: "żółw, murena, nagoskrzelny…",
+    removeSpecies: "Usuń",
+    photo: "Zdjęcie",
+    photoLink: "Link do zdjęcia lub albumu",
+    caption: "Podpis",
+    addPhoto: "Dodaj link",
+    photosHelp: "Linki do zdjęć lub filmów (Google Photos, Dysk, cokolwiek udostępnionego): pliki zostają tam, gdzie są.",
+  },
   onTrip: {
     title: "Na wyjeździe",
     noFly: "Lot od {time} (za {hours} h).",
@@ -1141,6 +1152,9 @@ export const pl: Messages = {
     remove: "Usuń",
   },
   mySites: {
+    mapTitle: "Mapa twoich miejsc nurkowych",
+    noPosition: "Jeszcze nie na mapie: {names}. Poproś kompana, żeby sprawdził, gdzie są.",
+    life: "Widziane tutaj",
     wouldReturn: "wrócić: {yes} tak, {no} nie",
     title: "Miejsca nurkowe",
     help: "Każde miejsce, w którym nurkowałeś, z nurkowaniami. Nazwy różniące się tylko wielkością liter, akcentami albo spacjami to jedno miejsce; inne nazwy tego samego miejsca połącz tutaj, a zmieni się nazwa na każdym nurkowaniu.",

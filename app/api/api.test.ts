@@ -212,6 +212,16 @@ describe("API", () => {
     expect((await read(await getToday(req("/api/dives/today?now=tonight"), {})))[0]).toBe(400);
   });
 
+  it("saves what was seen and photo links, https only", async () => {
+    const [, added] = await read(await addDive(json("/api/dives", "POST", { start: "2027-03-02T09:00", maxDepthM: 18, durationMin: 50, site: "Reef" }), {}));
+    const id = (added as { id: string }).id;
+    const patch = (body: object) => patchDive(json(`/api/dives/${id}`, "PATCH", body), ctx(id));
+    expect((await read(await patch({ marineLife: ["Turtle", "turtle"], photos: [{ url: "https://photos.example/1" }] })))[0]).toBe(200);
+    expect((await read(await patch({ photos: [{ url: "http://photos.example/1" }] })))[0]).toBe(400);
+    const [, sites] = await read(await getSites(req("/api/sites"), {}));
+    expect((sites as { sites: { life: unknown; photos: unknown[] }[] }).sites[0]).toMatchObject({ life: [{ name: "Turtle", dives: 1 }], photos: [{ url: "https://photos.example/1" }] });
+  });
+
   it("imports uploaded files, reporting unreadable ones", async () => {
     const sw = fs.readFileSync(path.join(ROOT, "fixtures", "uddf", "shearwater-style.uddf"));
     const [status, body] = await read(await importFiles(upload([{ name: "sw.uddf", data: new Uint8Array(sw) }, { name: "x.uddf", data: "<html/>" }]), {}));
