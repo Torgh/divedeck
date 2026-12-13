@@ -363,6 +363,7 @@ Everything is set in **Settings**; environment variables still work, and a saved
 | Variable | Default | Purpose |
 |---|---|---|
 | `DIVEDECK_HOME` | the folder of `DIVEDECK_DB` when that is set, else `~/.divedeck` | Data folder: settings, sign-in, locks, and the dives when they're stored on this PC |
+| `DIVEDECK_SECRET_STORE` | the system's key store | `off` keeps the Google sign-in unsealed |
 | `DIVEDECK_CONFIG` | `config.json` in the data folder | Settings file |
 | `DIVEDECK_ONEDRIVE_FOLDER` | found automatically | Your OneDrive folder |
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | – | API keys for the in-app companion |
@@ -386,7 +387,11 @@ DiveDeck is a **personal, local app**:
   cross-site form posts.
 - The MCP server talks to the agent over stdio on your computer; it opens no network port.
 - API keys and the Google OAuth client secret are stored in plain text in `config.json` in the data
-  folder, outside the repository, and the Google refresh token in `google-token.json` next to it.
+  folder, outside the repository. The Google refresh token in `google-token.json` next to it is
+  sealed (AES-256-GCM) with a key the system keeps for your account: DPAPI on Windows, the login
+  Keychain on macOS, the Secret Service (`secret-tool`) on Linux; without one it stays plain. A
+  sealed sign-in only opens on the computer and account that saved it: copied elsewhere, connect
+  Google Drive there again.
   They are never synced to OneDrive or Google Drive, and Settings only shows a key's last four
   characters. With a subscription no key is stored at all.
 - Google Drive access is limited to the files the app created (`drive.file`).
