@@ -810,6 +810,24 @@ export const es: Messages = {
     empty: "Tu bitácora está vacía. <a>Importa tus inmersiones</a> desde una exportación UDDF, migra la bitácora de la versión en Python o carga las inmersiones de ejemplo.",
     dataFolder: "Carpeta de datos: {folder}",
   },
+  onTrip: {
+    title: "En el viaje",
+    noFly: "Vuela a partir de {time} (en {hours} h).",
+    streak: "{days} días seguidos de buceo ({today} inmersiones hoy).",
+    rest: "Tómate un día de descanso: el cansancio y el nitrógeno se acumulan en varios días.",
+    fill: "Antes de que se te olvide, anota el lastre y cómo fue:",
+    dive: "Inmersión #{seq}",
+    reason: {
+      single: "12 h tras una sola inmersión sin descompresión (DAN).",
+      repetitive: "18 h tras varias inmersiones o días de buceo (DAN).",
+      deco: "24 h o más tras una inmersión con descompresión (DAN).",
+    },
+    missing: {
+      lead: "lastre",
+      weighting: "flotabilidad",
+      warmth: "temperatura",
+    },
+  },
   before: {
     title: "Listo para el viaje",
     documents: "Documentos",

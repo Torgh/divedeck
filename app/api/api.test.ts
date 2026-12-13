@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DELETE as deleteDive, GET as getDive, PATCH as patchDive } from "./dives/[id]/route";
 import { GET as getBin } from "./dives/bin/route";
 import { GET as getLogbook } from "./logbook/route";
+import { GET as getToday } from "./dives/today/route";
 import { GET as getReady } from "./trips/[id]/ready/route";
 import { DELETE as forgetConditions, POST as getConditions } from "./dives/[id]/conditions/route";
 import { GET as getSites } from "./sites/route";
@@ -202,6 +203,13 @@ describe("API", () => {
     expect(ready).toMatchObject({ end: "2027-03-02", documents: [{ status: "expiresDuringTrip" }], missing: ["nitroxCard"], suits: [{ verdict: "fits" }], emergency: null });
     expect((await read(await getReady(req("/api/trips/egypt/ready?water=hot"), ctx("egypt"))))[0]).toBe(400);
     expect((await read(await getReady(req("/api/trips/nope/ready"), ctx("nope"))))[0]).toBe(404);
+  });
+
+  it("says when to fly and what the day's dives still miss", async () => {
+    await addDive(json("/api/dives", "POST", { start: "2027-03-02T09:00", maxDepthM: 18, durationMin: 50 }), {});
+    const [, today] = await read(await getToday(req("/api/dives/today?now=2027-03-02T20:00"), {}));
+    expect(today).toMatchObject({ noFly: { flyFrom: "2027-03-02T21:50" }, streak: { days: 1 }, toFill: [{ missing: ["lead", "weighting", "warmth"] }] });
+    expect((await read(await getToday(req("/api/dives/today?now=tonight"), {})))[0]).toBe(400);
   });
 
   it("imports uploaded files, reporting unreadable ones", async () => {

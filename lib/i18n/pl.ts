@@ -904,6 +904,24 @@ export const pl: Messages = {
     empty: "Twój dziennik jest pusty. <a>Zaimportuj nurkowania</a> z eksportu UDDF, przenieś dziennik wersji w Pythonie albo wczytaj przykładowe nurkowania.",
     dataFolder: "Folder danych: {folder}",
   },
+  onTrip: {
+    title: "Na wyjeździe",
+    noFly: "Lot od {time} (za {hours} h).",
+    streak: "{days} dni nurkowania z rzędu ({today} nurkowań dzisiaj).",
+    rest: "Zrób dzień przerwy: zmęczenie i azot kumulują się przez kilka dni.",
+    fill: "Zanim zapomnisz, zapisz balast i odczucia:",
+    dive: "Nurkowanie #{seq}",
+    reason: {
+      single: "12 h po jednym nurkowaniu bezdekompresyjnym (DAN).",
+      repetitive: "18 h po kilku nurkowaniach lub dniach nurkowania (DAN).",
+      deco: "24 h lub więcej po nurkowaniu dekompresyjnym (DAN).",
+    },
+    missing: {
+      lead: "balast",
+      weighting: "wyważenie",
+      warmth: "ciepło",
+    },
+  },
   before: {
     title: "Gotowość do wyjazdu",
     documents: "Dokumenty",

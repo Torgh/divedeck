@@ -760,6 +760,24 @@ export const en = {
     empty: "Your dive log is empty. <a>Import your dives</a> from a UDDF export, migrate the Python version's log, or load the sample dives.",
     dataFolder: "Data folder: {folder}",
   },
+  onTrip: {
+    title: "On the trip",
+    noFly: "Fly from {time} (in {hours} h).",
+    streak: "{days} days of diving in a row ({today} dives today).",
+    rest: "Take a day off diving: tiredness and nitrogen add up over several days.",
+    fill: "Before you forget, note the lead and how it felt:",
+    dive: "Dive #{seq}",
+    reason: {
+      single: "12 h after a single no-stop dive (DAN).",
+      repetitive: "18 h after several dives or days of diving (DAN).",
+      deco: "24 h or more after a decompression dive (DAN).",
+    },
+    missing: {
+      lead: "lead",
+      weighting: "weighting",
+      warmth: "warmth",
+    },
+  },
   before: {
     title: "Ready to go",
     documents: "Documents",

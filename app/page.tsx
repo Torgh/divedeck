@@ -11,6 +11,8 @@ import { TripCard } from "@/components/TripCard";
 import { LineChart } from "@/components/LineChart";
 import { SummaryTiles } from "@/components/SummaryTiles";
 import { api, useLive } from "@/components/useLive";
+import { localNow, OnTripNow } from "@/components/OnTripNow";
+import type { diveStreak, NoFly, stillToFill } from "@/lib/onTrip";
 import { daysSince, GOAL_KEPT, REFRESHER_DAYS } from "@/lib/progressPath";
 import { nextDiveFocus, type TypicalLine, typicalLines } from "@/lib/typical";
 import { useUnits } from "@/components/Units";
@@ -60,6 +62,13 @@ function UpcomingTrips() {
 }
 
 /** During a trip (or the day before it): today's or tomorrow's dives, at the top. */
+/** Flying after diving, days in a row, and what the last day's dives still miss. */
+function TripNow() {
+  const [now] = useState(() => localNow());
+  const { data } = useLive<{ version: string; noFly: NoFly | null; streak: ReturnType<typeof diveStreak>; toFill: ReturnType<typeof stillToFill> }>(`/api/dives/today?now=${now}`);
+  return data ? <OnTripNow noFly={data.noFly} streak={data.streak} toFill={data.toFill} diveHref={(id) => `/dives/${id}#details`} /> : null;
+}
+
 function DiveDay() {
   const { data } = useLive<{ version: string; trips: TripRow[] }>("/api/trips");
   const trip = data?.trips.find((x) => x.when === "now" || (x.when === "upcoming" && (x.daysUntil ?? 99) <= 1));
@@ -500,6 +509,7 @@ export default function Dashboard() {
       <WhatsNew changes={data.ruleChanges} />
       <Goals goals={data.goals} lastStart={dives[dives.length - 1].start} />
       <FewDives data={data} />
+      <TripNow />
       <DiveDay />
       <div className="dash-top">
         <UpcomingTrips />
