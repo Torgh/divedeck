@@ -728,6 +728,13 @@ export const es: Messages = {
     count: plural({ one: "{n} inmersión", other: "{n} inmersiones" }),
   },
   dive: {
+    tabs: "La inmersión",
+    tab: {
+      analysis: "Análisis",
+      went: "Cómo fue",
+      memories: "Recuerdos",
+      details: "Detalles",
+    },
     pastCert: "{depth} es más profundo de lo que permiten tus certificaciones ({limit}, {card}).",
     versions: "Versiones anteriores",
     versionsHelp: "Las últimas {n} versiones de lo que se rellenó y del análisis. Al recuperar una, la actual también se guarda aquí.",
