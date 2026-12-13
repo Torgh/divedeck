@@ -283,6 +283,8 @@ export const es: Messages = {
     none: "ninguna",
   },
   nav: {
+    groupLog: "Mi registro",
+    groupTools: "Herramientas",
     year: "Año",
     logbook: "Registro",
     sites: "Puntos",

@@ -320,6 +320,8 @@ export const pl: Messages = {
     none: "brak",
   },
   nav: {
+    groupLog: "Mój dziennik",
+    groupTools: "Narzędzia",
     year: "Rok",
     logbook: "Logbook",
     sites: "Miejsca",

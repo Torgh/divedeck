@@ -235,6 +235,19 @@ main.page {
 .nav .more-links {
   display: contents;
 }
+.nav .nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.nav .nav-group-label {
+  padding: 0.9rem 0.75rem 0.2rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-2);
+}
 
 @media (max-width: 760px) {
   .app {
@@ -359,6 +372,13 @@ main.page {
   }
   .nav .more-links a.link {
     padding: 0 0.75rem;
+  }
+  .nav .more-links .nav-group + .nav-group {
+    border-top: 1px solid var(--border);
+    margin-top: 0.3rem;
+  }
+  .nav .more-links .nav-group-label {
+    padding: 0.5rem 0.75rem 0.1rem;
   }
   main.page {
     padding: var(--space-4) var(--space-4) calc(5.5rem + env(safe-area-inset-bottom));
