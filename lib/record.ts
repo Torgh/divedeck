@@ -12,6 +12,8 @@ import type { Water } from "./kit";
 import { PARSER_VERSION } from "./uddf";
 
 export const RECORD_FORMAT = "ai-diving-monitor/dive";
+/** How long a deleted dive can be restored, in days. */
+export const BIN_DAYS = 30;
 export const RECORD_VERSION = 1;
 
 /** What the dive computer doesn't record, filled in by the diver or the coach. */
@@ -32,6 +34,8 @@ export interface DiveDetails {
   water?: Water;
   /** How the weighting felt: too light, right, too heavy. */
   weighting?: Weighting;
+  /** Left out of the trends and progress charts (a course, a pool session, borrowed kit). */
+  leaveOut?: boolean;
 }
 
 export type Weighting = "light" | "ok" | "heavy";
@@ -44,7 +48,7 @@ export function applyDetailsPatch(details: DiveDetails, patch: DetailsPatch): Di
   const out: Record<string, unknown> = { ...details };
   for (const [key, value] of Object.entries(patch)) {
     if (value === undefined) continue;
-    if (value === null || value === "") delete out[key];
+    if (value === null || value === "" || value === false) delete out[key];
     else out[key] = typeof value === "string" ? value.trim() : value;
   }
   return out as DiveDetails;

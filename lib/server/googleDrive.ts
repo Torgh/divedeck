@@ -94,14 +94,17 @@ export class GoogleDriveBackend implements Backend {
     return this.folder(CLOUD_FOLDER);
   }
 
-  private async areaFolder(area: Area): Promise<string> {
+  /** The area's folder, made when missing; with `create` false, undefined until something is written there. */
+  private async areaFolder(area: Area): Promise<string>;
+  private async areaFolder(area: Area, create: false): Promise<string | undefined>;
+  private async areaFolder(area: Area, create = true): Promise<string | undefined> {
     let cached = folderIds.get(this.account);
     if (!cached || Date.now() - cached.at > FOLDERS_MS) {
       cached = { at: Date.now(), root: await this.rootFolder(), areas: {} };
       folderIds.set(this.account, cached);
     }
-    cached.areas[area] ??= await this.folder(area, cached.root);
-    return cached.areas[area]!;
+    cached.areas[area] ??= create ? await this.folder(area, cached.root) : await this.findFolder(area, cached.root);
+    return cached.areas[area];
   }
 
   private key = (area: Area) => `${this.account}|${area}`;
@@ -109,7 +112,12 @@ export class GoogleDriveBackend implements Backend {
   private async files(area: Area, fresh = false): Promise<DriveFile[]> {
     const cached = listings.get(this.key(area));
     if (!fresh && cached && Date.now() - cached.at < LISTING_MS) return cached.files;
-    const folder = await this.areaFolder(area);
+    // Reading never makes a folder: an area nothing was written to (the bin) is just empty.
+    const folder = await this.areaFolder(area, false);
+    if (!folder) {
+      listings.set(this.key(area), { at: Date.now(), files: [] });
+      return [];
+    }
     const files: DriveFile[] = [];
     let pageToken: string | undefined;
     do {

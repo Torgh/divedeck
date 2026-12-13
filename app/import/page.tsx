@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { type DragEvent, useEffect, useState } from "react";
 import { Icon } from "@/components/Icons";
-import { api } from "@/components/useLive";
+import { api, useLive } from "@/components/useLive";
 import { rich } from "@/lib/i18n/rich";
 import { useT } from "@/lib/i18n/useLang";
 import type { ImportLine as Result } from "@/lib/server/phoneImport";
@@ -74,6 +74,8 @@ export default function ImportPage() {
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
   const [python, setPython] = useState<{ database: string; available: boolean } | null>(null);
+  // Sample dives in the log, so they can be taken out again (live: they change with the log).
+  const samples = useLive<{ version: string; inLog: number }>("/api/import/samples").data;
   /** The log after an import: how many dives, and how many of them miss something. */
   const [after, setAfter] = useState<{ dives: number; toSortOut: number } | null>(null);
 
@@ -115,11 +117,14 @@ export default function ImportPage() {
     }
   }
 
-  async function run(what: "samples" | "migrate") {
+  async function run(what: "samples" | "migrate" | "removeSamples") {
     setBusy(true);
     setMessage(null);
     try {
-      if (what === "samples") {
+      if (what === "removeSamples") {
+        const { removed } = await api<{ removed: number }>("/api/import/samples", "DELETE");
+        setMessage(t("import.samplesRemoved", { n: removed }));
+      } else if (what === "samples") {
         const { added } = await api<{ added: number }>("/api/import/samples", "POST");
         setMessage(added ? t("import.samplesLoaded", { n: added }) : t("import.samplesThere"));
       } else {
@@ -194,9 +199,17 @@ export default function ImportPage() {
         <div className="card">
           <h2>{t("import.noComputer")}</h2>
           <p className="secondary">{t("import.samplesHelp")}</p>
-          <button className="button" disabled={busy} onClick={() => run("samples")}>
-            {t("start.samples")}
-          </button>
+          <div className="row">
+            <button className="button" disabled={busy} onClick={() => run("samples")}>
+              {t("start.samples")}
+            </button>
+            {!!samples?.inLog && (
+              <button className="button" disabled={busy} onClick={() => run("removeSamples")}>
+                {t("import.removeSamples")}
+              </button>
+            )}
+          </div>
+          {!!samples?.inLog && <p className="muted">{t("import.samplesInLog", { n: samples.inLog })}</p>}
         </div>
       </div>
     </div>

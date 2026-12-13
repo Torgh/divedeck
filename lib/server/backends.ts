@@ -17,7 +17,8 @@ import { withPhoneFile } from "./phoneFile";
  */
 export type StorageKind = "local" | "onedrive" | "google";
 /** `phone` holds the file the phone app opens (phoneFile.ts). */
-export type Area = "dives" | "originals" | "trips" | "kit" | "phone";
+/** `bin` holds deleted dives for BIN_DAYS (diveStore.ts). */
+export type Area = "dives" | "originals" | "trips" | "kit" | "phone" | "bin";
 
 export interface StoredFile {
   name: string;

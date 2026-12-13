@@ -37,6 +37,8 @@ export interface DiveRow {
   findingTitles: string[];
   worstSeverity: Severity;
   hasReview: boolean;
+  /** Left out of the trends and progress charts by the diver. */
+  leftOut: boolean;
   /** The depth profile in a few points, for a thumbnail. */
   sparkline: number[];
 }
@@ -112,6 +114,7 @@ export function logView(records: DiveRecord[], lang: Lang = "en"): LogView {
       findingTitles: findings.map((f) => f.title),
       worstSeverity: findings[0]?.severity ?? "good",
       hasReview: r.review !== null,
+      leftOut: !!r.details.leaveOut,
       sparkline: sparkline(dive.samples),
     };
   });
@@ -121,7 +124,7 @@ export function logView(records: DiveRecord[], lang: Lang = "en"): LogView {
     const points = dives.flatMap((d, i) => {
       const value = analyses[i].metrics[metric];
       // The trend leaves out the shallow dives (pool sessions), so the chart and its fit do too.
-      return value === null || d.maxDepthM < TREND_MIN_DEPTH_M ? [] : [{ seq: d.seq, start: d.start, value }];
+      return value === null || d.leftOut || d.maxDepthM < TREND_MIN_DEPTH_M ? [] : [{ seq: d.seq, start: d.start, value }];
     });
     const { label, better } = PROGRESS_METRICS[metric];
     return { metric, label, better, points, trend: trend(h, metric), fit: leastSquares(points) };

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { type Dive, fingerprint } from "../dive";
-import { applyDetailsPatch, chronological, type DetailsPatch, type DiveRecord, newRecord, RECORD_FORMAT, recordFileName, type Review } from "../record";
+import { applyDetailsPatch, BIN_DAYS, chronological, effectiveDive, type DetailsPatch, type DiveRecord, newRecord, RECORD_FORMAT, recordFileName, type Review } from "../record";
 import { PARSER_VERSION, parseUddf } from "../uddf";
 import { activeBackend, type Backend, type StoredFile } from "./backends";
 import { withLock } from "./files";
@@ -12,6 +12,32 @@ export interface ImportResult {
 }
 
 export class DiveNotFoundError extends Error {}
+
+export { BIN_DAYS };
+const BINNED = "divedeck/deleted-dive";
+
+/** A deleted dive in the bin, as it was when deleted. */
+export interface BinnedDive {
+  format: typeof BINNED;
+  deletedAt: string;
+  record: DiveRecord;
+}
+
+const binName = (id: string) => `${id}.dive.json`;
+
+/** What the bin shows of a deleted dive: enough to recognise it, and until when it can come back. */
+export function binRow({ record, deletedAt }: BinnedDive) {
+  const dive = effectiveDive(record);
+  return {
+    id: record.id,
+    start: dive.start,
+    site: dive.site,
+    maxDepthM: dive.maxDepthM,
+    durationMin: Math.round(dive.durationS / 60),
+    deletedAt,
+    restoreUntil: new Date(Date.parse(deletedAt) + BIN_DAYS * 86_400_000).toISOString(),
+  };
+}
 
 const now = () => new Date().toISOString();
 const sha256 = (data: Uint8Array) => createHash("sha256").update(data).digest("hex");
@@ -160,18 +186,32 @@ export class DiveStore {
     return (await this.backend.list("originals")).some((f) => f.name === originalName(hash));
   }
 
-  /** Stores the original file and every dive in it that isn't in the log yet. */
-  async importFile(fileName: string, data: Uint8Array, options: { legacyIds?: Map<string, number> } = {}): Promise<ImportResult> {
+  /**
+   * Stores the original file and every dive in it that isn't in the log yet. A dive in the bin comes
+   * back as it was, unless `keepDeleted`: the phone's file brings back what it holds until the phone
+   * gets a newer export, and a dive deleted on the PC must not return that way.
+   */
+  async importFile(fileName: string, data: Uint8Array, options: { legacyIds?: Map<string, number>; keepDeleted?: boolean } = {}): Promise<ImportResult> {
     const dives = parseUddf(data); // throws UddfParseError on bad input
     const hash = sha256(data);
     const result: ImportResult = { fileName, added: [], duplicates: [] };
     // The original goes first, so no dive is ever stored without the file it can be parsed again from.
     const hadOriginal = await this.hasOriginal(hash);
+    // The bin is listed once per file, not once per dive (on Drive each look is a request).
+    const binned = new Set((await this.backend.list("bin")).map((f) => f.name));
     if (!hadOriginal) await this.backend.write("originals", originalName(hash), data);
     for (const dive of dives) {
       const id = fingerprint(dive);
       const added = await withLock(id, async () => {
         if (await this.read(id)) return false;
+        // Imported again after it was deleted: back as it was, with what was filled in.
+        const deleted = binned.has(binName(id)) ? await this.readBinned(binName(id)) : undefined;
+        if (deleted && options.keepDeleted) return false;
+        if (deleted) {
+          await this.write(deleted.record);
+          await this.backend.remove("bin", binName(id));
+          return true;
+        }
         const record = newRecord(id, dive, fileName, hash, now());
         const legacyId = options.legacyIds?.get(id);
         if (legacyId !== undefined) record.legacyId = legacyId;
@@ -207,6 +247,71 @@ export class DiveStore {
     record.dive = dive;
     record.parserVersion = PARSER_VERSION;
     return true;
+  }
+
+  /**
+   * Deletes a dive: its file moves to the bin, where it can be restored for BIN_DAYS. The original
+   * UDDF file stays while the bin or another dive needs it.
+   */
+  async remove(id: string): Promise<BinnedDive> {
+    return withLock(id, async () => {
+      const files = (await this.records()).filter((e) => e.record.id === id);
+      const record = newestPerDive(files.map((e) => e.record))[0];
+      if (!record) throw new DiveNotFoundError(`No dive with id ${id}.`);
+      const binned: BinnedDive = { format: BINNED, deletedAt: now(), record };
+      await this.backend.write("bin", binName(id), JSON.stringify(binned, null, 1) + "\n");
+      for (const e of files) await this.backend.remove("dives", e.file.name);
+      return binned;
+    });
+  }
+
+  /** The deleted dives that can still be restored, newest first. Older ones are removed for good. */
+  async bin(): Promise<BinnedDive[]> {
+    const out: BinnedDive[] = [];
+    const expired: BinnedDive[] = [];
+    const cutoff = new Date(Date.now() - BIN_DAYS * 86_400_000).toISOString();
+    for (const file of await this.backend.list("bin")) {
+      if (!file.name.endsWith(".dive.json")) continue;
+      const entry = await this.readBinned(file.name);
+      if (!entry) continue;
+      (entry.deletedAt < cutoff ? expired : out).push(entry);
+    }
+    for (const entry of expired) await this.purge(entry.record.id);
+    return out.sort((a, b) => b.deletedAt.localeCompare(a.deletedAt));
+  }
+
+  private async readBinned(name: string): Promise<BinnedDive | undefined> {
+    try {
+      const data = await this.backend.read("bin", name);
+      const json = data && (JSON.parse(new TextDecoder().decode(data)) as BinnedDive);
+      return json?.format === BINNED && json.record?.format === RECORD_FORMAT ? json : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** Puts a deleted dive back in the log, as it was. */
+  async restore(id: string): Promise<DiveRecord> {
+    return withLock(id, async () => {
+      const entry = await this.readBinned(binName(id));
+      if (!entry) throw new DiveNotFoundError(`No deleted dive with id ${id}.`);
+      if (!(await this.read(id))) await this.write(entry.record);
+      await this.backend.remove("bin", binName(id));
+      return entry.record;
+    });
+  }
+
+  /** Removes a deleted dive for good, and its original file when nothing else needs it. */
+  async purge(id: string): Promise<void> {
+    await withLock(id, async () => {
+      const entry = await this.readBinned(binName(id));
+      await this.backend.remove("bin", binName(id));
+      if (!entry) return;
+      const hash = entry.record.source.sha256;
+      const live = (await this.records()).some((e) => e.record.source.sha256 === hash);
+      const binned = await Promise.all((await this.backend.list("bin")).map((f) => this.readBinned(f.name)));
+      if (!live && !binned.some((b) => b?.record.source.sha256 === hash)) await this.backend.remove("originals", originalName(hash));
+    });
   }
 
   /** Copies a record as it is (another store's copy), without changing it. */

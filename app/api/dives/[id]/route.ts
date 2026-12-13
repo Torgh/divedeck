@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { parseGas } from "@/lib/record";
-import { DiveStore } from "@/lib/server/diveStore";
+import { BIN_DAYS, DiveStore } from "@/lib/server/diveStore";
 import { KitStore } from "@/lib/server/kitStore";
 import { assertLocal, handle, HttpError, langOf, readBody } from "@/lib/server/http";
 import { logVersion } from "@/lib/server/version";
@@ -29,6 +29,7 @@ const detailsPatch = z.object({
   ballastKg: z.number().min(0).max(40).nullable().optional(),
   water: z.enum(["fresh", "brackish", "salt"]).nullable().optional(),
   weighting: z.enum(["light", "ok", "heavy"]).nullable().optional(),
+  leaveOut: z.boolean().nullable().optional(),
 });
 
 /** Fills in or changes what the computer didn't record; null or "" removes a field. */
@@ -45,4 +46,12 @@ export const PATCH = handle(async (req, { params }: Ctx) => {
     throw new HttpError(400, `No gear set with id "${patch.gearSetId}". Make it on the Gear page first.`);
   const record = await new DiveStore().updateDetails(id, { ...patch, gas });
   return { details: record.details };
+});
+
+/** Deletes the dive: it goes to the bin, where it can be restored for BIN_DAYS days. */
+export const DELETE = handle(async (req, { params }: Ctx) => {
+  assertLocal(req);
+  const { id } = await params;
+  const { deletedAt } = await new DiveStore().remove(id);
+  return { deleted: id, deletedAt, days: BIN_DAYS };
 });

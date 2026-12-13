@@ -124,6 +124,7 @@ export function registerDiveTools(server: McpServer) {
         ballast_kg: z.number().min(0).max(40).nullable().optional().describe("The lead actually carried, kg. null removes it."),
         water: z.enum(["fresh", "brackish", "salt"]).nullable().optional().describe("Only when it differs from the site's water (set that with update_kit). null removes it."),
         weighting: z.enum(["light", "ok", "heavy"]).nullable().optional().describe("How the weighting felt at the safety stop with a nearly empty tank."),
+        leave_out: z.boolean().nullable().optional().describe("true leaves the dive out of the trends and progress (a course, a pool session, borrowed kit); false or null counts it again."),
       },
       annotations: WRITES,
     },
@@ -139,6 +140,7 @@ export function registerDiveTools(server: McpServer) {
       ballast_kg?: number | null;
       water?: "fresh" | "brackish" | "salt" | null;
       weighting?: "light" | "ok" | "heavy" | null;
+      leave_out?: boolean | null;
     }) => {
       const { record, seq } = await find(args.dive_id);
       const kit = await kits().get();
@@ -164,6 +166,7 @@ export function registerDiveTools(server: McpServer) {
         ballastKg: args.ballast_kg,
         water: args.water,
         weighting: args.weighting,
+        leaveOut: args.leave_out,
       });
       const { metrics, findings } = analyzeRecord(updated);
       return {

@@ -452,7 +452,7 @@ function score(findings: Finding[]): number {
 // ---------------------------------------------------------------------------
 
 /** A dive in the log: its metrics, plus the titles of its findings. */
-export type HistoryEntry = Partial<DiveMetrics> & { findingTitles?: string[] };
+export type HistoryEntry = Partial<DiveMetrics> & { findingTitles?: string[]; leftOut?: boolean };
 
 export type ProgressMetric =
   | "rmvLMin"
@@ -497,9 +497,12 @@ function slope(values: number[]): number {
   return den ? pySum(values.map((y, x) => (x - mx) * (y - my))) / den : 0;
 }
 
-/** The dives the trends compare: not the shallow ones (pool sessions, check-outs), which would skew them. */
-export function forTrends<T extends Partial<DiveMetrics>>(history: T[]): T[] {
-  return history.filter((h) => h.maxDepthM === undefined || h.maxDepthM >= TREND_MIN_DEPTH_M);
+/**
+ * The dives the trends compare: not the shallow ones (pool sessions, check-outs), which would skew
+ * them, nor those the diver left out of the stats (a course, a dive with someone else's kit).
+ */
+export function forTrends<T extends Partial<DiveMetrics> & { leftOut?: boolean }>(history: T[]): T[] {
+  return history.filter((h) => !h.leftOut && (h.maxDepthM === undefined || h.maxDepthM >= TREND_MIN_DEPTH_M));
 }
 
 /** How a metric evolved over dives in chronological order, or null with fewer than 3 values. */

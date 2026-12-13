@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { DetailsForm } from "@/components/DetailsForm";
 import { headline, MetricCards, ScoreRing } from "@/components/DiveSummary";
@@ -12,6 +12,7 @@ import { api, useLive } from "@/components/useLive";
 import { useUnits } from "@/components/Units";
 import { useSettings } from "@/components/useSettings";
 import { formatDate } from "@/lib/format";
+import { BIN_DAYS } from "@/lib/record";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import type { Kit, Water } from "@/lib/kit";
 import type { WeightingEstimate } from "@/lib/weighting";
@@ -97,6 +98,56 @@ function DebriefAndFindings({ data, onSaved }: { data: Data; onSaved: () => void
       <div id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`}>
         {tab === "debrief" ? <Debrief data={data} onSaved={onSaved} /> : <Findings findings={data.findings} />}
       </div>
+    </section>
+  );
+}
+
+/** Whether the dive counts in the stats, and deleting it (to the bin). */
+function InLog({ data, onChanged }: { data: Data; onChanged: () => void }) {
+  const t = useT();
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+
+  async function act(fn: () => Promise<unknown>) {
+    setBusy(true);
+    setFailure(null);
+    try {
+      await fn();
+    } catch (err) {
+      setFailure((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const leaveOut = (on: boolean) => act(async () => {
+    await api(`/api/dives/${data.id}`, "PATCH", { leaveOut: on || null });
+    onChanged();
+  });
+  const remove = () => {
+    if (!window.confirm(t("dive.confirmDelete", { seq: data.seq, days: BIN_DAYS }))) return;
+    void act(async () => {
+      await api(`/api/dives/${data.id}`, "DELETE");
+      router.push("/dives#bin");
+    });
+  };
+
+  return (
+    <section className="card stack" aria-labelledby="in-log-h">
+      <h2 id="in-log-h">{t("dive.inLog")}</h2>
+      <label className="check-row">
+        <input type="checkbox" checked={!!data.details.leaveOut} disabled={busy} onChange={(e) => void leaveOut(e.target.checked)} />
+        <span>
+          <strong>{t("dive.leaveOut")}</strong>
+          <span className="muted"> · {t("dive.leaveOutHelp")}</span>
+        </span>
+      </label>
+      <div className="row">
+        <button className="button danger" disabled={busy} onClick={remove}>
+          {t("dive.delete")}
+        </button>
+      </div>
+      {failure && <div className="error">{failure}</div>}
     </section>
   );
 }
@@ -193,6 +244,8 @@ export default function DivePage() {
           {t("dive.imported", { file: data.source.fileName, date: formatDate(data.importedAt.slice(0, 19), false, lang) })} · id <code>{data.id}</code>
         </p>
       </section>
+
+      <InLog data={data} onChanged={reload} />
     </div>
   );
 }

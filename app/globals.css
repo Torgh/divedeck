@@ -620,6 +620,34 @@ table.log tbody tr:hover {
   background: rgba(208, 59, 59, 0.08);
 }
 
+/* A checkbox with its label and a note, outside a form. */
+.check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  cursor: pointer;
+}
+.check-row input {
+  margin-top: 0.25rem;
+}
+
+/* Deleted dives: one line each, the buttons on the right. */
+.bin-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.bin-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 /* A section that removes things, at the end of a page. */
 .danger-zone {
   border-top: 1px solid var(--border);

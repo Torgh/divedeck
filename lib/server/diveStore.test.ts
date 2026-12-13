@@ -149,6 +149,50 @@ describe("DiveStore", () => {
     expect((await store.get(id))?.parserVersion).toBe(1);
   });
 
+  it("keeps a deleted dive in the bin for 30 days, then removes it and its original for good", async () => {
+    const ids = (await store.importFile("spring.uddf", SPRING)).added;
+    await store.updateDetails(ids[0], { buddy: "Ola" });
+    await store.remove(ids[0]);
+    await store.remove(ids[1]);
+    expect((await store.list()).map((r) => r.id)).not.toContain(ids[0]);
+    expect((await store.bin()).map((b) => b.record.id).sort()).toEqual([ids[0], ids[1]].sort());
+
+    // Imported again: back with what was filled in.
+    expect((await store.importFile("spring.uddf", SPRING)).added).toEqual([ids[0], ids[1]]);
+    expect((await store.get(ids[0]))?.details).toEqual({ buddy: "Ola" });
+    expect(await store.bin()).toEqual([]);
+
+    // The phone's file doesn't bring a deleted dive back.
+    await store.remove(ids[0]);
+    expect((await store.importFile("spring.uddf", SPRING, { keepDeleted: true })).added).toEqual([]);
+    expect(await store.get(ids[0])).toBeUndefined();
+
+    // Past 30 days it goes for good; the original stays while other dives need it.
+    const file = path.join(home, "bin", `${ids[0]}.dive.json`);
+    const entry = JSON.parse(fs.readFileSync(file, "utf8"));
+    fs.writeFileSync(file, JSON.stringify({ ...entry, deletedAt: new Date(Date.now() - 31 * 86_400_000).toISOString() }));
+    expect(await store.bin()).toEqual([]);
+    expect(fs.readdirSync(path.join(home, "originals"))).toHaveLength(1);
+    for (const id of ids.slice(1)) await store.remove(id);
+    for (const id of ids.slice(1)) await store.purge(id);
+    expect(fs.readdirSync(path.join(home, "originals"))).toEqual([]);
+  });
+
+  it("restores a deleted dive without replacing one imported again meanwhile, and skips broken bin files", async () => {
+    const [id] = (await store.importFile("sw.uddf", SHEARWATER)).added;
+    await store.remove(id);
+    const binned = fs.readFileSync(path.join(home, "bin", `${id}.dive.json`), "utf8");
+    await store.importFile("sw.uddf", SHEARWATER);
+    fs.writeFileSync(path.join(home, "bin", `${id}.dive.json`), binned);
+    await store.updateDetails(id, { site: "newer" });
+    await store.restore(id);
+    expect((await store.get(id))?.details.site).toBe("newer");
+    fs.writeFileSync(path.join(home, "bin", "broken.dive.json"), "{ nope");
+    fs.writeFileSync(path.join(home, "bin", "notes.txt"), "x");
+    expect(await store.bin()).toEqual([]);
+    await expect(store.remove("nope")).rejects.toThrow(DiveNotFoundError);
+  });
+
   it("ignores files that aren't dive records", async () => {
     fs.mkdirSync(divesDir(), { recursive: true });
     fs.writeFileSync(path.join(divesDir(), "notes (abc).dive.json"), "{ not json");
