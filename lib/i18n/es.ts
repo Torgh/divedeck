@@ -822,6 +822,17 @@ export const es: Messages = {
     empty: "Tu bitácora está vacía. <a>Importa tus inmersiones</a> desde una exportación UDDF, migra la bitácora de la versión en Python o carga las inmersiones de ejemplo.",
     dataFolder: "Carpeta de datos: {folder}",
   },
+  drills: {
+    title: "Habilidades practicadas",
+    smb: "Boya (SMB)",
+    hover: "Flotabilidad estática",
+    maskClear: "Vaciado de máscara",
+    regRecovery: "Recuperar el regulador",
+    airShare: "Compartir aire",
+    navigation: "Navegación",
+    cesa: "CESA",
+    practise: "Sin practicar desde hace medio año, merecen unos minutos en la próxima inmersión: {drills}.",
+  },
   year: {
     title: "{year} bajo el agua",
     pick: "Año",

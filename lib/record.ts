@@ -5,6 +5,7 @@
  * applied, so a tank volume filled in later gives the dive its gas consumption at once.
  */
 
+import type { Drill } from "./drills";
 import type { DiveConditions } from "./conditions";
 import { analyzeDive, type DiveAnalysis } from "./analysis";
 import type { Lang } from "./i18n";
@@ -63,6 +64,8 @@ export interface DiveDetails {
   marineLife?: string[];
   /** Links to the dive's photos or videos (an album, a shared file); the files stay where they are. */
   photos?: DivePhoto[];
+  /** Skills practised on the dive (drills.ts). */
+  drills?: Drill[];
   /** Minutes the start was moved to correct the computer's clock (clockCheck.ts); already in dive.start. */
   clockShiftMin?: number;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { DRILLS } from "@/lib/drills";
 import { formatShift } from "@/lib/clockCheck";
 import type { SiteSuggestion } from "@/lib/diveDefaults";
 import { compass } from "@/lib/conditions";
@@ -244,6 +245,17 @@ function HowItWent({ data, onChanged }: { data: Data; onChanged: () => void }) {
               {t(`tags.${tag}`)}
             </button>
           ))}
+        </div>
+        <span className="muted">{t("drills.title")}</span>
+        <div className="chips" role="group" aria-label={t("drills.title")}>
+          {DRILLS.map((drill) => {
+            const done = d.drills ?? [];
+            return (
+              <button key={drill} type="button" className="chip" aria-pressed={done.includes(drill)} onClick={() => void save({ drills: done.includes(drill) ? done.filter((x) => x !== drill) : [...done, drill] })}>
+                {t(`drills.${drill}`)}
+              </button>
+            );
+          })}
         </div>
         <span className="muted">{t("went.site")}</span>
         <div className="chips" role="group" aria-label={t("went.site")}>

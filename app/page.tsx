@@ -1,5 +1,6 @@
 "use client";
 
+import type { Drill } from "@/lib/drills";
 import Link from "next/link";
 import { useState } from "react";
 import { Findings } from "@/components/Findings";
@@ -31,7 +32,7 @@ import type { TripRow, TripView } from "@/lib/tripViews";
 import type { LogView, ProgressSeries } from "@/lib/views";
 import { Command } from "@/components/Command";
 
-type Data = LogView & { version: string; dataFolder: string; reminders: KitReminder[]; clock: ClockFinding[] };
+type Data = LogView & { version: string; dataFolder: string; reminders: KitReminder[]; clock: ClockFinding[]; drills: Drill[] };
 type Todo = Data["todos"][number];
 
 const UNIT: Record<string, string> = { rmvLMin: "L/min", maxAscentRateMMin: "m/min", safetyStopS: "s", score: "" };
@@ -417,16 +418,17 @@ function FewDives({ data }: { data: Data }) {
 }
 
 /** The habits recent dives asked to work on, and a refresher after a long break. */
-function Goals({ goals, lastStart }: { goals: Data["goals"]; lastStart: string | null }) {
+function Goals({ goals, lastStart, drills }: { goals: Data["goals"]; lastStart: string | null; drills: Drill[] }) {
   const t = useT();
   const [today] = useState(() => new Date().toISOString().slice(0, 10));
   const days = daysSince(lastStart, today);
   const refresher = days !== null && days >= REFRESHER_DAYS;
-  if (!goals.length && !refresher) return null;
+  if (!goals.length && !refresher && !drills.length) return null;
   return (
     <section className="card stack" aria-labelledby="goals-h">
       <h2 id="goals-h">{t("goals.title")}</h2>
       {refresher && <div className="notice warning">{t("goals.refresher", { months: Math.floor(days! / 30) })}</div>}
+      {drills.length > 0 && <p style={{ margin: 0 }}>{t("drills.practise", { drills: drills.map((d) => t(`drills.${d}`)).join(", ") })}</p>}
       {goals.length > 0 && (
         <ul className="bin-list">
           {goals.map((g) => (
@@ -513,7 +515,7 @@ export default function Dashboard() {
       <WhatsNew changes={data.ruleChanges} />
       <ClockCheck findings={data.clock} onFixed={reload} />
       <KitRemindersCard reminders={data.reminders} gearHref="/gear" documentsHref="/logbook#documents" />
-      <Goals goals={data.goals} lastStart={dives[dives.length - 1].start} />
+      <Goals goals={data.goals} lastStart={dives[dives.length - 1].start} drills={data.drills} />
       <FewDives data={data} />
       <TripNow />
       <DiveDay />

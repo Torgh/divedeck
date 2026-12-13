@@ -916,6 +916,17 @@ export const pl: Messages = {
     empty: "Twój dziennik jest pusty. <a>Zaimportuj nurkowania</a> z eksportu UDDF, przenieś dziennik wersji w Pythonie albo wczytaj przykładowe nurkowania.",
     dataFolder: "Folder danych: {folder}",
   },
+  drills: {
+    title: "Przećwiczone umiejętności",
+    smb: "Boja (SMB)",
+    hover: "Zawis",
+    maskClear: "Opróżnianie maski",
+    regRecovery: "Odzyskanie automatu",
+    airShare: "Dzielenie powietrza",
+    navigation: "Nawigacja",
+    cesa: "CESA",
+    practise: "Nie ćwiczone od pół roku, warto poświęcić im kilka minut na następnym nurkowaniu: {drills}.",
+  },
   year: {
     title: "Rok {year} pod wodą",
     pick: "Rok",

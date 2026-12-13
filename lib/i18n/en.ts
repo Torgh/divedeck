@@ -772,6 +772,17 @@ export const en = {
     empty: "Your dive log is empty. <a>Import your dives</a> from a UDDF export, migrate the Python version's log, or load the sample dives.",
     dataFolder: "Data folder: {folder}",
   },
+  drills: {
+    title: "Skills practised",
+    smb: "SMB",
+    hover: "Hovering",
+    maskClear: "Mask clear",
+    regRecovery: "Reg recovery",
+    airShare: "Air sharing",
+    navigation: "Navigation",
+    cesa: "CESA",
+    practise: "Not practised for half a year, worth a few minutes on the next dive: {drills}.",
+  },
   year: {
     title: "{year} in diving",
     pick: "Year",
