@@ -1,3 +1,4 @@
+import { kitReminders } from "../../lib/kitReminders";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -26,7 +27,10 @@ export function registerDiveTools(server: McpServer) {
   server.registerTool(
     "get_overview",
     { title: "Dive log overview", description: DESCRIPTIONS.get_overview, annotations: READ_ONLY },
-    tool(async () => overview(await store().list(), store().backend.location)),
+    tool(async () => {
+      const [records, kit] = await Promise.all([store().list(), kits().get()]);
+      return overview(records, store().backend.location, kitReminders(kit, new Date().toISOString().slice(0, 10)));
+    }),
   );
 
   server.registerTool(

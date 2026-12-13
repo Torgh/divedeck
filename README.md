@@ -44,7 +44,9 @@ seconds on Google Drive).
 - **Gear service:** each piece can have its last service and how often it needs one (regulators and
   BCDs usually yearly). The gear card shows when it is due, and *Ready to go* lists what is overdue
   or due before the trip ends. Gear marked as rented at the dive centre is left out of service and
-  goes on the packing list as something to rent there.
+  goes on the packing list as something to rent there. Service that is overdue or due within 30 days, and documents that
+  have expired or run out within 30 days, are also shown on the dashboard, on the phone and in
+  the companion's `get_overview`, not only before a trip.
 - **Ready to go** (a trip's page): your documents (dive medical, insurance, nitrox card, saved with
   their expiry in the logbook) checked against the trip's last day, and what a dive trip usually
   needs that isn't saved. Each suit is checked against the water you type in, from how it felt on

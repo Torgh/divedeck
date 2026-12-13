@@ -766,6 +766,13 @@ export const en = {
     empty: "Your dive log is empty. <a>Import your dives</a> from a UDDF export, migrate the Python version's log, or load the sample dives.",
     dataFolder: "Data folder: {folder}",
   },
+  kitDue: {
+    title: "Gear and documents",
+    serviceLate: "service overdue since {date}",
+    serviceSoon: "service due {date}",
+    documentLate: "expired on {date}",
+    documentSoon: "runs out on {date}",
+  },
   memories: {
     title: "Memories",
     life: "Marine life",

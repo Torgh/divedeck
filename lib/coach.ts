@@ -4,6 +4,7 @@
  * version's snake_case names (`rmv_l_min`), so prompts and slash commands written for it keep working.
  */
 
+import { type KitReminder, reminderLines } from "./kitReminders";
 import { GOAL_KEPT, goalChecks } from "./progressPath";
 import { z } from "zod";
 import { PROGRESS_METRICS, type ProgressMetric, trend } from "./analysis";
@@ -332,7 +333,7 @@ const label = (r: DiveRecord, seq: number) => {
 };
 
 /** The log at a glance, with what is still missing: the answer of get_overview. */
-export function overview(records: DiveRecord[], dataFolder: string): string {
+export function overview(records: DiveRecord[], dataFolder: string, reminders: KitReminder[] = []): string {
   const log = chronological(records);
   if (!log.length) return `The dive log is empty (data folder: ${dataFolder}). Import UDDF files with import_uddf, or migrate the Python version's log with migrate_from_python.`;
   const seqOf = new Map(log.map((r, i) => [r.id, i + 1]));
@@ -362,6 +363,9 @@ export function overview(records: DiveRecord[], dataFolder: string): string {
   if (goals.length) {
     lines.push("Goals from recent debriefs (check them in the next review):");
     for (const g of goals) lines.push(`- ${GOAL_TEXT[g.id]}: set by dive #${g.setOn}; kept since on ${g.keptOn.length ? g.keptOn.map((s) => `#${s}`).join(", ") : "no dive yet"} (${GOAL_KEPT} in a row make it a habit).`);
+  }
+  if (reminders.length) {
+    lines.push("Gear and documents (overdue or due within 30 days; mention them):", ...reminderLines(reminders));
   }
   return lines.join("\n");
 }
