@@ -816,6 +816,16 @@ export const es: Messages = {
     empty: "Tu bitácora está vacía. <a>Importa tus inmersiones</a> desde una exportación UDDF, migra la bitácora de la versión en Python o carga las inmersiones de ejemplo.",
     dataFolder: "Carpeta de datos: {folder}",
   },
+  clock: {
+    title: "Horas de inmersión por revisar",
+    help: "El reloj del ordenador de buceo parece incorrecto en estas inmersiones. Mueve cada una lo que se desviaba, en horas (-1, -1:30 o 2).",
+    future: "en el futuro",
+    reset: "antes de 2000: reloj reiniciado",
+    overlap: "empieza durante la inmersión #{seq}",
+    shift: "Horas a mover",
+    move: "Mover",
+    corrected: "Hora corregida en {shift} (el reloj del ordenador se desviaba).",
+  },
   kitDue: {
     title: "Equipo y documentos",
     serviceLate: "revisión pendiente desde el {date}",

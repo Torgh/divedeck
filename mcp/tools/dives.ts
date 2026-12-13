@@ -1,4 +1,6 @@
 import { kitReminders } from "../../lib/kitReminders";
+import { applyClockShift, clockFindings, MAX_SHIFT_MIN } from "../../lib/clockCheck";
+import { localNow } from "../../lib/onTrip";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -29,7 +31,7 @@ export function registerDiveTools(server: McpServer) {
     { title: "Dive log overview", description: DESCRIPTIONS.get_overview, annotations: READ_ONLY },
     tool(async () => {
       const [records, kit] = await Promise.all([store().list(), kits().get()]);
-      return overview(records, store().backend.location, kitReminders(kit, new Date().toISOString().slice(0, 10)));
+      return overview(records, store().backend.location, kitReminders(kit, new Date().toISOString().slice(0, 10)), clockFindings(records, localNow()));
     }),
   );
 
@@ -247,6 +249,21 @@ export function registerDiveTools(server: McpServer) {
     tool(async ({ dive }: { dive: string | number }) => {
       const { record } = await find(dive);
       return snakeKeys(await fillConditions(record.id, new Date().toISOString().slice(0, 10), store(), trips()));
+    }),
+  );
+
+  server.registerTool(
+    "fix_dive_clock",
+    {
+      title: "Correct a dive's time",
+      description: DESCRIPTIONS.fix_dive_clock,
+      inputSchema: { dive_id: diveRef, shift_minutes: z.number().int().min(-MAX_SHIFT_MIN).max(MAX_SHIFT_MIN).describe("Minutes to move the start: positive later, negative earlier (-60 = an hour earlier).") },
+      annotations: WRITES,
+    },
+    tool(async ({ dive_id, shift_minutes }: { dive_id: string | number; shift_minutes: number }) => {
+      const { record } = await find(dive_id);
+      const saved = await store().update(record.id, (r) => applyClockShift(r, shift_minutes));
+      return { dive_id: saved.id, start: saved.dive.start, clock_shift_min: saved.details.clockShiftMin ?? 0 };
     }),
   );
 

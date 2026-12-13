@@ -5,6 +5,7 @@
  */
 
 import { type KitReminder, reminderLines } from "./kitReminders";
+import type { ClockFinding } from "./clockCheck";
 import { GOAL_KEPT, goalChecks } from "./progressPath";
 import { z } from "zod";
 import { PROGRESS_METRICS, type ProgressMetric, trend } from "./analysis";
@@ -151,6 +152,8 @@ export const DESCRIPTIONS = {
   save_dive_summary: "Save a coaching summary (Markdown) for a dive so it shows up in the app.",
   get_dive_conditions:
     "The weather and sea at a dive's place and hour (air, wind and gusts, cloud, rain, waves, water temperature), looked up on Open-Meteo and saved on the dive. The place comes from the trip card planned that day, a trip site, or the dive's location or site name on the map; say which place it used. Tides aren't included.",
+  fix_dive_clock:
+    "Corrects a dive's time when the dive computer's clock was wrong (a reset clock, never set to local time, a time zone): moves its start by whole minutes, either way, up to two days. get_overview lists dive times that can't be right. Ask the diver how far off the clock was (e.g. a dive they know started at 10:00); never guess the shift. Corrections add up and survive a re-import.",
   get_my_dive_sites:
     "The sites the diver has dived, from the log: one entry per site (spellings that differ only in case, accents or spaces are one), with every dive at it (seq, date, depth, time, score), the deepest, the last dive and the site's water, what was seen there, the photo links and its position (null when unknown). Use it for questions about a site or before a dive at one the diver knows. For a site without a position, research where it is and save it with update_kit site_positions so it shows on the diver's map; when the diver says what they saw or shares photo links, save them with update_dive (marine_life, photos).",
   rename_dive_site:
@@ -333,7 +336,7 @@ const label = (r: DiveRecord, seq: number) => {
 };
 
 /** The log at a glance, with what is still missing: the answer of get_overview. */
-export function overview(records: DiveRecord[], dataFolder: string, reminders: KitReminder[] = []): string {
+export function overview(records: DiveRecord[], dataFolder: string, reminders: KitReminder[] = [], clock: ClockFinding[] = []): string {
   const log = chronological(records);
   if (!log.length) return `The dive log is empty (data folder: ${dataFolder}). Import UDDF files with import_uddf, or migrate the Python version's log with migrate_from_python.`;
   const seqOf = new Map(log.map((r, i) => [r.id, i + 1]));
@@ -363,6 +366,12 @@ export function overview(records: DiveRecord[], dataFolder: string, reminders: K
   if (goals.length) {
     lines.push("Goals from recent debriefs (check them in the next review):");
     for (const g of goals) lines.push(`- ${GOAL_TEXT[g.id]}: set by dive #${g.setOn}; kept since on ${g.keptOn.length ? g.keptOn.map((s) => `#${s}`).join(", ") : "no dive yet"} (${GOAL_KEPT} in a row make it a habit).`);
+  }
+  if (clock.length) {
+    lines.push(
+      "Dive times that can't be right (ask the diver how far the computer's clock was off, then fix_dive_clock):",
+      ...clock.map((c) => `- Dive #${c.seq} at ${c.start}: ${c.issue === "future" ? "in the future" : c.issue === "reset" ? "before 2000, a reset clock" : `starts during dive #${c.during}`}.`),
+    );
   }
   if (reminders.length) {
     lines.push("Gear and documents (overdue or due within 30 days; mention them):", ...reminderLines(reminders));

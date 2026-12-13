@@ -1,5 +1,6 @@
 "use client";
 
+import { formatShift } from "@/lib/clockCheck";
 import type { SiteSuggestion } from "@/lib/diveDefaults";
 import { compass } from "@/lib/conditions";
 import type { Cert } from "@/lib/certs";
@@ -535,6 +536,7 @@ export default function DivePage() {
           <Link href="/logbook">{t("nav.logbook")}</Link>
         </div>
       )}
+      {data.details.clockShiftMin ? <p className="muted">{t("clock.corrected", { shift: formatShift(data.details.clockShiftMin) })}</p> : null}
       {data.rescored.map((rule) => (
         <div className="notice" key={rule}>
           <strong>{t("rules.rescored")}</strong> {t(`rules.${rule}`)}
