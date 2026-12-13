@@ -427,7 +427,8 @@ lib/
     backends.ts  where the log lives: a folder (this PC, OneDrive) or Google Drive
     googleDrive.ts, cloudAuth.ts   Google Drive files, and the Google sign-in (OAuth with PKCE)
     storage.ts   switching the place, copying the dives and trips over
-    files.ts     atomic writes, and a lock per dive shared by the MCP server and the web app
+    files.ts     atomic writes, and a lock per dive shared by the MCP server and the web app (kept fresh
+                 during a slow save, removed only by its holder)
     config.ts    settings and API keys
     coachAgent.ts  the in-app companion: Claude (tool runner) or ChatGPT (Chat Completions)
     agentApps.ts is the MCP server connected to Claude Code / Codex, and the commands to connect it
@@ -472,7 +473,8 @@ bun run golden       # rewrite fixtures/golden/ (see below)
 
 Tests never touch your real dives or home folder: each suite uses its own temporary data folder and
 home, and Google Drive is replaced by an in-memory fake. Changing the parser? Bump `PARSER_VERSION` in
-`lib/uddf.ts`, so stored dives are parsed again.
+`lib/uddf.ts`, so stored dives are parsed again: reads see them parsed again at once, and the
+upgraded files are saved afterwards in the background, one at a time.
 
 ### CI
 

@@ -18,40 +18,73 @@ export async function readJson<T>(file: string): Promise<T | undefined> {
   }
 }
 
-/** A lock older than this was left behind by a crashed process. */
-const STALE_MS = 30_000;
+/** A lock not touched for this long was left behind by a crashed process. */
+export const STALE_MS = 30_000;
+/** A holder touches its lock this often, so a slow save (Google Drive) never looks abandoned. */
+const TOUCH_MS = 5_000;
 const WAIT_MS = 20_000;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export class LockTimeoutError extends Error {}
 
+let lockSeq = 0;
+const isStale = (mtimeMs: number) => Date.now() - mtimeMs > STALE_MS;
+
+/**
+ * Takes over a lock left by a crashed process. Renaming it away is atomic, so of two waiters that both
+ * saw it stale only one gets it; if a live holder took the lock in between, it is put back.
+ */
+async function breakStale(file: string): Promise<void> {
+  const aside = `${file}.${process.pid}.${++lockSeq}.stale`;
+  try {
+    await fs.rename(file, aside);
+  } catch {
+    return; // another waiter got there first
+  }
+  const stat = await fs.stat(aside).catch(() => undefined);
+  if (stat && !isStale(stat.mtimeMs)) {
+    // Not the stale lock any more: someone took it between our stat and rename. Give it back.
+    await fs.link(aside, file).catch(() => undefined);
+  }
+  await fs.rm(aside, { force: true });
+}
+
 /**
  * Runs `fn` while holding this computer's lock on `name`. The MCP server and the web app are separate
  * processes that both read a dive, change it and write it back; without the lock the later write
- * would silently drop the other's change.
+ * would silently drop the other's change. The holder keeps the lock fresh while `fn` runs and removes
+ * it only if it is still its own.
  */
 export async function withLock<T>(name: string, fn: () => Promise<T>): Promise<T> {
   await fs.mkdir(locksDir(), { recursive: true });
   const file = path.join(locksDir(), `${name}.lock`);
+  const owner = `${process.pid} ${++lockSeq} ${new Date().toISOString()}`;
   const deadline = Date.now() + WAIT_MS;
   for (;;) {
     try {
-      await fs.writeFile(file, `${process.pid} ${new Date().toISOString()}`, { flag: "wx" });
+      await fs.writeFile(file, owner, { flag: "wx" });
       break;
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
       const stat = await fs.stat(file).catch(() => undefined);
-      if (stat && Date.now() - stat.mtimeMs > STALE_MS) {
-        await fs.rm(file, { force: true });
+      if (stat && isStale(stat.mtimeMs)) {
+        await breakStale(file);
         continue;
       }
       if (Date.now() > deadline) throw new LockTimeoutError("Another save of this dive is taking too long. Try again.");
       await sleep(20 + Math.random() * 40);
     }
   }
+  const touch = setInterval(() => {
+    const now = new Date();
+    fs.utimes(file, now, now).catch(() => undefined);
+  }, TOUCH_MS);
+  touch.unref?.();
   try {
     return await fn();
   } finally {
-    await fs.rm(file, { force: true });
+    clearInterval(touch);
+    const holder = await fs.readFile(file, "utf8").catch(() => undefined);
+    if (holder === owner) await fs.rm(file, { force: true });
   }
 }

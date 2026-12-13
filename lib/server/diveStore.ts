@@ -17,8 +17,23 @@ const now = () => new Date().toISOString();
 const sha256 = (data: Uint8Array) => createHash("sha256").update(data).digest("hex");
 const originalName = (hash: string) => `${hash}.uddf`;
 
-/** Parsed dive files, read again only when a file changes (the browser polls the log every few seconds). */
+/**
+ * Parsed dive files, read again only when a file changes (the browser polls the log every few seconds).
+ * A dive read by an older parser is kept here parsed again from its original file.
+ */
 const parsed = new Map<string, { version: string; record: DiveRecord | null }>();
+
+/**
+ * Dives parsed again by a newer parser are saved one at a time in the background, not by the read that
+ * found them: a read never writes, and a new parser doesn't upload the whole log to Drive at once.
+ */
+let upgrades: Promise<void> = Promise.resolve();
+const queued = new Set<string>();
+
+/** Resolves once the dives queued for saving after a parser upgrade are saved. */
+export function settleUpgrades(): Promise<void> {
+  return upgrades;
+}
 
 /** The newest record of each dive: a file can exist twice (a rename in progress, a OneDrive conflict copy). */
 function newestPerDive(records: DiveRecord[]): DiveRecord[] {
@@ -37,10 +52,15 @@ function newestPerDive(records: DiveRecord[]): DiveRecord[] {
 export class DiveStore {
   constructor(readonly backend: Backend = activeBackend()) {}
 
+  private key(name: string) {
+    return `${this.backend.kind}|${this.backend.location}|${name}`;
+  }
+
+  /** The file's record, shared with the cache: callers that hand it out or change it clone it first. */
   private async readFile(file: StoredFile): Promise<DiveRecord | null> {
-    const key = `${this.backend.kind}|${this.backend.location}|${file.name}`;
+    const key = this.key(file.name);
     const cached = parsed.get(key);
-    if (cached && cached.version === file.version) return cached.record ? structuredClone(cached.record) : null;
+    if (cached && cached.version === file.version) return cached.record;
     let record: DiveRecord | null = null;
     try {
       const data = await this.backend.read("dives", file.name);
@@ -49,36 +69,49 @@ export class DiveStore {
     } catch {
       record = null; // not a dive file, or half-written by another program
     }
+    if (record && (await this.reparse(record))) this.queueUpgrade(record.id);
     parsed.set(key, { version: file.version, record });
-    return record ? structuredClone(record) : null;
+    return record;
+  }
+
+  /** Saves a dive parsed again by a newer parser, after the ones queued before it. */
+  private queueUpgrade(id: string) {
+    const key = this.key(id);
+    if (queued.has(key)) return;
+    queued.add(key);
+    upgrades = upgrades.then(async () => {
+      queued.delete(key);
+      await this.update(id, () => {}).catch(() => undefined); // tried again at the next read
+    });
   }
 
   private async records(): Promise<{ file: StoredFile; record: DiveRecord }[]> {
     const files = (await this.backend.list("dives")).filter((f) => f.name.endsWith(".dive.json"));
+    this.forgetGone(files);
     const out = await Promise.all(files.map(async (file) => ({ file, record: await this.readFile(file) })));
     return out.filter((e): e is { file: StoredFile; record: DiveRecord } => e.record !== null);
   }
 
-  /** Every dive, oldest first. Dives read by an older parser are parsed again from their original file. */
+  /** Drops cached files of this log that are gone (renamed after a site change, or removed). */
+  private forgetGone(files: StoredFile[]) {
+    const prefix = this.key("");
+    const present = new Set(files.map((f) => this.key(f.name)));
+    for (const key of parsed.keys()) if (key.startsWith(prefix) && !present.has(key)) parsed.delete(key);
+  }
+
+  /** Every dive, oldest first. Dives read by an older parser come parsed again from their original file. */
   async list(): Promise<DiveRecord[]> {
-    const records = newestPerDive((await this.records()).map((e) => e.record));
-    return chronological(await Promise.all(records.map((r) => this.upToDate(r))));
+    return chronological(newestPerDive((await this.records()).map((e) => e.record)).map((r) => structuredClone(r)));
   }
 
   async get(id: string): Promise<DiveRecord | undefined> {
     const record = await this.read(id);
-    return record ? this.upToDate(record) : undefined;
+    return record && structuredClone(record);
   }
 
   /** The stored record, newest copy. */
   private async read(id: string): Promise<DiveRecord | undefined> {
     return newestPerDive((await this.records()).filter((e) => e.record.id === id).map((e) => e.record))[0];
-  }
-
-  private async upToDate(record: DiveRecord): Promise<DiveRecord> {
-    if (record.parserVersion >= PARSER_VERSION || !(await this.original(record))) return record;
-    // Saving the record (with no other change) parses it again; see update().
-    return this.update(record.id, () => {});
   }
 
   /**
@@ -99,9 +132,9 @@ export class DiveStore {
    */
   async update(id: string, change: (record: DiveRecord) => void): Promise<DiveRecord> {
     return withLock(id, async () => {
-      const record = await this.read(id);
-      if (!record) throw new DiveNotFoundError(`No dive with id ${id}.`);
-      await this.reparse(record);
+      const stored = await this.read(id);
+      if (!stored) throw new DiveNotFoundError(`No dive with id ${id}.`);
+      const record = structuredClone(stored);
       change(record);
       record.updatedAt = now();
       await this.write(record);
@@ -157,20 +190,23 @@ export class DiveStore {
     return this.backend.read("originals", originalName(record.source.sha256));
   }
 
-  /** Parses the dive again from its original file when a newer parser is installed. Keeps details and review. */
-  private async reparse(record: DiveRecord): Promise<void> {
-    if (record.parserVersion >= PARSER_VERSION) return;
-    const data = await this.original(record);
+  /**
+   * Parses the dive again from its original file when a newer parser is installed, keeping details and
+   * review. True when it did; an outdated dive whose original is gone or unreadable stays as it was.
+   */
+  private async reparse(record: DiveRecord): Promise<boolean> {
+    if (record.parserVersion >= PARSER_VERSION) return false;
     let dive: Dive | undefined;
     try {
+      const data = await this.original(record);
       dive = data && parseUddf(data).find((d) => fingerprint(d) === record.id);
     } catch {
       dive = undefined; // keep what was parsed before
     }
-    if (dive) {
-      record.dive = dive;
-      record.parserVersion = PARSER_VERSION;
-    }
+    if (!dive) return false;
+    record.dive = dive;
+    record.parserVersion = PARSER_VERSION;
+    return true;
   }
 
   /** Copies a record as it is (another store's copy), without changing it. */

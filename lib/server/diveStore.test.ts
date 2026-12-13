@@ -2,12 +2,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fingerprint } from "../dive";
 import { analyzeRecord } from "../record";
 import { PARSER_VERSION, parseUddf, UddfParseError } from "../uddf";
-import { DiveNotFoundError, DiveStore } from "./diveStore";
-import { LockTimeoutError, withLock } from "./files";
+import { DiveNotFoundError, DiveStore, settleUpgrades } from "./diveStore";
+import { LockTimeoutError, STALE_MS, withLock } from "./files";
 import { migrateFromPython } from "./migrate";
 import { dataDir, divesDir, pythonDbPath } from "./paths";
 import { isolateEnv, restoreEnv } from "../../test-env";
@@ -98,6 +98,47 @@ describe("DiveStore", () => {
     expect(record.dive.samples.length).toBeGreaterThan(0);
     expect(record.details.site).toBe("Koparki");
     expect(record.review?.markdown).toBe("kept");
+
+    // The read wrote nothing; the upgraded dive is saved afterwards, in the background.
+    expect(JSON.parse(fs.readFileSync(file, "utf8")).parserVersion).toBe(1);
+    await settleUpgrades();
+    const saved = JSON.parse(fs.readFileSync(path.join(divesDir(), fs.readdirSync(divesDir())[0]), "utf8"));
+    expect(saved).toMatchObject({ parserVersion: PARSER_VERSION, details: { site: "Koparki" }, review: { markdown: "kept" } });
+    expect(saved.dive.samples.length).toBeGreaterThan(0);
+  });
+
+  it("saves the dives upgraded by a new parser one at a time", async () => {
+    const ids = (await store.importFile("spring.uddf", SPRING)).added;
+    for (const name of fs.readdirSync(divesDir())) {
+      const file = path.join(divesDir(), name);
+      fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), parserVersion: 1 }));
+    }
+    const backend = store.backend;
+    let writing = 0;
+    let most = 0;
+    const write = backend.write.bind(backend);
+    backend.write = async (...args) => {
+      most = Math.max(most, ++writing);
+      try {
+        return await write(...args);
+      } finally {
+        writing--;
+      }
+    };
+    await Promise.all([store.list(), store.list(), store.get(ids[0])]);
+    await settleUpgrades();
+    expect(most).toBe(1);
+    expect(fs.readdirSync(divesDir()).map((n) => JSON.parse(fs.readFileSync(path.join(divesDir(), n), "utf8")).parserVersion)).toEqual(
+      ids.map(() => PARSER_VERSION),
+    );
+  });
+
+  it("hands out copies: changing a listed dive doesn't change the log", async () => {
+    const [id] = (await store.importFile("sw.uddf", SHEARWATER)).added;
+    const [listed] = await store.list();
+    listed.details.site = "changed in memory";
+    (await store.get(id))!.details.buddy = "nobody";
+    expect((await store.get(id))!.details).toEqual({});
   });
 
   it("keeps an outdated dive as it is when its original file is gone", async () => {
@@ -135,6 +176,43 @@ describe("withLock", () => {
     const old = new Date(Date.now() - 60_000);
     fs.utimesSync(stale, old, old);
     expect(await withLock("y", async () => "ran")).toBe("ran");
+    expect(fs.existsSync(stale)).toBe(false);
+  });
+
+  it("lets two waiters take over a stale lock one at a time", async () => {
+    fs.mkdirSync(path.join(home, "locks"), { recursive: true });
+    const stale = path.join(home, "locks", "s.lock");
+    fs.writeFileSync(stale, "crashed");
+    const old = new Date(Date.now() - STALE_MS - 30_000);
+    fs.utimesSync(stale, old, old);
+    let inside = 0;
+    let most = 0;
+    const hold = () =>
+      withLock("s", async () => {
+        most = Math.max(most, ++inside);
+        await new Promise((r) => setTimeout(r, 30));
+        inside--;
+      });
+    await Promise.all([hold(), hold(), hold()]);
+    expect(most).toBe(1);
+    expect(fs.readdirSync(path.join(home, "locks"))).toEqual([]);
+  });
+
+  it("keeps its lock fresh during a long save, and leaves a lock that isn't its own", async () => {
+    const file = path.join(home, "locks", "t.lock");
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    try {
+      await withLock("t", async () => {
+        const old = new Date(Date.now() - STALE_MS - 30_000);
+        fs.utimesSync(file, old, old);
+        vi.advanceTimersByTime(6_000);
+        await vi.waitFor(() => expect(Date.now() - fs.statSync(file).mtimeMs).toBeLessThan(STALE_MS));
+        fs.writeFileSync(file, "someone else"); // as if another process had taken it over
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(fs.readFileSync(file, "utf8")).toBe("someone else");
   });
 
   it("gives up when another process holds the lock too long", async () => {
