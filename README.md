@@ -33,6 +33,10 @@ seconds on Google Drive).
   it, and its tank's volume when the dive computer doesn't record one, so the gas consumption works
   straight away. A dive on a day a TripDeck trip card planned one site gets that site, the trip's
   place and the card's gas. The site field suggests the day's cards first, then your own sites.
+- **On the trip,** from the dives actually logged (on the dashboard and on the phone, offline): when
+  you may fly (DAN: 12 h after one no-stop dive, 18 h after several dives or days, 24 h after a deco
+  dive), the days of diving in a row with a rest day suggested after four, and the dives of the last
+  24 hours still missing the lead and how they felt.
 - **Ready to go** (a trip's page): your documents (dive medical, insurance, nitrox card, saved with
   their expiry in the logbook) checked against the trip's last day, and what a dive trip usually
   needs that isn't saved. Each suit is checked against the water you type in, from how it felt on

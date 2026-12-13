@@ -322,6 +322,7 @@ export function App() {
         diveDay={diveDay}
         now={now}
         latestMissing={latestRecord ? missingDetails(latestRecord) : []}
+        records={merged.dives}
       />
     );
   }

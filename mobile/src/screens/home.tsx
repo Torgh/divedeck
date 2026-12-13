@@ -7,6 +7,8 @@ import { rich } from "@/lib/i18n/rich";
 import { useT } from "@/lib/i18n/useLang";
 import type { Key } from "@/lib/i18n";
 import { type DiveRecord, effectiveDive } from "@/lib/record";
+import { diveStreak, noFlyFromLog, stillToFill } from "@/lib/onTrip";
+import { localNow, OnTripNow } from "@/components/OnTripNow";
 import { type TripRow, type TripView } from "@/lib/tripViews";
 import { type LogView } from "@/lib/views";
 import { SignInNotice } from "./notices";
@@ -62,6 +64,7 @@ export function Home({
   diveDay,
   now,
   latestMissing,
+  records,
 }: {
   log: LogView;
   next: TripRow | null;
@@ -70,6 +73,8 @@ export function Home({
   diveDay: TripView | null;
   now: Date;
   latestMissing: Key[];
+  /** Every dive, for flying after diving and days in a row (offline). */
+  records: DiveRecord[];
 }) {
   const t = useT();
   const latest = log.dives[log.dives.length - 1];
@@ -81,6 +86,12 @@ export function Home({
       {signIn && <SignInNotice />}
       <OnPhoneNotice count={onPhone} />
       {latest && <FinishDive dive={latest} missing={latestMissing} now={now} />}
+      <OnTripNow
+        noFly={noFlyFromLog(records, localNow(now))}
+        streak={diveStreak(records, localNow(now).slice(0, 10))}
+        toFill={stillToFill(records, localNow(now)).filter((d) => d.id !== latest?.id)}
+        diveHref={(id) => `#/dives/${id}`}
+      />
       {diveDay && <TodayDives trip={diveDay} now={now} />}
       {next && <TripCard trip={next} />}
       {latest ? (
