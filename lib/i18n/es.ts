@@ -893,6 +893,10 @@ export const es: Messages = {
     note: "Se guarda en este navegador. Hasta que elijas uno, DiveDeck usa el idioma de tu navegador. Tu compañero responde en el idioma en que escribas.",
   },
   settings: {
+    exportLog: "Exportar el registro",
+    exportLogHelp: "Tus inmersiones para otros programas: una tabla para una hoja de cálculo (una fila por inmersión, unidades métricas) o un archivo UDDF con todos los perfiles para otro registro como Subsurface o MacDive.",
+    exportCsv: "Tabla (CSV)",
+    exportUddf: "Archivo de registro (UDDF)",
     connected: "Conectado: {name} lee esta bitácora.",
     python: "{name} aún ejecuta el servidor de la versión en Python, que lee la base de datos antigua. Cámbialo en un terminal:",
     otherServer: "{name} tiene un servidor llamado divedeck que no es de esta aplicación. Sustitúyelo en un terminal:",

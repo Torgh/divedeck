@@ -1004,6 +1004,10 @@ export const pl: Messages = {
     note: "Zapisany w tej przeglądarce. Dopóki go nie wybierzesz, DiveDeck używa języka przeglądarki. Kompan odpowiada w języku, w którym piszesz.",
   },
   settings: {
+    exportLog: "Eksport dziennika",
+    exportLogHelp: "Twoje nurkowania dla innych programów: tabela do arkusza (jeden wiersz na nurkowanie, jednostki metryczne) albo plik UDDF ze wszystkimi profilami do innego dziennika, np. Subsurface czy MacDive.",
+    exportCsv: "Tabela (CSV)",
+    exportUddf: "Plik dziennika (UDDF)",
     connected: "Połączono: {name} czyta ten dziennik.",
     python: "{name} wciąż używa serwera wersji w Pythonie, który czyta starą bazę. Przełącz go w terminalu:",
     otherServer: "{name} ma serwer o nazwie divedeck, który nie należy do tej aplikacji. Zastąp go w terminalu:",

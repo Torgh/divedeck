@@ -29,6 +29,10 @@ seconds on Google Drive).
   page or by telling your companion. A tank size gives the dive its gas consumption; the gas gives
   ppO2, CNS and END. *To sort out* lists what is still missing, and the dashboard saves a tank size or
   a gas for every dive that misses it in one go.
+- **Export the log** (*Settings → Export the log*): a CSV table for a spreadsheet (one row per dive,
+  metric units, opens in Excel with Polish and Spanish letters), or one UDDF file with every dive and
+  its profile, gases, tanks and sites for another dive log (Subsurface, MacDive…). DiveDeck reads its
+  own UDDF back as the same dives.
 - **A dive by hand,** without a dive computer's file (a rented computer, a flat battery, an old paper
   logbook): *Dive log → Add a dive by hand*, or tell your companion (`add_dive`). Date and time, max
   depth and time, and what you know of the average depth, the tank, the gas and the site. With no

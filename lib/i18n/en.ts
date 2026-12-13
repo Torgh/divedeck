@@ -842,6 +842,10 @@ export const en = {
     note: "Saved in this browser. Until you pick one, DiveDeck follows your browser's language. Your companion answers in the language you write in.",
   },
   settings: {
+    exportLog: "Export the log",
+    exportLogHelp: "Your dives for other programs: a table for a spreadsheet (one row per dive, metric units), or a UDDF file with every profile for another dive log such as Subsurface or MacDive.",
+    exportCsv: "Table (CSV)",
+    exportUddf: "Dive log file (UDDF)",
     connected: "Connected: {name} reads this dive log.",
     python: "{name} still runs the Python version's server, which reads the old database. Switch it over in a terminal:",
     otherServer: "{name} has a server called divedeck that isn't this app's. Replace it in a terminal:",
