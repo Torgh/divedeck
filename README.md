@@ -287,7 +287,7 @@ Settings can also install a shorter `/dive-review` command for all Claude Code s
 | `update_kit` | Add or change your body data, gear, sets and the water at dive sites; remove gear or sets |
 | `estimate_weighting` | The lead for a set in a water (or at a site), part by part, corrected by your dives, with what is missing and how to check it |
 | `save_dive_summary` | Store the debrief so the app shows it |
-| `prepare_dive` | Get ready for a planned dive (site, depth, gas, date) from the log: experience, gas plan, ppO2/MOD, recurring problems |
+| `prepare_dive` | Get ready for a planned dive (site, depth, gas, date, tank) from the log: experience, gas plan (rock bottom and the turn by thirds, from the diver's RMV and their tank), ppO2/MOD, recurring problems |
 | `save_trip_plan` | Store a TripDeck trip's dive cards with the preparation and verdict for each, the trip's flights, and the logged dives the cards turned into; answers each card's link for TripDeck |
 | `get_trip_plans` | The saved trips; one trip's cards, verdicts and flights, with the dives logged on each card's day, its dive shop and the sites proposed |
 | `find_dive_sites` | The dive sites OpenStreetMap knows around a place (the dive shop): distance, depths, type, entry, difficulty |

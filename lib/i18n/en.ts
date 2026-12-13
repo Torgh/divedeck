@@ -108,6 +108,8 @@ export const en = {
     airNarcosis: "Air at {depth} m: expect narcosis (END {end} m).",
     endNarcosis: "END {end} m at {depth} m: narcosis is worth planning for.",
     noRmv: "No gas consumption in the log: fill in tank volumes (update_dive) to plan gas from the diver's RMV.",
+    notEnoughGas: "The plan doesn't have enough gas: {start} bar doesn't cover the rock bottom of {rb} bar at {depth} m. Use a bigger tank, a full fill, or a shallower plan.",
+    turnAt: "Gas plan: turn at {turn} bar (thirds), start the ascent by {rb} bar at the latest (rock bottom). From a {tank} L tank at {start} bar and the diver's RMV of {rmv} L/min.",
     twoDives: plural({ other: "{n} dives in this outing: plan the surface interval and the second dive shallower than the first." }),
     firstAtSite: "First dive at {site} in the log.",
     ui: {
@@ -159,6 +161,9 @@ export const en = {
       noRepeat: "no problem repeats in your last dives",
       gasPlan: "Gas plan",
       noRmv: "No RMV yet",
+      turnLabel: "Turn / rock bottom",
+      turnNote: "{tank} L at {start} bar · {min} min at depth",
+      noTank: "Tank unknown",
       rmvFrom: plural({ one: "your RMV, from {n} dive", other: "your RMV, from {n} dives" }),
       addTanks: "add your tank sizes",
       addTanksPc: "add your tank sizes on the PC",

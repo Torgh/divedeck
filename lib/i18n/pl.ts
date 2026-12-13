@@ -147,6 +147,8 @@ export const pl: Messages = {
     airNarcosis: "Powietrze na {depth} m: spodziewaj się narkozy (END {end} m).",
     endNarcosis: "END {end} m na {depth} m: narkozę warto uwzględnić w planie.",
     noRmv: "Brak zużycia gazu w dzienniku: uzupełnij pojemności butli (update_dive), by planować gaz z RMV nurka.",
+    notEnoughGas: "W planie brakuje gazu: {start} bar nie pokrywa rock bottom {rb} bar na {depth} m. Weź większą butlę, pełne nabicie lub zaplanuj płycej.",
+    turnAt: "Plan gazu: zawróć przy {turn} bar (zasada ⅓), zacznij wynurzanie najpóźniej przy {rb} bar (rock bottom). Z butli {tank} L nabitej na {start} bar i RMV nurka {rmv} L/min.",
     twoDives: plural({
       one: "{n} nurkowanie w tym wyjściu.",
       few: "{n} nurkowania w tym wyjściu: zaplanuj przerwę powierzchniową, a drugie nurkowanie płycej niż pierwsze.",
@@ -213,6 +215,9 @@ export const pl: Messages = {
       noRepeat: "żaden problem nie powtarza się w ostatnich nurkowaniach",
       gasPlan: "Plan gazu",
       noRmv: "Jeszcze bez RMV",
+      turnLabel: "Zawrót / rock bottom",
+      turnNote: "{tank} L na {start} bar · {min} min na głębokości",
+      noTank: "Nieznana butla",
       rmvFrom: plural({
         one: "Twoje RMV, z {n} nurkowania",
         few: "Twoje RMV, z {n} nurkowań",
