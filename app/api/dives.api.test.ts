@@ -7,6 +7,7 @@ import {
   PATCH as patchDive,
 } from "./dives/[id]/route";
 import { GET as getBin } from "./dives/bin/route";
+import { GET as getYear } from "./year/route";
 import { POST as fixClock } from "./dives/[id]/clock/route";
 import { GET as getToday } from "./dives/today/route";
 import {
@@ -175,6 +176,14 @@ describe("API: dives", () => {
     expect(await read(await move(60))).toEqual([200, { start: "2000-01-01T01:10:00", clockShiftMin: 60 }]);
     expect((await read(await move(0)))[0]).toBe(400);
     expect((await read(await move(60, "f".repeat(24))))[0]).toBe(404);
+  });
+
+  it("sums up a year of diving", async () => {
+    await addDive(json("/api/dives", "POST", { start: "2026-03-02T09:00", maxDepthM: 18, durationMin: 50, site: "Reef" }), {});
+    const [, year] = await read(await getYear(req("/api/year"), {}));
+    expect(year).toMatchObject({ years: [2026], summary: { year: 2026, dives: 1, newSites: ["Reef"] } });
+    expect((await read(await getYear(req("/api/year?year=1999"), {})))[1].summary.dives).toBe(0);
+    expect((await read(await getYear(req("/api/year?year=soon"), {})))[0]).toBe(400);
   });
 
   it("adds a dive by hand, refusing what can't be a dive", async () => {

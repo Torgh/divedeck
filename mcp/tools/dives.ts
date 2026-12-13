@@ -1,4 +1,5 @@
 import { kitReminders } from "../../lib/kitReminders";
+import { divingYears, yearSummary } from "../../lib/yearSummary";
 import { applyClockShift, clockFindings, MAX_SHIFT_MIN } from "../../lib/clockCheck";
 import { localNow } from "../../lib/onTrip";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -264,6 +265,21 @@ export function registerDiveTools(server: McpServer) {
       const { record } = await find(dive_id);
       const saved = await store().update(record.id, (r) => applyClockShift(r, shift_minutes));
       return { dive_id: saved.id, start: saved.dive.start, clock_shift_min: saved.details.clockShiftMin ?? 0 };
+    }),
+  );
+
+  server.registerTool(
+    "get_year_summary",
+    {
+      title: "A year of diving",
+      description: DESCRIPTIONS.get_year_summary,
+      inputSchema: { year: z.number().int().min(1950).max(2100).optional().describe("The year; the latest with dives when left out.") },
+      annotations: READ_ONLY,
+    },
+    tool(async ({ year }: { year?: number }) => {
+      const records = await store().list();
+      const years = divingYears(records);
+      return snakeKeys({ years, ...yearSummary(records, year ?? years[0] ?? new Date().getFullYear()) });
     }),
   );
 
