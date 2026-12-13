@@ -367,6 +367,15 @@ export class DiveStore {
     });
   }
 
+  /** Adds a dive logged by hand (manualDive.ts). */
+  async addManual(record: DiveRecord): Promise<DiveRecord> {
+    return withLock(record.id, async () => {
+      if (await this.read(record.id)) throw new Error(`A dive with id ${record.id} is already in the log.`);
+      await this.write(record);
+      return record;
+    });
+  }
+
   /** Copies a record as it is (another store's copy), without changing it. */
   async put(record: DiveRecord): Promise<void> {
     await withLock(record.id, () => this.write(record));

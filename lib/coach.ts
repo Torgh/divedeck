@@ -147,6 +147,8 @@ export const DESCRIPTIONS = {
   import_uddf:
     "Import a UDDF dive computer export (a .uddf file, or a folder of them) into the dive log. Duplicate dives are skipped.",
   save_dive_summary: "Save a coaching summary (Markdown) for a dive so it shows up in the app.",
+  add_dive:
+    "Log a dive by hand, without a dive computer's file: a rented computer, a flat battery, or an entry from the diver's paper logbook. Needs the start (date and time), the max depth and the time; add what the diver knows (average depth, tank size and pressures, gas, site, buddy, notes). It has no profile, so only depth, time and gas are analysed. Ask for what you don't know; never invent values. A UDDF file, when there is one, is better: use import_uddf.",
   update_dive:
     "Fill in what the dive computer doesn't record: dive site, location, buddy, notes, the main tank's volume (litres) " +
     "and gas (e.g. air, EAN32, Tx 18/45), the gear set dived with (from get_kit), the lead carried (kg), the water when it differs from the site's, " +

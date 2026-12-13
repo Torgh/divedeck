@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import { DESCRIPTIONS, diveAnalysis, diveGear, diveProfile, listDives, overview, progressTrend } from "../../lib/coach";
+import { manualDive } from "../../lib/manualDive";
 import { analyzeRecord, parseGas } from "../../lib/record";
 import { findSet, KitInputError } from "../../lib/kit";
 import { migrateFromPython } from "../../lib/server/migrate";
@@ -185,6 +186,70 @@ export function registerDiveTools(server: McpServer) {
         finding_titles: findings.map((f) => f.title),
         gear: diveGear(updated, kit),
       };
+    }),
+  );
+
+  server.registerTool(
+    "add_dive",
+    {
+      title: "Log a dive by hand",
+      description: DESCRIPTIONS.add_dive,
+      inputSchema: {
+        start: z.string().describe("Local date and time it started, YYYY-MM-DDTHH:MM."),
+        max_depth_m: z.number().describe("Max depth, metres."),
+        duration_min: z.number().describe("Dive time, minutes."),
+        avg_depth_m: z.number().optional().describe("Average depth, metres, when known (gives a better gas consumption)."),
+        tank_volume_l: z.number().positive().max(100).optional().describe("Tank volume, litres (24 for twin 12s)."),
+        start_bar: z.number().min(0).max(400).optional(),
+        end_bar: z.number().min(0).max(400).optional(),
+        gas: z.string().max(40).optional().describe("air, EAN32, Tx 18/45…"),
+        min_temp_c: z.number().optional().describe("Coldest water temperature, °C."),
+        site: z.string().max(2000).optional(),
+        location: z.string().max(2000).optional(),
+        buddy: z.string().max(2000).optional(),
+        notes: z.string().max(2000).optional(),
+      },
+      annotations: { ...WRITES, idempotentHint: false },
+    },
+    tool(async (args: {
+      start: string;
+      max_depth_m: number;
+      duration_min: number;
+      avg_depth_m?: number;
+      tank_volume_l?: number;
+      start_bar?: number;
+      end_bar?: number;
+      gas?: string;
+      min_temp_c?: number;
+      site?: string;
+      location?: string;
+      buddy?: string;
+      notes?: string;
+    }) => {
+      const gas = args.gas?.trim() ? parseGas(args.gas) : undefined;
+      if (gas === null) throw new Error(`Can't read the gas "${args.gas}". Write it like air, EAN32 or Tx 18/45.`);
+      const record = await store().addManual(
+        manualDive(
+          {
+            start: args.start,
+            maxDepthM: args.max_depth_m,
+            durationMin: args.duration_min,
+            avgDepthM: args.avg_depth_m,
+            tankVolumeL: args.tank_volume_l,
+            startBar: args.start_bar,
+            endBar: args.end_bar,
+            minTempC: args.min_temp_c,
+            site: args.site,
+            location: args.location,
+            buddy: args.buddy,
+            notes: args.notes,
+            ...(gas ? { gas } : {}),
+          },
+          new Date().toISOString(),
+        ),
+      );
+      const { metrics } = analyzeRecord(record);
+      return { added: true, dive_id: record.id, rmv_l_min: metrics.rmvLMin, note: "Logged by hand: no profile, so ascent and stops aren't analysed." };
     }),
   );
 

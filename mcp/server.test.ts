@@ -58,7 +58,7 @@ describe.skipIf(!bun)("MCP server", () => {
   it("offers the coach tools and prompts", async () => {
     const tools = (await client.listTools()).tools.map((t) => t.name).sort();
     expect(tools).toEqual([
-      "choose_dive_sites", "estimate_weighting", "find_dive_sites", "get_dive_analysis", "get_dive_profile", "get_kit", "get_overview", "get_progress_trend",
+      "add_dive", "choose_dive_sites", "estimate_weighting", "find_dive_sites", "get_dive_analysis", "get_dive_profile", "get_kit", "get_overview", "get_progress_trend",
       "get_site_conditions", "get_trip_plans", "import_uddf", "list_dives", "migrate_from_python", "prepare_dive", "propose_dive_sites", "save_dive_summary",
       "save_site_profile", "save_trip_plan", "update_dive", "update_kit",
     ]);

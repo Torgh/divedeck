@@ -1,0 +1,97 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { type FormEvent, useState } from "react";
+import { api } from "@/components/useLive";
+import { useT } from "@/lib/i18n/useLang";
+
+const FIELDS = ["start", "maxDepthM", "durationMin", "avgDepthM", "tankVolumeL", "startBar", "endBar", "gas", "minTempC", "site", "location", "buddy", "notes"] as const;
+type Field = (typeof FIELDS)[number];
+const NUMBERS: Field[] = ["maxDepthM", "durationMin", "avgDepthM", "tankVolumeL", "startBar", "endBar", "minTempC"];
+
+/** A dive logged by hand: a rented computer, a flat battery, an old paper logbook. */
+export default function NewDive() {
+  const t = useT();
+  const router = useRouter();
+  const [form, setForm] = useState<Record<Field, string>>(() => Object.fromEntries(FIELDS.map((f) => [f, ""])) as Record<Field, string>);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const set = (key: Field) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value });
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    setFailure(null);
+    const body: Record<string, string | number> = {};
+    for (const f of FIELDS) {
+      const value = form[f].trim();
+      if (!value) continue;
+      if (NUMBERS.includes(f)) {
+        const n = Number(value.replace(",", "."));
+        if (!Number.isFinite(n)) return setFailure(t("manual.notNumber", { field: t(`manual.${f}`) }));
+        body[f] = n;
+      } else body[f] = value;
+    }
+    setSaving(true);
+    try {
+      const { id } = await api<{ id: string }>("/api/dives", "POST", body);
+      router.push(`/dives/${id}`);
+    } catch (err) {
+      setFailure((err as Error).message);
+      setSaving(false);
+    }
+  }
+
+  const input = (f: Field, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
+    <label key={f}>
+      {t(`manual.${f}`)}
+      <input value={form[f]} onChange={set(f)} inputMode={NUMBERS.includes(f) ? "decimal" : undefined} {...extra} />
+    </label>
+  );
+
+  return (
+    <div className="stack" style={{ gap: "1.25rem" }}>
+      <div>
+        <Link className="back" href="/dives">
+          ‹ {t("nav.log")}
+        </Link>
+        <h1>{t("manual.title")}</h1>
+        <p className="secondary">{t("manual.help")}</p>
+      </div>
+      <form className="card stack" onSubmit={save}>
+        <h2>{t("manual.dive")}</h2>
+        <div className="form">
+          {input("start", { type: "datetime-local", required: true })}
+          {input("maxDepthM", { required: true, placeholder: "18" })}
+          {input("durationMin", { required: true, placeholder: "45" })}
+          {input("avgDepthM", { placeholder: t("manual.ifKnown") })}
+          {input("minTempC", { placeholder: t("manual.ifKnown") })}
+        </div>
+        <h2>{t("manual.tankGas")}</h2>
+        <div className="form">
+          {input("tankVolumeL", { placeholder: "12" })}
+          {input("startBar", { placeholder: "200" })}
+          {input("endBar", { placeholder: "60" })}
+          {input("gas", { placeholder: "air, EAN32" })}
+        </div>
+        <h2>{t("manual.where")}</h2>
+        <div className="form">
+          {input("site")}
+          {input("location")}
+          {input("buddy")}
+          <label>
+            {t("manual.notes")}
+            <textarea value={form.notes} onChange={set("notes")} rows={3} />
+          </label>
+        </div>
+        <div className="row">
+          <button className="button primary" type="submit" disabled={saving}>
+            {t("manual.save")}
+          </button>
+          <span className="muted">{t("manual.noProfile")}</span>
+        </div>
+        {failure && <div className="error">{failure}</div>}
+      </form>
+    </div>
+  );
+}

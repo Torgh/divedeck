@@ -49,6 +49,10 @@ export interface Dive {
   tanks: Tank[];
   samples: Sample[];
   computer: string | null;
+  /** Logged by hand, without a dive computer's file: no profile. */
+  manual?: true;
+  /** Only on a dive logged by hand, when the diver knows it (a computer's profile gives its own). */
+  avgDepthM?: number;
 }
 
 export function nitrogen(mix: GasMix): number {

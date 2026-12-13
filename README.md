@@ -29,6 +29,10 @@ seconds on Google Drive).
   page or by telling your companion. A tank size gives the dive its gas consumption; the gas gives
   ppO2, CNS and END. *To sort out* lists what is still missing, and the dashboard saves a tank size or
   a gas for every dive that misses it in one go.
+- **A dive by hand,** without a dive computer's file (a rented computer, a flat battery, an old paper
+  logbook): *Dive log → Add a dive by hand*, or tell your companion (`add_dive`). Date and time, max
+  depth and time, and what you know of the average depth, the tank, the gas and the site. With no
+  profile, the analysis checks only depth, time and gas.
 - **Delete a dive** on its page: it goes to the bin at the bottom of the dive log, where it can be
   restored, with everything filled in, for 30 days (importing its file again also brings it back). The
   sample dives can be taken out on the Import page in one go. A dive that should stay in the log but

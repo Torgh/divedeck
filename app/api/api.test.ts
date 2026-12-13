@@ -6,7 +6,7 @@ import { DELETE as deleteDive, GET as getDive, PATCH as patchDive } from "./dive
 import { GET as getBin } from "./dives/bin/route";
 import { GET as getVersions, POST as restoreVersion } from "./dives/[id]/history/route";
 import { DELETE as purgeDive, POST as restoreDive } from "./dives/bin/[id]/route";
-import { GET as getDives } from "./dives/route";
+import { GET as getDives, POST as addDive } from "./dives/route";
 import { GET as exportLog, POST as writePhoneFile } from "./export/route";
 import { POST as importFiles } from "./import/route";
 import { GET as getKit, PUT as putKit } from "./kit/route";
@@ -114,6 +114,16 @@ describe("API", () => {
     await restoreVersion(json(`/api/dives/${id}/history`, "POST", { replacedAt: list.versions[0].replacedAt }), ctx(id));
     expect((await read(await getDive(req(`/api/dives/${id}`), ctx(id))))[1].details).toMatchObject({ site: "Koparki", buddy: "Ola" });
     expect((await read(await getVersions(req("/api/dives/nope/history"), ctx("nope"))))[0]).toBe(404);
+  });
+
+  it("adds a dive by hand, refusing what can't be a dive", async () => {
+    const [status, { id }] = await read(await addDive(json("/api/dives", "POST", { start: "2026-07-02T10:30", maxDepthM: 18, durationMin: 45, gas: "EAN32", site: "Koparki" }), {}));
+    expect(status).toBe(200);
+    const [, dive] = await read(await getDive(req(`/api/dives/${id}`), ctx(id)));
+    expect(dive.details).toMatchObject({ site: "Koparki", gas: { o2: 0.32, he: 0 } });
+    expect(dive.findings.map((f: { title: string }) => f.title)).toContain("Logged by hand");
+    expect((await read(await addDive(json("/api/dives", "POST", { start: "2026-07-02T10:30", maxDepthM: 18, durationMin: 45, gas: "fizzy" }), {})))[0]).toBe(400);
+    expect((await read(await addDive(json("/api/dives", "POST", { start: "2026-07-02", maxDepthM: 18, durationMin: 45 }), {})))[0]).toBe(400);
   });
 
   it("imports uploaded files, reporting unreadable ones", async () => {
