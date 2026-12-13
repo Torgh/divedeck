@@ -17,14 +17,26 @@ const LINKS: { href: string; label: Key; icon: string }[] = [
   { href: "/trips", label: "nav.trips", icon: "trips" },
   { href: "/gear", label: "nav.gear", icon: "gear" },
 ];
-const MORE_LINKS: typeof LINKS = [
-  { href: "/sites", label: "nav.sites", icon: "sites" },
-  { href: "/logbook", label: "nav.logbook", icon: "logbook" },
-  { href: "/year", label: "nav.year", icon: "year" },
-  { href: "/import", label: "nav.import", icon: "import" },
-  { href: "/companion", label: "nav.companion", icon: "companion" },
-  { href: "/settings", label: "nav.settings", icon: "settings" },
+/** The rest, in two groups: the diver's own log, and the tools around it. */
+export const MORE_GROUPS: { label: Key; links: typeof LINKS }[] = [
+  {
+    label: "nav.groupLog",
+    links: [
+      { href: "/sites", label: "nav.sites", icon: "sites" },
+      { href: "/logbook", label: "nav.logbook", icon: "logbook" },
+      { href: "/year", label: "nav.year", icon: "year" },
+    ],
+  },
+  {
+    label: "nav.groupTools",
+    links: [
+      { href: "/import", label: "nav.import", icon: "import" },
+      { href: "/companion", label: "nav.companion", icon: "companion" },
+      { href: "/settings", label: "nav.settings", icon: "settings" },
+    ],
+  },
 ];
+const MORE_LINKS = MORE_GROUPS.flatMap((g) => g.links);
 
 type Storage = { active: "local" | "onedrive" | "google"; location: string };
 
@@ -102,7 +114,14 @@ export function Nav() {
           {t("nav.more")}
         </button>
         <div className="more-links" id="more-links">
-          {MORE_LINKS.map(link)}
+          {MORE_GROUPS.map((g) => (
+            <div key={g.label} className="nav-group" role="group" aria-labelledby={`group-${g.label}`}>
+              <span className="nav-group-label" id={`group-${g.label}`}>
+                {t(g.label)}
+              </span>
+              {g.links.map(link)}
+            </div>
+          ))}
         </div>
         {live}
       </nav>

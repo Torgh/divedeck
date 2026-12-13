@@ -251,6 +251,8 @@ export const en = {
     none: "none",
   },
   nav: {
+    groupLog: "My log",
+    groupTools: "Tools",
     year: "Year",
     logbook: "Logbook",
     sites: "Sites",
