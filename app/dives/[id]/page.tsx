@@ -1,6 +1,7 @@
 "use client";
 
 import { DRILLS } from "@/lib/drills";
+import { Tabs } from "@/components/Tabs";
 import { SaveError, SaveStatus, useSaveState } from "@/components/SaveStatus";
 import { formatShift } from "@/lib/clockCheck";
 import type { SiteSuggestion } from "@/lib/diveDefaults";
@@ -485,6 +486,9 @@ function InLog({ data, onChanged }: { data: Data; onChanged: () => void }) {
   );
 }
 
+/** Other places a link may point at, and the tab that holds them. */
+const TAB_ALIASES: Record<string, string> = { profile: "analysis", debrief: "analysis", conditions: "went", "went-h": "went", "memories-h": "memories", "in-log": "details" };
+
 export default function DivePage() {
   const { id } = useParams<{ id: string }>();
   const { show } = useUnits();
@@ -552,54 +556,74 @@ export default function DivePage() {
         </div>
       ))}
 
-      <section className="card verdict" aria-label={t("dive.score")}>
-        <ScoreRing score={metrics.score} />
-        <div style={{ flex: "1 1 320px" }}>
-          <p className="headline">{headline(shown, t)}</p>
-          <div className="row" style={{ gap: "0.5rem" }}>
-            {shown.map((f, i) => (
-              <FindingBadge key={`${f.title}${i}`} finding={f} />
-            ))}
-          </div>
-        </div>
-      </section>
+      <Tabs
+        label={t("dive.tabs")}
+        tabs={[
+          { id: "analysis", label: t("dive.tab.analysis") },
+          { id: "went", label: t("dive.tab.went"), dot: !data.details.feltTemp },
+          { id: "memories", label: t("dive.tab.memories") },
+          { id: "details", label: t("dive.tab.details"), dot: !data.details.site && !data.dive.site },
+        ]}
+        aliases={TAB_ALIASES}
+      >
+        {(tab) =>
+          tab === "analysis" ? (
+            <>
+              <section className="card verdict" aria-label={t("dive.score")}>
+                <ScoreRing score={metrics.score} />
+                <div style={{ flex: "1 1 320px" }}>
+                  <p className="headline">{headline(shown, t)}</p>
+                  <div className="row" style={{ gap: "0.5rem" }}>
+                    {shown.map((f, i) => (
+                      <FindingBadge key={`${f.title}${i}`} finding={f} />
+                    ))}
+                  </div>
+                </div>
+              </section>
 
-      <section className="card" aria-labelledby="profile-h">
-        <h2 id="profile-h">{t("summary.profile")}</h2>
-        <ProfileCharts view={data} />
-      </section>
+              <section className="card" aria-labelledby="profile-h">
+                <h2 id="profile-h">{t("summary.profile")}</h2>
+                <ProfileCharts view={data} />
+              </section>
 
-      <MetricCards data={data} detailsHref="#details" />
+              <MetricCards data={data} detailsHref="#details" />
 
-      <DebriefAndFindings data={data} onSaved={reload} />
-
-      <HowItWent key={JSON.stringify(data.details)} data={data} onChanged={reload} />
-      <Memories data={data} onChanged={reload} />
-
-      <Conditions data={data} onChanged={reload} />
-
-      <section className="card" id="details" aria-labelledby="details-h">
-        <h2 id="details-h">{t("dive.details")}</h2>
-        <p className="muted">{t("dive.detailsHelp")}</p>
-        <DetailsForm key={JSON.stringify(data.details) + (kit ? "k" : "")} id={data.id} details={data.details} site={data.dive.site} kit={kit} onSaved={reload} siteSuggestions={data.siteSuggestions} />
-        {data.tanks.length > 0 && (
-          <p className="muted">
-            {t("dive.tanks", {
-              tanks: data.tanks
-                .map(
-                  (k) =>
-                    `${k.volumeL ? show("volume", k.volumeL) : t("dive.volumeUnknown")}, ${k.startBar !== null ? `${show("pressure", k.startBar)} → ${show("pressure", k.endBar)}` : t("dive.noPressure")}${k.gas ? `, ${k.gas}` : ""}`,
-                )
-                .join("; "),
-            })}
-          </p>
-        )}
-        <p className="muted">
-          {t("dive.imported", { file: data.source.fileName, date: formatDate(data.importedAt.slice(0, 19), false, lang) })} · id <code>{data.id}</code>
-        </p>
-      </section>
-
-      <InLog data={data} onChanged={reload} />
+              <DebriefAndFindings data={data} onSaved={reload} />
+            </>
+          ) : tab === "went" ? (
+            <>
+              <HowItWent key={JSON.stringify(data.details)} data={data} onChanged={reload} />
+              <Conditions data={data} onChanged={reload} />
+            </>
+          ) : tab === "memories" ? (
+            <Memories data={data} onChanged={reload} />
+          ) : (
+            <>
+              <section className="card" id="details" aria-labelledby="details-h">
+                <h2 id="details-h">{t("dive.details")}</h2>
+                <p className="muted">{t("dive.detailsHelp")}</p>
+                <DetailsForm key={JSON.stringify(data.details) + (kit ? "k" : "")} id={data.id} details={data.details} site={data.dive.site} kit={kit} onSaved={reload} siteSuggestions={data.siteSuggestions} />
+                {data.tanks.length > 0 && (
+                  <p className="muted">
+                    {t("dive.tanks", {
+                      tanks: data.tanks
+                        .map(
+                          (k) =>
+                            `${k.volumeL ? show("volume", k.volumeL) : t("dive.volumeUnknown")}, ${k.startBar !== null ? `${show("pressure", k.startBar)} → ${show("pressure", k.endBar)}` : t("dive.noPressure")}${k.gas ? `, ${k.gas}` : ""}`,
+                        )
+                        .join("; "),
+                    })}
+                  </p>
+                )}
+                <p className="muted">
+                  {t("dive.imported", { file: data.source.fileName, date: formatDate(data.importedAt.slice(0, 19), false, lang) })} · id <code>{data.id}</code>
+                </p>
+              </section>
+              <InLog data={data} onChanged={reload} />
+            </>
+          )
+        }
+      </Tabs>
     </div>
   );
 }

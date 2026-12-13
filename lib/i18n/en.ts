@@ -678,6 +678,13 @@ export const en = {
     count: plural({ one: "{n} dive", other: "{n} dives" }),
   },
   dive: {
+    tabs: "The dive",
+    tab: {
+      analysis: "Analysis",
+      went: "How it went",
+      memories: "Memories",
+      details: "Details",
+    },
     pastCert: "{depth} is deeper than your certifications allow ({limit}, {card}).",
     versions: "Earlier versions",
     versionsHelp: "The last {n} versions of what was filled in and of the debrief. Restoring one keeps the current one here too.",

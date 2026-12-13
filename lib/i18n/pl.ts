@@ -817,6 +817,13 @@ export const pl: Messages = {
     count: plural({ one: "{n} nurkowanie", few: "{n} nurkowania", many: "{n} nurkowań", other: "{n} nurkowania" }),
   },
   dive: {
+    tabs: "Nurkowanie",
+    tab: {
+      analysis: "Analiza",
+      went: "Jak poszło",
+      memories: "Wspomnienia",
+      details: "Szczegóły",
+    },
     pastCert: "{depth} to głębiej, niż pozwalają Twoje uprawnienia ({limit}, {card}).",
     versions: "Wcześniejsze wersje",
     versionsHelp: "Ostatnie {n} wersji tego, co zostało uzupełnione, i debriefu. Przywrócenie jednej zachowuje tu też obecną.",

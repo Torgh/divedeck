@@ -631,6 +631,46 @@ table.log tbody tr:hover {
   margin-top: 0.25rem;
 }
 
+/* Tabs: a dive's analysis, how it went, memories and details. */
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tab {
+  appearance: none;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--fg-2);
+  padding: 0.6rem 0.9rem;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tab[aria-selected="true"] {
+  color: inherit;
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+.tab-dot {
+  display: inline-block;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-left: 0.35rem;
+  border-radius: 50%;
+  background: var(--accent-2);
+  vertical-align: middle;
+}
+@media print {
+  .tabs {
+    display: none;
+  }
+}
+
 /* What needs attention, one line each, on top of the dashboard. */
 .attention ul {
   list-style: none;
