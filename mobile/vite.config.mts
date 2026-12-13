@@ -24,9 +24,10 @@ export default defineConfig({
     outDir: here("./dist"),
     emptyOutDir: true,
     target: "es2022",
-    // React, the Markdown renderer, lib/ and the three languages' texts in one ~760 kB file, read from
-    // the phone rather than downloaded. Warn above that, so a really oversized chunk still stands out.
-    chunkSizeWarningLimit: 900,
+    // The start file holds React, lib/ and the three languages' texts (~670 kB, read from the phone
+    // rather than downloaded); the screens and the Markdown renderer load when first opened.
+    // Warn above 750 kB, so a screen pulled back into the start file stands out.
+    chunkSizeWarningLimit: 750,
   },
   // Reachable from the emulator (10.0.2.2) and phones on the same Wi-Fi for live reload.
   server: { host: true, port: 5173, strictPort: true },

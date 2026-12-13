@@ -1,5 +1,5 @@
 import { App as NativeApp } from "@capacitor/app";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/Icons";
 import { Glyph } from "@/components/NavIcons";
 import { UnitsProvider } from "@/components/Units";
@@ -23,8 +23,18 @@ import {
 import { tripsView, tripView } from "@/lib/tripViews";
 import { logView } from "@/lib/views";
 import { downloadPhoneFile, driveAccount, DriveSignInError, findPhoneFile, uploadFromPhone } from "./drive";
-import { PlanScreen } from "@/components/PlanScreen";
-import { DiveScreen, missingDetails, FileScreen, GearScreen, Home, LogScreen, TripScreen, TripsScreen, Welcome } from "./screens";
+import { Home, missingDetails } from "./screens/home";
+import { Welcome } from "./screens/welcome";
+
+// The home screen comes with the app; the others load when first opened, so the app starts on less
+// JavaScript (each is a file inside the app, not a download).
+const PlanScreen = lazy(() => import("@/components/PlanScreen").then((m) => ({ default: m.PlanScreen })));
+const LogScreen = lazy(() => import("./screens/dives").then((m) => ({ default: m.LogScreen })));
+const DiveScreen = lazy(() => import("./screens/dives").then((m) => ({ default: m.DiveScreen })));
+const TripsScreen = lazy(() => import("./screens/trips").then((m) => ({ default: m.TripsScreen })));
+const TripScreen = lazy(() => import("./screens/trips").then((m) => ({ default: m.TripScreen })));
+const GearScreen = lazy(() => import("./screens/gear").then((m) => ({ default: m.GearScreen })));
+const FileScreen = lazy(() => import("./screens/file").then((m) => ({ default: m.FileScreen })));
 import { shareFile } from "./share";
 import { forgetLog, loadEdits, loadLog, loadPhoneFiles, saveEdits, saveLog, savePhoneFiles } from "./storage";
 import { go, useHashPath } from "./useHashPath";
@@ -375,7 +385,7 @@ export function App() {
               <span className={pull >= PULL_PX ? "ready" : ""}>{pull >= PULL_PX ? t("phone.pullRelease") : t("phone.pullDown")}</span>
             </div>
           )}
-          {screen}
+          <Suspense fallback={null}>{screen}</Suspense>
         </main>
       </div>
       {/* No `accept`: cloud apps often hand over .divedeck.json files without a JSON type. */}
