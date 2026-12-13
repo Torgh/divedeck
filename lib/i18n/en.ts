@@ -884,6 +884,7 @@ export const en = {
     fineDown: "fine down to {temp} °C",
     coldAt: "cold at {temp} °C",
     noSuits: "No suits in your kit yet (Gear page).",
+    packedCount: "packed {done}/{total}",
     packing: "Packing list",
     emergency: "Emergency card",
     chamber: "Hyperbaric chamber",

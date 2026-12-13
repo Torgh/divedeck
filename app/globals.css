@@ -631,6 +631,47 @@ table.log tbody tr:hover {
   margin-top: 0.25rem;
 }
 
+/* The "ready to go" card's parts, each folding away. */
+.ready-section {
+  border-top: 1px solid var(--border);
+  padding-top: 0.5rem;
+}
+.ready-section > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  cursor: pointer;
+  list-style: none;
+}
+.ready-section > summary::-webkit-details-marker {
+  display: none;
+}
+.ready-section > summary::before {
+  content: "▸";
+  color: var(--fg-2);
+  transition: transform 0.15s;
+}
+.ready-section[open] > summary::before {
+  transform: rotate(90deg);
+}
+.ready-section > summary h3 {
+  margin: 0;
+  flex: 1;
+}
+.ready-section > .stack {
+  margin-top: 0.75rem;
+}
+.ready-aside {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+@media print {
+  .ready-section > .stack {
+    display: flex !important;
+  }
+}
+
 /* Tabs: a dive's analysis, how it went, memories and details. */
 .tabs {
   display: flex;

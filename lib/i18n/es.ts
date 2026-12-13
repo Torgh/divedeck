@@ -934,6 +934,7 @@ export const es: Messages = {
     fineDown: "bien hasta {temp} °C",
     coldAt: "frío a {temp} °C",
     noSuits: "Aún no hay trajes en tu equipo (página Equipo).",
+    packedCount: "en la maleta {done}/{total}",
     packing: "Lista de equipaje",
     emergency: "Tarjeta de emergencia",
     chamber: "Cámara hiperbárica",

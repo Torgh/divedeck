@@ -1028,6 +1028,7 @@ export const pl: Messages = {
     fineDown: "dobrze do {temp} °C",
     coldAt: "zimno przy {temp} °C",
     noSuits: "W kicie nie ma jeszcze pianek (strona Sprzęt).",
+    packedCount: "spakowane {done}/{total}",
     packing: "Lista pakowania",
     emergency: "Karta awaryjna",
     chamber: "Komora dekompresyjna",
