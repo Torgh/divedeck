@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyzeDive, ascentRateSeries, bottomPhaseRmv, cnsRatePerMin, countSawtooth, type HistoryEntry, progressInsights, trend } from "./analysis";
+import { analyzeDive, ascentRateSeries, bottomPhaseRmv, cnsRatePerMin, countSawtooth, finalAscentRate, type HistoryEntry, progressInsights, trend } from "./analysis";
 import type { Dive } from "./dive";
 
 const ramp = (t0: number, t1: number, d0: number, d1: number, step = 10): [number, number][] => {
@@ -29,10 +29,40 @@ function makeDive(points: [number, number][], o2 = 0.21): Dive {
   };
 }
 
+describe("final ascent", () => {
+  const calm = [...ramp(0, 120, 0, 20), ...ramp(130, 1800, 20, 20), ...ramp(1810, 1900, 20, 5), ...ramp(1910, 2100, 5, 5)];
+  const titles = (pts: [number, number][]) => analyzeDive(makeDive(pts)).findings.map((f) => `${f.severity} ${f.title}`);
+
+  it("measures the last metres apart, which a 30 s window hides behind the safety stop", () => {
+    const dash: [number, number][] = [...calm, [2110, 3], [2115, 1.5], [2120, 0]];
+    const { metrics } = analyzeDive(makeDive(dash));
+    expect(metrics.finalAscentRateMMin).toBeGreaterThan(14);
+    expect(metrics.maxAscentRateMMin).toBeLessThan(10.5);
+    expect(titles(dash)).toContain("warning Last metres too fast");
+  });
+
+  it("notes a brisk finish, and only notes it when a fast ascent is already reported", () => {
+    expect(titles([...calm, ...ramp(2110, 2140, 5, 0)])).toContain("warning Last metres too fast"); // 10 m/min
+    expect(titles([...calm, ...ramp(2110, 2150, 5, 0)])).toContain("info Last metres too fast"); // 7.5 m/min
+    const rushed: [number, number][] = [...ramp(0, 120, 0, 20), ...ramp(130, 1800, 20, 20), ...ramp(1810, 1870, 20, 0)];
+    expect(titles(rushed)).toEqual(expect.arrayContaining(["info Last metres too fast"]));
+    expect(titles(rushed)).not.toContain("warning Last metres too fast");
+  });
+
+  it("has nothing to say about shallow dives or a log that stops before the surface", () => {
+    expect(finalAscentRate([0, 60, 120], [0, 4, 0])).toBeNull();
+    expect(finalAscentRate([0, 60, 120, 180], [0, 10, 3, 2])).toBeNull();
+    expect(finalAscentRate([0, 60], [10, 10])).toBeNull();
+    expect(finalAscentRate([], [])).toBeNull();
+    expect(finalAscentRate([0, 60, 120, 130], [0, 10, 3, 1])).toBeCloseTo(12);
+  });
+});
+
 describe("analyzeDive", () => {
   it("finds no problems on a calm dive with a safety stop", () => {
-    const pts = [...ramp(0, 120, 0, 20), ...ramp(130, 1800, 20, 20), ...ramp(1810, 1900, 20, 5), ...ramp(1910, 2100, 5, 5), ...ramp(2110, 2140, 5, 0)];
+    const pts = [...ramp(0, 120, 0, 20), ...ramp(130, 1800, 20, 20), ...ramp(1810, 1900, 20, 5), ...ramp(1910, 2100, 5, 5), ...ramp(2110, 2170, 5, 0)];
     const { metrics, findings } = analyzeDive(makeDive(pts));
+    expect(metrics.finalAscentRateMMin).toBe(5);
     expect(metrics.maxAscentRateMMin).toBeLessThanOrEqual(10.5);
     expect(metrics.safetyStopS).toBeGreaterThanOrEqual(180);
     expect(findings.filter((f) => f.severity === "critical" || f.severity === "warning")).toEqual([]);

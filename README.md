@@ -57,7 +57,8 @@ seconds on Google Drive).
 
 - gas consumption: surface RMV (L/min) and SAC (bar/min), the RMV at the bottom (deeper than 2/3
   of the max depth, from the tank pressure there), and the gas left
-- ascent and descent rates, with fast ascents marked on the profile
+- ascent and descent rates, with fast ascents marked on the profile, and the last metres apart (3 m to
+  the surface should take about a minute; a 30 s window would hide a dash there behind the safety stop)
 - safety stop and decompression stops, including deco-ceiling violations
 - oxygen exposure: ppO2 per gas (following gas switches), CNS % and OTU
 - END for trimix, hypoxic mixes, sawtooth profiles, NDL margin (a note at 3–5 min, a warning under

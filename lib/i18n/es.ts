@@ -28,6 +28,10 @@ export const es: Messages = {
       title: "Ascenso más rápido de lo recomendado",
       detail: "{s} s ascendiendo a más de {limit} m/min (máximo {rate} m/min). Apunta a 9-10 m/min, y más despacio en los últimos 6 m.",
     },
+    fastFinalAscent: {
+      title: "Últimos metros demasiado rápidos",
+      detail: "De 3 m a la superficie a {rate} m/min. Tómate alrededor de un minuto para los últimos 3 m: ahí es donde más cambia la presión.",
+    },
     controlledAscent: { title: "Ascenso controlado", detail: "La velocidad de ascenso se mantuvo dentro de los límites (máximo {rate} m/min)." },
     ceilingViolated: {
       title: "Techo de descompresión violado",
@@ -397,6 +401,7 @@ export const es: Messages = {
     maxPpo2: "ppO2 máx. {ppo2}",
     safety: "Seguridad",
     timeAt: "Tiempo a {range}",
+    lastMetres: "Últimos {range}",
     lowestNdl: "NDL más bajo",
     deco: "Descompresión",
     yes: "sí",
@@ -1044,6 +1049,7 @@ export const es: Messages = {
       tankEmpty: "Saliste con {bar} bar: muy poco para ayudar a un compañero sin gas. Calcula el rock bottom antes de la inmersión (pestaña Plan) y empieza el ascenso ahí.",
       reserveLow: "Saliste con {bar} bar, por debajo de la reserva de {reserve} bar. Fija una presión de retorno antes de la inmersión y mira el manómetro cada pocos minutos.",
       fastAscent: "Más rápido que {limit} m/min durante {s} s (pico de {rate} m/min). Sube según el indicador de velocidad del ordenador y purga gas pronto.",
+      finalAscent: "Tus últimos 3 m fueron a {rate} m/min. Tras la parada de seguridad, tómate alrededor de un minuto hasta la superficie, con una mano en el inflador.",
       stopShort: "Parada de seguridad de solo {time} entre 3 y 6 m: apunta a 3 minutos o más.",
       atBottom: " ({bottom} L/min en el fondo)",
       rmvHigh: "RMV de {rmv} L/min{bottom}: respiración agitada. Exhalaciones largas y lentas, manos quietas, menos aleteo, y revisa el trimado.",

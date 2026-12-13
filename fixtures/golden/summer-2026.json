@@ -3083,6 +3083,7 @@
      "max_ascent_rate_m_min": 9.0,
      "avg_ascent_rate_m_min": 3.0,
      "fast_ascent_seconds": 0,
+     "final_ascent_rate_m_min": 9,
      "max_descent_rate_m_min": 20.0,
      "max_ppo2": 1.28,
      "min_ppo2": 0.39,
@@ -3098,9 +3099,14 @@
       "EAN32"
      ],
      "alarms": [],
-     "score": 100
+     "score": 98
     },
     "findings": [
+     {
+      "severity": "info",
+      "title": "Last metres too fast",
+      "detail": "From 3 m to the surface at 9.0 m/min. Take about a minute for the last 3 m: the pressure changes most there."
+     },
      {
       "severity": "good",
       "title": "Controlled ascent",
@@ -6416,6 +6422,7 @@
      "max_ascent_rate_m_min": 9.0,
      "avg_ascent_rate_m_min": 4.2,
      "fast_ascent_seconds": 0,
+     "final_ascent_rate_m_min": 9,
      "max_descent_rate_m_min": 20.0,
      "max_ppo2": 1.56,
      "min_ppo2": 0.28,
@@ -6432,13 +6439,18 @@
       "Tx 21/35"
      ],
      "alarms": [],
-     "score": 90
+     "score": 88
     },
     "findings": [
      {
       "severity": "warning",
       "title": "High narcotic depth (END)",
       "detail": "Equivalent narcotic depth reached 30.3 m. Consider more helium for this depth."
+     },
+     {
+      "severity": "info",
+      "title": "Last metres too fast",
+      "detail": "From 3 m to the surface at 9.0 m/min. Take about a minute for the last 3 m: the pressure changes most there."
      },
      {
       "severity": "good",
@@ -9599,6 +9611,7 @@
      "max_ascent_rate_m_min": 9.0,
      "avg_ascent_rate_m_min": 3.0,
      "fast_ascent_seconds": 0,
+     "final_ascent_rate_m_min": 9,
      "max_descent_rate_m_min": 20.0,
      "max_ppo2": 1.35,
      "min_ppo2": 0.39,
@@ -9614,9 +9627,14 @@
       "EAN32"
      ],
      "alarms": [],
-     "score": 100
+     "score": 98
     },
     "findings": [
+     {
+      "severity": "info",
+      "title": "Last metres too fast",
+      "detail": "From 3 m to the surface at 9.0 m/min. Take about a minute for the last 3 m: the pressure changes most there."
+     },
      {
       "severity": "good",
       "title": "Controlled ascent",
@@ -13504,6 +13522,7 @@
      "max_ascent_rate_m_min": 8.5,
      "avg_ascent_rate_m_min": 2.5,
      "fast_ascent_seconds": 0,
+     "final_ascent_rate_m_min": 8.5,
      "max_descent_rate_m_min": 18.0,
      "max_ppo2": 1.19,
      "min_ppo2": 0.39,
@@ -13519,9 +13538,14 @@
       "EAN32"
      ],
      "alarms": [],
-     "score": 100
+     "score": 98
     },
     "findings": [
+     {
+      "severity": "info",
+      "title": "Last metres too fast",
+      "detail": "From 3 m to the surface at 8.5 m/min. Take about a minute for the last 3 m: the pressure changes most there."
+     },
      {
       "severity": "good",
       "title": "Controlled ascent",

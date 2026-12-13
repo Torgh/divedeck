@@ -2641,6 +2641,7 @@
      "max_ascent_rate_m_min": 14.0,
      "avg_ascent_rate_m_min": 3.3,
      "fast_ascent_seconds": 90,
+     "final_ascent_rate_m_min": 30,
      "max_descent_rate_m_min": 15.0,
      "max_ppo2": 0.59,
      "min_ppo2": 0.27,
@@ -2656,7 +2657,7 @@
       "Air"
      ],
      "alarms": [],
-     "score": 70
+     "score": 68
     },
     "findings": [
      {
@@ -2673,6 +2674,11 @@
       "severity": "warning",
       "title": "Sawtooth profile",
       "detail": "3 repeated ascents/descents of 4 m or more. Yo-yo profiles increase DCS risk."
+     },
+     {
+      "severity": "info",
+      "title": "Last metres too fast",
+      "detail": "From 3 m to the surface at 30.0 m/min. Take about a minute for the last 3 m: the pressure changes most there."
      }
     ]
    }
@@ -5290,6 +5296,7 @@
      "max_ascent_rate_m_min": 13.0,
      "avg_ascent_rate_m_min": 3.6,
      "fast_ascent_seconds": 70,
+     "final_ascent_rate_m_min": 13,
      "max_descent_rate_m_min": 15.0,
      "max_ppo2": 0.63,
      "min_ppo2": 0.27,
@@ -5305,7 +5312,7 @@
       "Air"
      ],
      "alarms": [],
-     "score": 70
+     "score": 68
     },
     "findings": [
      {
@@ -5322,6 +5329,11 @@
       "severity": "warning",
       "title": "Sawtooth profile",
       "detail": "3 repeated ascents/descents of 4 m or more. Yo-yo profiles increase DCS risk."
+     },
+     {
+      "severity": "info",
+      "title": "Last metres too fast",
+      "detail": "From 3 m to the surface at 13.0 m/min. Take about a minute for the last 3 m: the pressure changes most there."
      }
     ]
    }
@@ -8043,6 +8055,7 @@
      "max_ascent_rate_m_min": 12.0,
      "avg_ascent_rate_m_min": 2.9,
      "fast_ascent_seconds": 70,
+     "final_ascent_rate_m_min": 12,
      "max_descent_rate_m_min": 18.0,
      "max_ppo2": 1.09,
      "min_ppo2": 0.42,
@@ -8058,7 +8071,7 @@
       "EAN32"
      ],
      "alarms": [],
-     "score": 80
+     "score": 78
     },
     "findings": [
      {
@@ -8070,6 +8083,11 @@
       "severity": "warning",
       "title": "Short or missing safety stop",
       "detail": "Only 170s between 3-6 m on the way up. A 3-minute stop at ~5 m is strongly recommended."
+     },
+     {
+      "severity": "info",
+      "title": "Last metres too fast",
+      "detail": "From 3 m to the surface at 12.0 m/min. Take about a minute for the last 3 m: the pressure changes most there."
      }
     ]
    }
@@ -11038,6 +11056,7 @@
      "max_ascent_rate_m_min": 10.0,
      "avg_ascent_rate_m_min": 2.6,
      "fast_ascent_seconds": 10,
+     "final_ascent_rate_m_min": 10,
      "max_descent_rate_m_min": 18.0,
      "max_ppo2": 1.16,
      "min_ppo2": 0.38,
@@ -11053,9 +11072,14 @@
       "EAN32"
      ],
      "alarms": [],
-     "score": 100
+     "score": 90
     },
     "findings": [
+     {
+      "severity": "warning",
+      "title": "Last metres too fast",
+      "detail": "From 3 m to the surface at 10.0 m/min. Take about a minute for the last 3 m: the pressure changes most there."
+     },
      {
       "severity": "good",
       "title": "Controlled ascent",
@@ -14098,6 +14122,7 @@
      "max_ascent_rate_m_min": 9.5,
      "avg_ascent_rate_m_min": 3.0,
      "fast_ascent_seconds": 0,
+     "final_ascent_rate_m_min": 9.5,
      "max_descent_rate_m_min": 20.0,
      "max_ppo2": 1.22,
      "min_ppo2": 0.38,
@@ -14113,9 +14138,14 @@
       "EAN32"
      ],
      "alarms": [],
-     "score": 100
+     "score": 90
     },
     "findings": [
+     {
+      "severity": "warning",
+      "title": "Last metres too fast",
+      "detail": "From 3 m to the surface at 9.5 m/min. Take about a minute for the last 3 m: the pressure changes most there."
+     },
      {
       "severity": "good",
       "title": "Controlled ascent",
