@@ -171,7 +171,8 @@ export const DESCRIPTIONS = {
     "For a trip where the diver rents the tank, give rental_tank: an aluminium tank floats when nearly empty, so it takes more lead than a steel one. Read-only.",
   update_kit:
     "Change the diver's kit: the diver's body, gear items (added when the name is new, changed by id or name), gear sets (gear by id or name, " +
-    "usual lead in kg), the water at dive sites (null forgets a site), and items or sets to remove. Only what is sent changes; a null field removes it. " +
+    "usual lead in kg), the water at dive sites (null forgets a site), and items or sets to remove; the diver's name and dives before DiveDeck, and the certification cards " +
+    "(level ow 18 m, aow 30 m, deep 40 m, deco 45 m, trimix 60 m, or rescue, nitrox, advancedNitrox, divemaster, instructor, other; agency, number, date). Only what is sent changes; a null field removes it. " +
     "Never guess a buoyancy figure: ask, or leave it out.",
   prepare_dive:
     "Get ready for a planned dive (e.g. a dive card of a TripDeck trip) from the diver's own log: comparable experience (depth, gas, the same site), " +

@@ -2,6 +2,7 @@
 
 import type { SiteSuggestion } from "@/lib/diveDefaults";
 import { compass } from "@/lib/conditions";
+import type { Cert } from "@/lib/certs";
 import { type Current, DIVE_TAGS, type DetailsPatch, type DiveDetails, type FeltTemp } from "@/lib/record";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -23,7 +24,7 @@ import type { WeightingEstimate } from "@/lib/weighting";
 import type { DiveView } from "@/lib/views";
 import { Command } from "@/components/Command";
 
-type Data = DiveView & { version: string; siteSuggestions: SiteSuggestion[] };
+type Data = DiveView & { version: string; siteSuggestions: SiteSuggestion[]; pastCert: { maxDepthM: number; cert: Cert } | null };
 
 /** The companion's debrief, and a way to ask for one: here with an API key, or in Claude Code / Codex. */
 function Debrief({ data, onSaved }: { data: Data; onSaved: () => void }) {
@@ -426,6 +427,16 @@ export default function DivePage() {
           )}
         </nav>
       </div>
+      {data.pastCert && (
+        <div className="notice warning" role="status">
+          {t("dive.pastCert", {
+            depth: show("depth", data.dive.maxDepthM),
+            limit: show("depth", data.pastCert.maxDepthM),
+            card: [data.pastCert.cert.agency, data.pastCert.cert.name || t(`certs.${data.pastCert.cert.level}`)].filter(Boolean).join(" "),
+          })}{" "}
+          <Link href="/logbook">{t("nav.logbook")}</Link>
+        </div>
+      )}
       {data.rescored.map((rule) => (
         <div className="notice" key={rule}>
           <strong>{t("rules.rescored")}</strong> {t(`rules.${rule}`)}

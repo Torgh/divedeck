@@ -21,6 +21,7 @@ const ICONS: Record<string, React.ReactNode> = {
       <circle cx="12" cy="10" r="2.2" />
     </>
   ),
+  logbook: <path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6zM6 3v18M10 8h5M10 12h5" />,
   sites: <path d="M5 21V4M5 4h11l-2 4 2 4H5" />,
   import: <path d="M12 15V4M7 9l5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />,
   companion: <path d="M4 5h16v11H9l-5 4z" />,

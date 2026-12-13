@@ -1,0 +1,239 @@
+"use client";
+
+import Link from "next/link";
+import { type FormEvent, useState } from "react";
+import { useUnits } from "@/components/Units";
+import { api, useLive } from "@/components/useLive";
+import { type Cert, certDepth, CERT_LEVEL_IDS, type CertLevel } from "@/lib/certs";
+import type { Experience } from "@/lib/experience";
+import { formatDate } from "@/lib/format";
+import { useLang, useT } from "@/lib/i18n/useLang";
+
+interface Data {
+  version: string;
+  name: string | null;
+  certs: Cert[];
+  limit: { maxDepthM: number; cert: Cert } | null;
+  experience: Experience;
+  dives: { id: string; number: number; start: string | null; site: string | null; location: string | null; maxDepthM: number; durationMin: number; gas: string; buddy: string | null; centre: string | null; manual: boolean }[];
+}
+
+const save = (change: object) => api("/api/kit", "PUT", change);
+
+/** The diver's name and the dives before DiveDeck. */
+function DiverForm({ data, onSaved }: { data: Data; onSaved: () => void }) {
+  const t = useT();
+  const [name, setName] = useState(data.name ?? "");
+  const [before, setBefore] = useState(data.experience.before ? String(data.experience.before) : "");
+  const [failure, setFailure] = useState<string | null>(null);
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setFailure(null);
+    const n = before.trim() ? Number(before) : null;
+    if (n !== null && !(Number.isInteger(n) && n >= 0)) return setFailure(t("logbook.badCount"));
+    try {
+      await save({ diver: { name: name.trim() || null, divesBefore: n } });
+      onSaved();
+    } catch (err) {
+      setFailure((err as Error).message);
+    }
+  }
+  return (
+    <form className="form no-print" onSubmit={submit}>
+      <label>
+        {t("logbook.name")}
+        <input value={name} onChange={(e) => setName(e.target.value)} />
+      </label>
+      <label>
+        {t("logbook.before")}
+        <input value={before} onChange={(e) => setBefore(e.target.value)} inputMode="numeric" placeholder="0" />
+      </label>
+      <div className="row" style={{ alignSelf: "end" }}>
+        <button className="button" type="submit">
+          {t("common.save")}
+        </button>
+      </div>
+      {failure && <div className="error">{failure}</div>}
+    </form>
+  );
+}
+
+/** Adding a card; the list is sent whole, as the kit keeps it. */
+function AddCert({ certs, onSaved }: { certs: Cert[]; onSaved: () => void }) {
+  const t = useT();
+  const [card, setCard] = useState({ level: "ow" as CertLevel, agency: "", number: "", date: "", name: "", maxDepthM: "" });
+  const [failure, setFailure] = useState<string | null>(null);
+  const set = (k: keyof typeof card) => (e: { target: { value: string } }) => setCard({ ...card, [k]: e.target.value });
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setFailure(null);
+    const depth = card.maxDepthM.trim() ? Number(card.maxDepthM.replace(",", ".")) : undefined;
+    const next = { level: card.level, agency: card.agency, number: card.number, date: card.date, name: card.name, ...(depth ? { maxDepthM: depth } : {}) };
+    try {
+      await save({ certs: [...certs, next] });
+      setCard({ level: "ow", agency: "", number: "", date: "", name: "", maxDepthM: "" });
+      onSaved();
+    } catch (err) {
+      setFailure((err as Error).message);
+    }
+  }
+  return (
+    <form className="form no-print" onSubmit={submit}>
+      <label>
+        {t("logbook.level")}
+        <select value={card.level} onChange={set("level")}>
+          {CERT_LEVEL_IDS.map((l) => (
+            <option key={l} value={l}>
+              {t(`certs.${l}`)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        {t("logbook.agency")}
+        <input value={card.agency} onChange={set("agency")} placeholder="PADI, SSI, CMAS…" />
+      </label>
+      <label>
+        {t("logbook.number")}
+        <input value={card.number} onChange={set("number")} />
+      </label>
+      <label>
+        {t("logbook.date")}
+        <input type="date" value={card.date} onChange={set("date")} />
+      </label>
+      <label>
+        {t("logbook.certName")}
+        <input value={card.name} onChange={set("name")} placeholder={t("logbook.certNameHint")} />
+      </label>
+      <label>
+        {t("logbook.depth")}
+        <input value={card.maxDepthM} onChange={set("maxDepthM")} inputMode="decimal" placeholder={String(CERT_LEVELS_DEPTH(card.level))} />
+      </label>
+      <div className="row" style={{ alignSelf: "end" }}>
+        <button className="button primary" type="submit">
+          {t("logbook.addCert")}
+        </button>
+      </div>
+      {failure && <div className="error">{failure}</div>}
+    </form>
+  );
+}
+
+const CERT_LEVELS_DEPTH = (level: CertLevel) => certDepth({ id: "", level }) ?? "–";
+
+/** The logbook a dive centre asks for: who, which cards, how many dives, and the dives. Prints to PDF. */
+export default function LogbookPage() {
+  const t = useT();
+  const lang = useLang();
+  const { show } = useUnits();
+  const { data, error, reload } = useLive<Data>("/api/logbook");
+  if (error && !data) return <div className="error">{error}</div>;
+  if (!data) return <p className="muted">{t("logbook.loading")}</p>;
+  const e = data.experience;
+
+  async function removeCert(id: string) {
+    if (!data || !window.confirm(t("logbook.confirmRemove"))) return;
+    await save({ certs: data.certs.filter((c) => c.id !== id) });
+    void reload();
+  }
+
+  return (
+    <div className="stack logbook" style={{ gap: "1.25rem" }}>
+      <div className="page-head">
+        <h1>
+          {t("logbook.title")}
+          {data.name ? `: ${data.name}` : ""}
+        </h1>
+        <button className="button primary no-print" type="button" onClick={() => window.print()}>
+          {t("logbook.print")}
+        </button>
+      </div>
+      <p className="secondary no-print">{t("logbook.help")}</p>
+
+      <section className="card stack">
+        <h2>{t("logbook.experience")}</h2>
+        <div className="tiles">
+          <div className="tile">
+            <div className="value">{e.total}</div>
+            <div className="label">{e.before ? t("logbook.totalWithBefore", { logged: e.logged, before: e.before }) : t("logbook.total")}</div>
+          </div>
+          <div className="tile">
+            <div className="value">{e.hours}</div>
+            <div className="label">{t("logbook.hours")}</div>
+          </div>
+          <div className="tile">
+            <div className="value">{show("depth", e.deepestM)}</div>
+            <div className="label">{t("logbook.deepest")}</div>
+          </div>
+          <div className="tile">
+            <div className="value">{e.lastDate ? formatDate(e.lastDate, false, lang) : "–"}</div>
+            <div className="label">{t("logbook.last")}</div>
+          </div>
+        </div>
+        <DiverForm key={`${data.name}|${e.before}`} data={data} onSaved={reload} />
+      </section>
+
+      <section className="card stack">
+        <h2>{t("logbook.certs")}</h2>
+        {data.certs.length ? (
+          <ul className="bin-list">
+            {data.certs.map((c) => (
+              <li key={c.id}>
+                <span>
+                  <strong>{[c.agency, c.name || t(`certs.${c.level}`)].filter(Boolean).join(" ")}</strong>
+                  <span className="muted">
+                    {" · "}
+                    {[c.number && `#${c.number}`, c.date && formatDate(c.date, false, lang), certDepth(c) !== null && t("logbook.upTo", { depth: show("depth", certDepth(c)) })].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+                <button className="button no-print" type="button" onClick={() => void removeCert(c.id)}>
+                  {t("logbook.remove")}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="muted">{t("logbook.noCerts")}</p>
+        )}
+        {data.limit && <p>{t("logbook.limit", { depth: show("depth", data.limit.maxDepthM) })}</p>}
+        <AddCert certs={data.certs} onSaved={reload} />
+      </section>
+
+      <section className="card">
+        <h2>{t("logbook.dives")}</h2>
+        <div className="table-wrap">
+          <table className="logbook-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>{t("logbook.col.date")}</th>
+                <th>{t("logbook.col.site")}</th>
+                <th>{t("logbook.col.depth")}</th>
+                <th>{t("logbook.col.time")}</th>
+                <th>{t("logbook.col.gas")}</th>
+                <th>{t("logbook.col.buddy")}</th>
+                <th>{t("logbook.col.centre")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...data.dives].reverse().map((d) => (
+                <tr key={d.id}>
+                  <td>
+                    <Link href={`/dives/${d.id}`}>{d.number}</Link>
+                  </td>
+                  <td>{formatDate(d.start, false, lang)}</td>
+                  <td>{[d.site, d.location].filter(Boolean).join(", ") || "–"}</td>
+                  <td>{show("depth", d.maxDepthM)}</td>
+                  <td>{d.durationMin} min</td>
+                  <td>{d.gas || "–"}</td>
+                  <td>{d.buddy ?? ""}</td>
+                  <td>{d.centre ?? ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}
