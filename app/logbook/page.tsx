@@ -146,7 +146,7 @@ function Documents({ docs, onSaved }: { docs: TravelDocument[]; onSaved: () => v
     <section className="card stack" id="documents">
       <h2>{t("logbook.documents")}</h2>
       {docs.length ? (
-        <ul className="bin-list">
+        <ul className="row-list">
           {docs.map((d) => (
             <li key={d.id}>
               <span>
@@ -266,7 +266,7 @@ export default function LogbookPage() {
       <section className="card stack">
         <h2>{t("logbook.certs")}</h2>
         {data.certs.length ? (
-          <ul className="bin-list">
+          <ul className="row-list">
             {data.certs.map((c) => (
               <li key={c.id}>
                 <span>
@@ -295,7 +295,7 @@ export default function LogbookPage() {
         <section className="card stack no-print">
           <h2>{t("logbook.next")}</h2>
           <p className="muted">{t("logbook.nextHelp")}</p>
-          <ul className="bin-list">
+          <ul className="row-list">
             {data.nextCourses.map((c) => (
               <li key={c.id}>
                 <span>

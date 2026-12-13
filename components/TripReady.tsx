@@ -51,7 +51,7 @@ export function TripReady({ tripId }: { tripId: string }) {
       <ReadySection title={t("before.documents")} open={docsWarn}>
         <DocumentList documents={data.documents} />
         {data.missing.length > 0 && (
-          <ul className="bin-list">
+          <ul className="row-list">
             {data.missing.map((k) => (
               <li key={k}>
                 <span>
@@ -69,7 +69,7 @@ export function TripReady({ tripId }: { tripId: string }) {
 
       {data.service.length > 0 && (
         <ReadySection title={t("before.service.title")} open>
-          <ul className="bin-list">
+          <ul className="row-list">
             {data.service.map(({ item, due, status }) => (
               <li key={item.id}>
                 <span>
@@ -93,7 +93,7 @@ export function TripReady({ tripId }: { tripId: string }) {
         </label>
         {data.waterC !== null &&
           (data.suits.length ? (
-            <ul className="bin-list">
+            <ul className="row-list">
               {data.suits.map((s) => (
                 <li key={s.item.id}>
                   <span>

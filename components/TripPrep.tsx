@@ -271,7 +271,7 @@ function DayCard({ card, sites, open, edit }: { card: TripCardView; sites: TripS
         {(card.logged.length > 0 || thatDay.length > 0) && (
           <div>
             <h4 style={{ margin: "0.3rem 0" }}>{t("prep.ui.logged")}</h4>
-            <ul className="logged">
+            <ul className="row-list">
               {card.logged.map((d) => (
                 <li key={d.id}>
                   <span>

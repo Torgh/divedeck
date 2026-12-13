@@ -399,7 +399,7 @@ function FewDives({ data }: { data: Data }) {
       <h2 id="few-h">{t("few.title")}</h2>
       <p className="muted">{t("few.help", { n: 3 - counted.length })}</p>
       {lines.length > 0 && (
-        <ul className="bin-list">
+        <ul className="row-list">
           {lines.map((l) => (
             <li key={l.metric}>
               <span>
@@ -427,7 +427,7 @@ function Goals({ goals, drills }: { goals: Data["goals"]; drills: Drill[] }) {
       <h2 id="goals-h">{t("goals.title")}</h2>
       {drills.length > 0 && <p style={{ margin: 0 }}>{t("drills.practise", { drills: drills.map((d) => t(`drills.${d}`)).join(", ") })}</p>}
       {goals.length > 0 && (
-        <ul className="bin-list">
+        <ul className="row-list">
           {goals.map((g) => (
             <li key={g.id}>
               <span>

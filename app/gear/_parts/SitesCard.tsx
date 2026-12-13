@@ -21,7 +21,7 @@ export function SitesCard({ data, onSaved }: { data: Data; onSaved: () => void }
       {!names.length ? (
         <p className="muted">{t("gearPage.noSites")}</p>
       ) : (
-        <ul className="gear-list">
+        <ul className="row-list divided">
           {names.map((name) => (
             <li key={name}>
               <strong>{name}</strong>
