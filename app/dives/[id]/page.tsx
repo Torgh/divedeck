@@ -274,6 +274,11 @@ export default function DivePage() {
           )}
         </nav>
       </div>
+      {data.rescored.map((rule) => (
+        <div className="notice" key={rule}>
+          <strong>{t("rules.rescored")}</strong> {t(`rules.${rule}`)}
+        </div>
+      ))}
 
       <section className="card verdict" aria-label={t("dive.score")}>
         <ScoreRing score={metrics.score} />

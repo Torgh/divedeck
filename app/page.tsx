@@ -366,6 +366,36 @@ function Progress({ data }: { data: Data }) {
   );
 }
 
+const SEEN_RULES = "divedeck.rulesSeen";
+
+/** Once after an update: the new analysis rules that changed scores of dives already in the log. */
+function WhatsNew({ changes }: { changes: Data["ruleChanges"] }) {
+  const t = useT();
+  const [seen, setSeen] = useState(() => (typeof window === "undefined" ? "" : (localStorage.getItem(SEEN_RULES) ?? "")));
+  const fresh = changes.filter((c) => c.since > seen && c.dives.length);
+  if (!fresh.length) return null;
+  const dismiss = () => {
+    const last = changes[changes.length - 1].since;
+    localStorage.setItem(SEEN_RULES, last);
+    setSeen(last);
+  };
+  return (
+    <div className="notice row" role="status" style={{ justifyContent: "space-between" }}>
+      <span>
+        <strong>{t("rules.whatsNew")}</strong>{" "}
+        {fresh.map((c) => (
+          <span key={c.id}>
+            {t(`rules.${c.id}`)} {t("rules.diveList", { dives: c.dives.map((s) => `#${s}`).join(", ") })}{" "}
+          </span>
+        ))}
+      </span>
+      <button className="button" type="button" onClick={dismiss} aria-label={t("dash.dismiss")}>
+        ×
+      </button>
+    </div>
+  );
+}
+
 export default function Dashboard() {
   const { data, error, loading, reload } = useLive<Data>("/api/dives");
   const [lastSave, setLastSave] = useState<BulkSave | null>(null);
@@ -398,6 +428,7 @@ export default function Dashboard() {
     <div className={`stack ${loading ? "loading" : ""}`} style={{ gap: "1.25rem" }}>
       {head}
       <GetStarted dives={dives.length} onImported={reload} />
+      <WhatsNew changes={data.ruleChanges} />
       <DiveDay />
       <div className="dash-top">
         <UpcomingTrips />

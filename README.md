@@ -29,6 +29,10 @@ seconds on Google Drive).
   page or by telling your companion. A tank size gives the dive its gas consumption; the gas gives
   ppO2, CNS and END. *To sort out* lists what is still missing, and the dashboard saves a tank size or
   a gas for every dive that misses it in one go.
+- **Scores that change say why.** A dive's score is worked out again on every read, so a new analysis
+  rule changes old dives too. `lib/ruleChanges.ts` lists those rules: a dive imported before a rule
+  that changed its findings says so on its page, and the dashboard says it once after an update, with
+  the dives it changed. A new rule that changes scores gets an entry there.
 - **Export the log** (*Settings → Export the log*): a CSV table for a spreadsheet (one row per dive,
   metric units, opens in Excel with Polish and Spanish letters), or one UDDF file with every dive and
   its profile, gases, tanks and sites for another dive log (Subsurface, MacDive…). DiveDeck reads its

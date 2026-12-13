@@ -18,6 +18,7 @@ import {
   type Trend,
 } from "./analysis";
 import { history } from "./coach";
+import { RULE_CHANGES, rescoredBy, type RuleChange } from "./ruleChanges";
 import type { Lang } from "./i18n";
 import { type Dive, gasLabel } from "./dive";
 import { analyzeRecord, chronological, type DiveDetails, type DiveRecord, effectiveDive, logTodos, type Review, type Todo } from "./record";
@@ -60,6 +61,8 @@ export interface LogView {
   todos: (Todo & { seqs: number[] })[];
   insights: Finding[];
   progress: ProgressSeries[];
+  /** Every rule change, with the dives (seq) it re-scored. */
+  ruleChanges: { id: RuleChange["id"]; since: string; dives: number[] }[];
 }
 
 /**
@@ -140,6 +143,7 @@ export function logView(records: DiveRecord[], lang: Lang = "en"): LogView {
     todos: logTodos(log).map((t) => ({ ...t, seqs: t.dives.map((id) => seqOf.get(id)!) })),
     insights: progressInsights(h, lang),
     progress,
+    ruleChanges: RULE_CHANGES.map((c) => ({ id: c.id, since: c.since, dives: log.filter((r) => rescoredBy(r, analyzeRecord(r).metrics, [c]).length).map((r) => seqOf.get(r.id)!) })),
   };
 }
 
@@ -178,6 +182,8 @@ export interface DiveView {
   safetyStops: { fromMin: number; toMin: number }[];
   source: DiveRecord["source"];
   importedAt: string;
+  /** The rule changes that re-scored this dive since it was imported (ruleChanges.ts). */
+  rescored: RuleChange["id"][];
 }
 
 const COMPARED: (keyof DiveMetrics)[] = ["maxDepthM", "durationMin", "rmvLMin", "maxAscentRateMMin", "safetyStopS", "endPressureBar", "cnsPercent", "score"];
@@ -258,5 +264,6 @@ export function diveView(records: DiveRecord[], id: string, lang: Lang = "en"): 
     safetyStops,
     source: record.source,
     importedAt: record.importedAt,
+    rescored: rescoredBy(record, metrics),
   };
 }
