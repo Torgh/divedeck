@@ -33,6 +33,12 @@ seconds on Google Drive).
   it, and its tank's volume when the dive computer doesn't record one, so the gas consumption works
   straight away. A dive on a day a TripDeck trip card planned one site gets that site, the trip's
   place and the card's gas. The site field suggests the day's cards first, then your own sites.
+- **Conditions:** *Get the weather for this dive* on a dive's page looks up the air, wind and gusts,
+  cloud, rain, waves and water temperature at the dive's place and hour on Open-Meteo (free, no key),
+  and saves them on the dive. The place is the trip card planned that day, a trip site, or the dive's
+  location or site found on the map (the page says which). Only the place and the date are sent.
+  Tides aren't included: there is no free source for them without a key. The companion has
+  `get_dive_conditions`.
 - **Dive sites** (*More → Sites*): one entry per site, built from the log. Spellings that differ only
   in case, accents or spaces are one site. Each entry has every dive at the site, the deepest, the last
   dive, its water and a map link. Rename a site, or merge two names of the same place, on every dive at

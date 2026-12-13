@@ -2,11 +2,12 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
-import { DESCRIPTIONS, diveAnalysis, diveGear, diveProfile, listDives, overview, progressTrend } from "../../lib/coach";
+import { DESCRIPTIONS, snakeKeys, diveAnalysis, diveGear, diveProfile, listDives, overview, progressTrend } from "../../lib/coach";
 import { manualDive } from "../../lib/manualDive";
 import { siteCatalogue } from "../../lib/siteCatalogue";
 import { renameSite } from "../../lib/server/siteRename";
 import { fillInNewDives } from "../../lib/server/newDives";
+import { fillConditions } from "../../lib/server/conditionsSource";
 import { analyzeRecord, parseGas } from "../../lib/record";
 import { findSet, KitInputError } from "../../lib/kit";
 import { migrateFromPython } from "../../lib/server/migrate";
@@ -190,6 +191,20 @@ export function registerDiveTools(server: McpServer) {
         finding_titles: findings.map((f) => f.title),
         gear: diveGear(updated, kit),
       };
+    }),
+  );
+
+  server.registerTool(
+    "get_dive_conditions",
+    {
+      title: "Weather and sea during a dive",
+      description: DESCRIPTIONS.get_dive_conditions,
+      inputSchema: { dive: diveRef },
+      annotations: { ...WRITES, openWorldHint: true },
+    },
+    tool(async ({ dive }: { dive: string | number }) => {
+      const { record } = await find(dive);
+      return snakeKeys(await fillConditions(record.id, new Date().toISOString().slice(0, 10), store(), trips()));
     }),
   );
 

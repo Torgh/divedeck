@@ -5,6 +5,7 @@
  * applied, so a tank volume filled in later gives the dive its gas consumption at once.
  */
 
+import type { DiveConditions } from "./conditions";
 import { analyzeDive, type DiveAnalysis } from "./analysis";
 import type { Lang } from "./i18n";
 import { type Dive, type GasMix, gasLabel } from "./dive";
@@ -38,6 +39,8 @@ export interface DiveDetails {
   weighting?: Weighting;
   /** Left out of the trends and progress charts (a course, a pool session, borrowed kit). */
   leaveOut?: boolean;
+  /** The weather and sea at the dive's place and hour, from Open-Meteo (conditions.ts). */
+  conditions?: DiveConditions;
 }
 
 export type Weighting = "light" | "ok" | "heavy";

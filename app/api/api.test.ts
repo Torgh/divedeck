@@ -1,9 +1,10 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DELETE as deleteDive, GET as getDive, PATCH as patchDive } from "./dives/[id]/route";
 import { GET as getBin } from "./dives/bin/route";
+import { DELETE as forgetConditions, POST as getConditions } from "./dives/[id]/conditions/route";
 import { GET as getSites } from "./sites/route";
 import { POST as renameSiteApi } from "./sites/rename/route";
 import { GET as exportLogFile } from "./export/log/route";
@@ -148,6 +149,25 @@ describe("API", () => {
     expect(merged).toEqual({ changed: 1 });
     expect((await read(await getSites(req("/api/sites"), {})))[1].sites).toMatchObject([{ name: "Koparki", dives: [{}, {}] }]);
     expect((await read(await renameSiteApi(json("/api/sites/rename", "POST", { from: [], to: "x" }), {})))[0]).toBe(400);
+  });
+
+  it("looks up a dive's weather and forgets it again", async () => {
+    vi.stubGlobal("fetch", async (url: string) =>
+      Response.json(
+        url.includes("geocoding")
+          ? { results: [{ latitude: 50.2, longitude: 19.3, name: "Jaworzno" }] }
+          : { hourly: { time: ["2026-07-02T10:00"], temperature_2m: [22], wind_speed_10m: [9] } },
+      ),
+    );
+    try {
+      const [, { id }] = await read(await addDive(json("/api/dives", "POST", { start: "2026-07-02T10:30", maxDepthM: 18, durationMin: 45, location: "Jaworzno" }), {}));
+      const [status, body] = await read(await getConditions(json(`/api/dives/${id}/conditions`, "POST", {}), ctx(id)));
+      expect([status, body.conditions]).toMatchObject([200, { place: "Jaworzno", airTempC: 22, windKmh: 9 }]);
+      await forgetConditions(json(`/api/dives/${id}/conditions`, "DELETE", {}), ctx(id));
+      expect((await read(await getDive(req(`/api/dives/${id}`), ctx(id))))[1].details.conditions).toBeUndefined();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("imports uploaded files, reporting unreadable ones", async () => {

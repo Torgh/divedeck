@@ -22,7 +22,7 @@ export function clearSiteCache(): void {
   cache.clear();
 }
 
-async function getJson(url: string, init: RequestInit = {}): Promise<unknown> {
+export async function getJson(url: string, init: RequestInit = {}): Promise<unknown> {
   const res = await fetch(url, { ...init, headers: { "User-Agent": USER_AGENT, ...init.headers }, signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!res.ok) throw new Error(`${new URL(url).hostname} answered ${res.status}${res.status === 429 ? " (too many requests: try again in a minute)" : ""}.`);
   return res.json();
