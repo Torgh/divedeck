@@ -12,6 +12,20 @@
   --accent: #0e7490;
   --accent-wash: rgba(14, 116, 144, 0.08);
   --on-accent: #ffffff;
+  /* The logo's orange: a second accent for what is coming (the next trip), never for a status. */
+  --accent-2: #c2410c;
+  /* Spacing and corners: every gap and radius comes from these. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --radius-s: 8px;
+  --radius-m: 10px;
+  --radius-l: 14px;
+  --shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
   /* Chart series (validated: scripts/validate_palette.js, light surface #fcfcfb). */
   --series-1: #2a78d6;
   --series-2: #eb6834;
@@ -41,9 +55,11 @@
     --border: rgba(255, 255, 255, 0.1);
     --grid: #2c2c2a;
     --axis: #383835;
-    --accent: #38bdf8;
-    --accent-wash: rgba(56, 189, 248, 0.1);
+    --accent: #2bb8cc;
+    --accent-wash: rgba(43, 184, 204, 0.12);
     --on-accent: #062433;
+    --accent-2: #fb923c;
+    --shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
     --series-1: #3987e5;
     --series-2: #d95926;
     --good-text: #0ca30c;
@@ -66,9 +82,11 @@
   --border: rgba(255, 255, 255, 0.1);
   --grid: #2c2c2a;
   --axis: #383835;
-  --accent: #38bdf8;
-  --accent-wash: rgba(56, 189, 248, 0.1);
+  --accent: #2bb8cc;
+  --accent-wash: rgba(43, 184, 204, 0.12);
   --on-accent: #062433;
+  --accent-2: #fb923c;
+  --shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
   --series-1: #3987e5;
   --series-2: #d95926;
   --good-text: #0ca30c;
@@ -203,7 +221,7 @@ select {
 }
 
 main.page {
-  padding: 1.5rem 1.75rem 3rem;
+  padding: var(--space-6) var(--space-8) 3rem;
   max-width: 1200px;
   width: 100%;
 }
@@ -286,11 +304,25 @@ main.page {
     flex-direction: column;
     justify-content: center;
     gap: 0.15rem;
-    min-height: 56px;
-    padding: 0.25rem 0.1rem;
-    font-size: 0.72rem;
+    min-height: 60px;
+    padding: var(--space-1) 0.1rem;
+    font-size: 0.75rem;
     text-align: center;
     white-space: nowrap;
+  }
+  /* The open tab: its icon in a pill, icon and label in the accent. */
+  .nav > a.link[aria-current="page"] {
+    background: none;
+    color: var(--accent);
+  }
+  .nav > a.link[aria-current="page"] svg {
+    box-sizing: content-box;
+    padding: 3px 16px;
+    border-radius: 999px;
+    background: var(--accent-wash);
+  }
+  .nav > a.link:hover {
+    background: none;
   }
   .nav .more {
     display: flex;
@@ -329,20 +361,20 @@ main.page {
     padding: 0 0.75rem;
   }
   main.page {
-    padding: 1rem 1rem calc(5.5rem + env(safe-area-inset-bottom));
+    padding: var(--space-4) var(--space-4) calc(5.5rem + env(safe-area-inset-bottom));
   }
 }
 
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 1.1rem 1.25rem;
+  border-radius: var(--radius-l);
+  padding: var(--space-4) var(--space-5);
 }
 
 .grid {
   display: grid;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 .grid.cols-2 {
@@ -352,7 +384,7 @@ main.page {
 .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .tile .label {
@@ -361,8 +393,10 @@ main.page {
 }
 
 .tile .value {
-  font-size: 1.6rem;
-  font-weight: 600;
+  font-size: 1.75rem;
+  font-weight: 650;
+  line-height: 1.2;
+  margin: var(--space-1) 0;
 }
 
 .tile .note {
@@ -373,12 +407,12 @@ main.page {
 .stack {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 .row {
   display: flex;
-  gap: 0.75rem;
+  gap: var(--space-3);
   align-items: center;
   flex-wrap: wrap;
 }
@@ -398,8 +432,8 @@ main.page {
   min-height: 44px;
   border: 1px solid var(--axis);
   background: var(--raised);
-  border-radius: 10px;
-  padding: 0 1rem;
+  border-radius: var(--radius-m);
+  padding: 0 var(--space-4);
   cursor: pointer;
   text-decoration: none;
   color: var(--fg);
@@ -658,6 +692,9 @@ table.log tbody tr:hover {
 .chart svg {
   display: block;
   overflow: visible;
+  /* Dragging across a chart chooses a stretch, not the axis labels' text. */
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .chart svg:focus-visible {
@@ -800,6 +837,12 @@ details.table-view .table-scroll {
   font-size: 1.75rem;
 }
 
+@media (max-width: 760px) {
+  .page-head h1 {
+    font-size: 1.35rem;
+  }
+}
+
 /* Dashboard */
 .trip-cards {
   display: grid;
@@ -815,8 +858,32 @@ details.table-view .table-scroll {
   text-decoration: none;
 }
 
-a.trip-card:hover {
+.trip-card {
+  position: relative;
+}
+.trip-card:has(.stretched:hover) {
   border-color: var(--accent);
+}
+.trip-card .stretched {
+  color: var(--fg);
+  text-decoration: none;
+}
+.trip-card .stretched::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+/* Links within the card (what is to check, the to-dos) sit above the card's own link. */
+.trip-card a.badge,
+.trip-card a.open-todos {
+  position: relative;
+  z-index: 1;
+  text-decoration: none;
+}
+.trip-card a.badge:hover,
+.trip-card a.open-todos:hover {
+  text-decoration: underline;
 }
 
 .trip-card h2 {
@@ -832,6 +899,15 @@ a.trip-card:hover {
   color: var(--accent);
 }
 
+/* What is coming (the next trip): the logo's orange. */
+.eyebrow.coming {
+  color: var(--accent-2);
+}
+
+.eyebrow.quiet {
+  color: var(--muted);
+}
+
 .meter {
   height: 8px;
   border-radius: 999px;
@@ -843,6 +919,10 @@ a.trip-card:hover {
   display: block;
   height: 100%;
   background: var(--accent);
+}
+
+.meter.full > span {
+  background: var(--good);
 }
 
 .tile .value {
@@ -1294,6 +1374,9 @@ a.dive-row:hover {
   .dive-row .side {
     order: 3;
     flex: 1;
+  }
+  .dive-row .score {
+    order: 4;
   }
 }
 
@@ -2108,4 +2191,421 @@ ul.todos li.done span {
 }
 .status-line.bad {
   color: var(--critical);
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+/* Numbers: the value large, its unit smaller and quieter ("39.2 m", "2 h 14 min"). */
+.measure .unit {
+  font-size: 0.6em;
+  font-weight: 500;
+  color: var(--fg-2);
+}
+
+/* Lines of figures (date · depth · time) keep their digits in columns. */
+.figures,
+.trip-card .secondary,
+.dive-row .meta {
+  font-variant-numeric: tabular-nums;
+}
+
+/* A tile that opens something: the whole tile is the link, with a chevron. */
+a.tile {
+  position: relative;
+  color: var(--fg);
+  text-decoration: none;
+}
+a.tile::after {
+  content: "›";
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-4);
+  font-size: 1.25rem;
+  line-height: 1;
+  color: var(--muted);
+}
+a.tile:hover {
+  border-color: var(--accent);
+}
+a.tile:hover::after {
+  color: var(--accent);
+}
+
+/* Open to-dos on a trip card: amber, with an icon, not grey text. */
+.trip-card .open-todos {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--warning-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* Dashboard: the next trip and the latest dive side by side on a wide screen. */
+.dash-top {
+  display: grid;
+  gap: var(--space-4);
+}
+@media (min-width: 1100px) {
+  .dash-top {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: stretch;
+  }
+  .dash-top > :only-child {
+    grid-column: 1 / -1;
+  }
+  .dash-top .trip-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.latest-dive {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  color: var(--fg);
+  text-decoration: none;
+}
+a.latest-dive:hover {
+  border-color: var(--accent);
+}
+.latest-dive h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+/* The profile takes the room the card has (beside two trips it is tall). */
+.latest-dive .sparkline {
+  width: 100%;
+  height: auto;
+  flex: 1 1 56px;
+  min-height: 56px;
+  max-height: 160px;
+}
+.latest-dive .foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+.latest-dive .score {
+  font-size: 1.75rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.latest-dive .score small {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--fg-2);
+  margin-left: var(--space-1);
+}
+
+/* Dive log rows: date · depth · time · gas on one line on a phone. */
+.dive-row .meta > span + span::before {
+  content: " · ";
+}
+.dive-list-head,
+.sort-select {
+  display: none;
+}
+@media (max-width: 1099px) {
+  .sort-select {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: 0.85rem;
+    color: var(--fg-2);
+  }
+  .sort-select select {
+    min-height: 40px;
+    border: 1px solid var(--axis);
+    background: var(--raised);
+    border-radius: var(--radius-s);
+    padding: 0 var(--space-2);
+  }
+}
+
+/* On a wide screen the log is a table: one column per figure, sortable from the head. */
+@media (min-width: 1100px) {
+  .dive-list {
+    --cols: 3rem 96px minmax(8rem, 1.4fr) 8.5rem 5rem 4.5rem minmax(3rem, 0.5fr) 13rem 3rem;
+    gap: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-l);
+    overflow: hidden;
+  }
+  .dive-list > li + li a.dive-row {
+    border-top: 1px solid var(--grid);
+  }
+  a.dive-row,
+  .dive-list-head {
+    display: grid;
+    grid-template-columns: var(--cols);
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-4);
+  }
+  .dive-row .sparkline {
+    width: 96px;
+  }
+  a.dive-row {
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  a.dive-row:hover {
+    background: var(--accent-wash);
+  }
+  .dive-row .main,
+  .dive-row .meta {
+    display: contents;
+  }
+  .dive-row .meta > span + span::before {
+    content: none;
+  }
+  .dive-row .meta > span {
+    color: var(--fg-2);
+    white-space: nowrap;
+  }
+  .dive-row .meta .c-depth,
+  .dive-row .meta .c-time {
+    text-align: right;
+  }
+  .dive-row .main > strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dive-row .side {
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+  }
+  .dive-row .score {
+    text-align: right;
+  }
+  .dive-list-head {
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    font-size: 0.8rem;
+    color: var(--fg-2);
+  }
+  .dive-list-head button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    text-align: left;
+  }
+  .dive-list-head button[aria-pressed="true"] {
+    color: var(--fg);
+    font-weight: 600;
+  }
+  .dive-list-head .num {
+    justify-content: flex-end;
+  }
+}
+
+/* Buttons for one task: on a phone, one under the other, each the full width. */
+@media (max-width: 760px) {
+  .actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .actions > .button {
+    width: 100%;
+  }
+}
+
+/* A state in a few words with its icon (fetching, couldn't reach Drive). */
+.state-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-m);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--fg-2);
+}
+.state-card svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 0.15rem;
+}
+.state-card.warn {
+  border-color: var(--warning);
+  background: var(--warning-wash);
+  color: var(--warning-text);
+}
+.spinner {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 0.15rem;
+  border-radius: 50%;
+  border: 2px solid var(--grid);
+  border-top-color: var(--accent);
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 3s;
+  }
+}
+
+/* The language, in one line (the phone's first screen). */
+.lang-compact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+/* Today's (or tomorrow's) dives on a trip: one line per card, the verdict at its end. */
+.today-dives h2 {
+  margin: var(--space-1) 0 var(--space-2);
+  font-size: 1.25rem;
+}
+.today-dives ul {
+  list-style: none;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+}
+.today-dives li + li {
+  border-top: 1px solid var(--grid);
+}
+a.today-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  color: var(--fg);
+  text-decoration: none;
+}
+a.today-card:hover strong {
+  color: var(--accent);
+}
+.today-card .when {
+  flex: 0 0 3rem;
+  font-weight: 600;
+  color: var(--accent-2);
+}
+.today-card .what {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.today-card .muted {
+  font-size: 0.85rem;
+}
+
+/* Nothing here yet: a sentence and one action. */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-5);
+  border-style: dashed;
+}
+.empty-state h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.empty-state > .secondary,
+.empty-state > .secondary p {
+  margin: 0;
+}
+.empty-state .actions {
+  margin-top: var(--space-2);
+}
+
+/* Keyboard focus: always visible, the same ring everywhere. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-s);
+}
+
+/* One place for the notices on every page: the most pressing one, the others behind "more". */
+.notices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.notices > .notice {
+  margin: 0;
+}
+.notices .more-notices {
+  align-self: flex-start;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+/* A switch with its explanation beside it. */
+.switch-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  cursor: pointer;
+}
+.switch-row input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0.1rem 0 0;
+  accent-color: var(--accent);
+}
+
+/* A part of a chart chosen by dragging, and what it says. */
+.chart .selection {
+  fill: var(--accent);
+  opacity: 0.12;
+}
+.range-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-m);
+  background: var(--accent-wash);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.range-stats strong {
+  font-weight: 650;
+}
+.range-stats .button {
+  min-height: 32px;
+  margin-left: auto;
 }

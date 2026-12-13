@@ -106,6 +106,7 @@ export const en = {
     twoDives: plural({ other: "{n} dives in this outing: plan the surface interval and the second dive shallower than the first." }),
     firstAtSite: "First dive at {site} in the log.",
     ui: {
+      noCardsTitle: "No dive cards yet",
       dives: plural({ one: "{n} dive", other: "{n} dives" }),
       goneDive: "A dive no longer in the log",
       score: "score {score}",
@@ -285,6 +286,9 @@ export const en = {
   severity: { critical: "Critical", warning: "Warning", info: "Note", good: "Good" },
   findings: { none: "No findings for this dive." },
   diveList: {
+    sortBy: "Sort",
+    sort: { seq: "Dive", site: "Site", depth: "Depth", time: "Time", score: "Score" },
+    col: { date: "Date", gas: "Gas" },
     all: "All",
     watch: "To watch",
     noDebrief: "No debrief",
@@ -300,6 +304,7 @@ export const en = {
     noMatch: "No dive matches. Clear the search or pick another filter.",
   },
   tripCard: {
+    ready: "{done} of {n} ready: dive cards and to-dos",
     logged: plural({ one: "{n} dive logged", other: "{n} dives logged" }),
     toCheck: plural({ other: "{n} to check" }),
     toPrepare: plural({ other: "{n} to prepare" }),
@@ -363,6 +368,7 @@ export const en = {
     noBreaches: "no ceiling breaches or alarms",
   },
   charts: {
+    safetyStop: "Safety stop",
     time: "Time (min)",
     ascentRate: "ascent rate",
     noProfile: "The dive computer recorded no profile for this dive.",
@@ -633,6 +639,7 @@ export const en = {
     openLog: "Open the dive log",
   },
   log: {
+    emptyTitle: "Your log is empty",
     loadFailed: "Couldn't load the dive log: {error}",
     loading: "Loading the dive log…",
     import: "Import dives",
@@ -664,6 +671,7 @@ export const en = {
     imported: "Imported from {file} on {date}",
   },
   trips: {
+    noneTitle: "No trips yet",
     loadFailed: "Couldn't load the trips: {error}",
     loading: "Loading the trips…",
     none: "No trips yet.",
@@ -680,6 +688,8 @@ export const en = {
     forgetHelp: "Forgetting removes the trip and its preparation from DiveDeck only: TripDeck keeps it, and your companion can bring it back.",
   },
   dash: {
+    latestDive: "Latest dive · #{seq}",
+    scoreLabel: "score",
     upcoming: "Upcoming trips",
     todo: {
       tank: "Tank size",
@@ -751,6 +761,8 @@ export const en = {
   },
   companion: {
     starter: {
+      lead: "How much lead should I carry in {trip}?",
+      before: "What should I work on before {trip}?",
       debrief: "Debrief my latest dive.",
       gas: "Is my gas consumption improving?",
       practise: "What should I practise before my next deep dive?",
@@ -772,6 +784,7 @@ export const en = {
     new: "New",
   },
   language: {
+    notePhone: "Saved on this phone. Until you pick one, DiveDeck follows the phone's language. Your companion answers in the language you write in.",
     title: "Language",
     note: "Saved in this browser. Until you pick one, DiveDeck follows your browser's language. Your companion answers in the language you write in.",
   },
@@ -830,6 +843,8 @@ export const en = {
     fromPhoneError: "Couldn't look for a file from the phone: {error}",
   },
   sync: {
+    more: "Show {n} more",
+    fewer: "Show fewer",
     expired: "Google no longer accepts DiveDeck's sign-in (it expired or was revoked): the log on Google Drive can't be read or saved, and the phone gets no new file. Reconnect to sign in again; nothing is lost.",
     failed: "The phone's file couldn't be written: {error}. The phone still has the previous one.",
     failedShort: "The phone's file couldn't be written: see Settings.",
@@ -838,7 +853,39 @@ export const en = {
     fromPhone: "From the phone:",
     changes: plural({ one: "{n} change", other: "{n} changes" }),
   },
+  today: {
+    title: "Today you dive",
+    tomorrow: "Tomorrow you dive",
+    maxDepth: "to {depth}",
+    ready: "Ready",
+    check: "To check",
+    plan: "Gas plan and checklist",
+  },
+  finish: {
+    title: "Fill in dive #{seq}",
+    missing: "Still missing: {parts}. Fill it in while you remember it.",
+    fill: "Fill in",
+    site: "site",
+    buddy: "buddy",
+    tank: "tank size",
+    lead: "lead",
+    feel: "how the weighting felt",
+  },
+  range: {
+    hint: "Drag across a chart to see the figures of that part of the dive.",
+    time: "Time",
+    depth: "Avg / max",
+    gas: "Gas used",
+    ascent: "Fastest ascent",
+    clear: "Clear",
+  },
   phone: {
+    pullDown: "Pull to refresh from Google Drive",
+    pullRelease: "Release to refresh",
+    boatTitle: "Boat mode",
+    boatHelp: "Larger text and buttons, stronger contrast: easier to read in the sun and to tap with wet fingers.",
+    noDivesTitle: "No dives yet",
+    openFile: "Your file: import a newer one, send dives to the PC",
     yourFile: "Your file",
     forPc: "This is the file for the PC: import it on the PC's Import page.",
     imported: "Imported {dives} and {trips}",

@@ -71,6 +71,17 @@ describe("diveView", () => {
     expect(rocket.fastAscents.length).toBeGreaterThan(0);
     expect(rocket.fastAscents.every((a) => a.toMin > a.fromMin)).toBe(true);
   });
+
+  it("marks safety stops of a minute or more, as the analysis counts them", () => {
+    for (const record of sample) {
+      const view = diveView(sample, record.id)!;
+      const stopped = view.safetyStops.reduce((s, x) => s + (x.toMin - x.fromMin) * 60, 0);
+      expect(view.safetyStops.every((x) => x.toMin - x.fromMin >= 1)).toBe(true);
+      // A stop of three minutes or more always shows; the bands never add up to more than was counted.
+      if (view.metrics.safetyStopS >= 180) expect(view.safetyStops.length).toBeGreaterThan(0);
+      expect(stopped).toBeLessThanOrEqual(view.metrics.safetyStopS + 60);
+    }
+  });
 });
 
 describe("sparkline", () => {

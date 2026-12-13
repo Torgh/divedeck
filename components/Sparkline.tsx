@@ -7,9 +7,10 @@ export function Sparkline({ depths, width = 120, height = 40 }: { depths: number
   const y = (d: number) => pad + (d / max) * (height - 2 * pad);
   const line = depths.map((d, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(d).toFixed(1)}`).join(" ");
   return (
-    <svg className="sparkline" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+    // Stretched to the width CSS gives it (the latest-dive card), with the line kept thin.
+    <svg className="sparkline" width={width} height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true">
       <path d={`${line} L${width} ${pad} L0 ${pad} Z`} fill="var(--accent)" opacity="0.12" />
-      <path d={line} fill="none" stroke="var(--accent)" strokeWidth="1.6" strokeLinejoin="round" />
+      <path d={line} fill="none" stroke="var(--accent)" strokeWidth="1.6" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }

@@ -40,16 +40,21 @@ function when(iso: string, lang: Lang): string {
   return d.toLocaleString(LOCALE[lang], today ? { hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
-/** Installs the service worker and says when the page shows a kept copy because the log can't be reached. */
+/** Installs the service worker. What it means for the page is said with the other notices (SyncNotices). */
 export function Offline() {
-  const saved = useKeptCopy();
-  const lang = useLang();
   useEffect(() => {
     navigator.serviceWorker?.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => {});
   }, []);
+  return null;
+}
+
+/** The notice that the page shows a kept copy because the log can't be reached, or null. */
+export function useKeptCopyNotice(): React.ReactNode {
+  const saved = useKeptCopy();
+  const lang = useLang();
   if (!saved) return null;
   return (
-    <div className="notice offline" role="status">
+    <div key="offline" className="notice offline" role="status">
       {rich(translate(lang, "offline.notice", { when: when(saved, lang) }), { b: (s) => <strong>{s}</strong> })}
     </div>
   );

@@ -31,6 +31,8 @@ export interface TripRow {
   chosenSites: ChosenSiteBrief[];
   /** To-dos not done yet. */
   openTodos: number;
+  /** All to-dos, done or not: with the cards, how far the whole preparation is. */
+  todoCount: number;
   updatedAt: string;
 }
 
@@ -127,6 +129,7 @@ export function tripRow(plan: TripPlan, today: Date = new Date()): TripRow {
       .filter((s) => s.status === "chosen")
       .map(({ id, name, minDepthM, maxDepthM, distanceKm }) => ({ id, name, minDepthM, maxDepthM, distanceKm })),
     openTodos: (plan.todos ?? []).filter((t) => !t.done).length,
+    todoCount: (plan.todos ?? []).length,
     updatedAt: plan.updatedAt,
   };
 }
@@ -239,4 +242,22 @@ export function tripView(plans: TripPlan[], records: DiveRecord[], id: string, t
       };
     }),
   };
+}
+
+/** The local calendar day of `date`, "YYYY-MM-DD" (the cards' dates are local to the trip). */
+export function localDay(date: Date, plusDays = 0): string {
+  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate() + plusDays);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** The dive cards of today, or else of tomorrow, by start time: what the diver dives next. */
+export function diveDayAhead<C extends { date?: string; startTime?: string }>(cards: C[], now: Date): { when: "today" | "tomorrow"; cards: C[] } | null {
+  for (const [when, date] of [
+    ["today", localDay(now)],
+    ["tomorrow", localDay(now, 1)],
+  ] as const) {
+    const found = cards.filter((c) => c.date === date).sort((a, b) => (a.startTime ?? "").localeCompare(b.startTime ?? ""));
+    if (found.length) return { when, cards: found };
+  }
+  return null;
 }

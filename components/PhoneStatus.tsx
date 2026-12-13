@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useKeptCopyNotice } from "./Offline";
 import { useState, useSyncExternalStore } from "react";
 import { useT } from "@/lib/i18n/useLang";
 import type { ImportLine } from "@/lib/server/phoneImport";
@@ -85,6 +86,8 @@ export function fromPhoneSummary(lines: ImportLine[], t: ReturnType<typeof useT>
 export function SyncNotices() {
   const s = usePhoneStatus();
   const t = useT();
+  const keptCopy = useKeptCopyNotice();
+  const [all, setAll] = useState(false);
   // Nothing shows before the first status, which only the browser asks for: no mismatch with the server.
   const [seen, setSeen] = useState<string | null>(() => {
     if (typeof window === "undefined") return null;
@@ -94,9 +97,8 @@ export function SyncNotices() {
       return "";
     }
   });
-  if (!s) return null;
   const problem = syncProblem(s);
-  const fresh = s.fromPhone && seen !== null && s.fromPhone.at > seen ? s.fromPhone : null;
+  const fresh = s?.fromPhone && seen !== null && s.fromPhone.at > seen ? s.fromPhone : null;
   const dismiss = () => {
     if (!fresh) return;
     try {
@@ -106,23 +108,35 @@ export function SyncNotices() {
     }
     setSeen(fresh.at);
   };
-  return (
-    <>
-      {problem === "expired" && (
-        <div className="notice warning row" role="alert" style={{ justifyContent: "space-between" }}>
+  // The problems, the most pressing first: without Google nothing is read or written at all.
+  const problems = [
+    problem === "expired" && (
+      <div key="expired" className="notice warning row" role="alert" style={{ justifyContent: "space-between" }}>
           <span>{t("sync.expired")}</span>
           <a className="button primary" href="/api/auth/google/start">
             {t("storage.reconnect")}
           </a>
-        </div>
-      )}
-      {problem === "failed" && (
-        <div className="notice warning row" role="alert" style={{ justifyContent: "space-between" }}>
-          <span>{t("sync.failed", { error: s.failed!.message })}</span>
-          <Link className="button" href="/settings#phone">
-            {t("sync.toSettings")}
-          </Link>
-        </div>
+      </div>
+    ),
+    problem === "failed" && (
+      <div key="failed" className="notice warning row" role="alert" style={{ justifyContent: "space-between" }}>
+        <span>{t("sync.failed", { error: s!.failed!.message })}</span>
+        <Link className="button" href="/settings#phone">
+          {t("sync.toSettings")}
+        </Link>
+      </div>
+    ),
+    keptCopy,
+  ].filter(Boolean);
+  if (!problems.length && !fresh) return null;
+  const shown = all ? problems : problems.slice(0, 1);
+  return (
+    <div className="notices">
+      {shown}
+      {problems.length > 1 && (
+        <button type="button" className="more-notices" aria-expanded={all} onClick={() => setAll(!all)}>
+          {all ? t("sync.fewer") : t("sync.more", { n: problems.length - 1 })}
+        </button>
       )}
       {fresh && (
         <div className="notice row" role="status" style={{ justifyContent: "space-between" }}>
@@ -139,6 +153,6 @@ export function SyncNotices() {
           </span>
         </div>
       )}
-    </>
+    </div>
   );
 }

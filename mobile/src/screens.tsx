@@ -9,6 +9,10 @@ import { GearCard } from "@/components/gear/GearCard";
 import { ResultCard } from "@/components/gear/ResultCard";
 import { GROUPS, type TankChoice } from "@/components/gear/shared";
 import { YouStrip } from "@/components/gear/YouStrip";
+import { Icon } from "@/components/Icons";
+import { EmptyState } from "@/components/EmptyState";
+import { LatestDive } from "@/components/LatestDive";
+import { TodayDives } from "@/components/TodayDives";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { ProfileCharts } from "@/components/ProfileCharts";
 import { SummaryTiles } from "@/components/SummaryTiles";
@@ -24,9 +28,10 @@ import { rich } from "@/lib/i18n/rich";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import type { Kit, Water } from "@/lib/kit";
 import type { DetailsChange } from "@/lib/phoneEdits";
-import type { DiveRecord } from "@/lib/record";
+import type { Key } from "@/lib/i18n";
+import { type DiveRecord, effectiveDive } from "@/lib/record";
 import type { TripPlan } from "@/lib/trip";
-import { type TripRow, tripView } from "@/lib/tripViews";
+import { type TripRow, type TripView, tripView } from "@/lib/tripViews";
 import { diveView, type LogView } from "@/lib/views";
 import { estimateWeighting } from "@/lib/weighting";
 
@@ -61,31 +66,44 @@ export function Welcome({ onImport, onDrive, drive }: { onImport: () => void; on
   const t = useT();
   // The Drive build fetches the file by itself: while the first check runs, only say so.
   const waiting = !!drive && (drive.syncing || !drive.checkedAt);
+  const offline = !!drive && !waiting && drive.ok === false && !drive.signIn;
   return (
-    <div className="stack welcome" style={{ gap: "1.25rem" }}>
-      <img src="./icon.svg" alt="" width={72} height={72} />
-      <h1>{t("phone.welcome")}</h1>
-      <p className="secondary">
-        {t("phone.welcomeText")} {drive ? t("phone.welcomeDrive") : <How />}
-      </p>
-      {drive?.signIn && <SignInNotice />}
-      {drive && !waiting && drive.ok === false && !drive.signIn && <p className="secondary">{t("phone.welcomeOffline")}</p>}
-      {waiting ? (
-        <p role="status" className="secondary">
-          {t("phone.fetching")}
+    <div className="welcome">
+      <div className="stack welcome-intro">
+        <img src="./icon.svg" alt="" width={56} height={56} />
+        <h1>{t("phone.welcome")}</h1>
+        <p className="secondary" style={{ margin: 0 }}>
+          {t("phone.welcomeText")} {drive ? t("phone.welcomeDrive") : <How />}
         </p>
-      ) : (
-        onDrive && (
-          <button type="button" className="button primary" onClick={onDrive}>
-            {t("phone.fromDrive")}
-          </button>
-        )
+      </div>
+      {drive?.signIn && <SignInNotice />}
+      {waiting && (
+        <div className="state-card" role="status">
+          <span className="spinner" aria-hidden="true" />
+          <span>{t("phone.fetching")}</span>
+        </div>
       )}
-      {/* Also while Drive is asked: the file can always be opened by hand. */}
-      <button type="button" className={`button ${onDrive && !waiting ? "" : "primary"}`} onClick={onImport}>
-        {t("phone.importFile")}
-      </button>
-      <LanguagePicker />
+      {offline && (
+        <div className="state-card warn" role="status">
+          {Icon.alert}
+          <span>{t("phone.welcomeOffline")}</span>
+        </div>
+      )}
+      {/* At the bottom, in reach of a thumb: the language, then the buttons, the main one last. */}
+      <div className="stack welcome-bottom">
+        <LanguagePicker phone compact />
+        <div className="stack actions-stack">
+          {/* Also while Drive is asked: the file can always be opened by hand. */}
+          <button type="button" className={`button ${onDrive && !waiting ? "" : "primary"}`} onClick={onImport}>
+            {t("phone.importFile")}
+          </button>
+          {onDrive && !waiting && (
+            <button type="button" className="button primary" onClick={onDrive}>
+              {t("phone.fromDrive")}
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
@@ -97,8 +115,61 @@ function OnPhoneNotice({ count }: { count: number }) {
   return <div className="notice">{rich(t("phone.onlyHere", { n: count }), { a: (s) => <a href="#/file">{s}</a> })}</div>;
 }
 
-export function Home({ log, next, onPhone, signIn }: { log: LogView; next: TripRow | null; onPhone: number; signIn: boolean }) {
+/** What the dive computer doesn't record and a dive still misses (the labels of the missing parts). */
+export function missingDetails(record: DiveRecord): Key[] {
+  const d = record.details;
+  const dive = effectiveDive(record);
+  const missing: (Key | false)[] = [
+    !(d.site || dive.site) && "finish.site",
+    !d.buddy && "finish.buddy",
+    !(d.tankVolumeL || dive.tanks.some((x) => x.volumeL)) && "finish.tank",
+    d.ballastKg === undefined && "finish.lead",
+    !d.weighting && "finish.feel",
+  ];
+  return missing.filter((x): x is Key => !!x);
+}
+
+/** Back on the boat: the latest dive (of the last two days) and what to fill in while it is fresh. */
+function FinishDive({ dive, missing, now }: { dive: LogView["dives"][number]; missing: Key[]; now: Date }) {
   const t = useT();
+  const recent = dive.start && now.getTime() - Date.parse(dive.start) < 2 * 86_400_000;
+  if (!missing.length || !recent) return null;
+  return (
+    <section className="card stack finish-dive" aria-labelledby="finish-h">
+      <h2 id="finish-h" style={{ margin: 0 }}>
+        {t("finish.title", { seq: dive.seq })}
+      </h2>
+      <p className="secondary" style={{ margin: 0 }}>
+        {t("finish.missing", { parts: missing.map((k) => t(k)).join(", ") })}
+      </p>
+      <div className="row actions">
+        <a className="button primary" href={`#/dives/${encodeURIComponent(dive.id)}#details`}>
+          {t("finish.fill")}
+        </a>
+      </div>
+    </section>
+  );
+}
+
+export function Home({
+  log,
+  next,
+  onPhone,
+  signIn,
+  diveDay,
+  now,
+  latestMissing,
+}: {
+  log: LogView;
+  next: TripRow | null;
+  onPhone: number;
+  signIn: boolean;
+  diveDay: TripView | null;
+  now: Date;
+  latestMissing: Key[];
+}) {
+  const t = useT();
+  const latest = log.dives[log.dives.length - 1];
   return (
     <div className="stack" style={{ gap: "1.25rem" }}>
       <div className="page-head">
@@ -106,8 +177,19 @@ export function Home({ log, next, onPhone, signIn }: { log: LogView; next: TripR
       </div>
       {signIn && <SignInNotice />}
       <OnPhoneNotice count={onPhone} />
+      {latest && <FinishDive dive={latest} missing={latestMissing} now={now} />}
+      {diveDay && <TodayDives trip={diveDay} now={now} />}
       {next && <TripCard trip={next} />}
-      {log.dives.length ? <SummaryTiles log={log} /> : <div className="notice">{t("phone.noDives")}</div>}
+      {latest ? (
+        <>
+          <LatestDive dive={latest} />
+          <SummaryTiles log={log} />
+        </>
+      ) : (
+        <EmptyState title={t("phone.noDivesTitle")} action={<a className="button primary" href="#/file">{t("phone.importUddf")}</a>}>
+          {t("phone.noDives")}
+        </EmptyState>
+      )}
     </div>
   );
 }
@@ -119,7 +201,13 @@ export function LogScreen({ log }: { log: LogView }) {
       <div className="page-head">
         <h1>{t("nav.log")}</h1>
       </div>
-      {log.dives.length ? <DiveList log={log} /> : <div className="notice">{t("phone.noDives")}</div>}
+      {log.dives.length ? (
+        <DiveList log={log} />
+      ) : (
+        <EmptyState title={t("phone.noDivesTitle")} action={<a className="button primary" href="#/file">{t("phone.importUddf")}</a>}>
+          {t("phone.noDives")}
+        </EmptyState>
+      )}
     </div>
   );
 }
@@ -131,18 +219,21 @@ export function DiveScreen({
   onPhone,
   kit,
   onSaveDetails,
+  startEditing = false,
 }: {
   records: DiveRecord[];
   id: string;
   onPhone: boolean;
   kit: Kit;
   onSaveDetails: (change: DetailsChange) => Promise<void>;
+  /** Opened at "#details": the details form, ready to fill in. */
+  startEditing?: boolean;
 }) {
   const { show } = useUnits();
   const t = useT();
   const lang = useLang();
   const [tab, setTab] = useState<"debrief" | "findings">("debrief");
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(startEditing);
   const data = diveView(records, id, lang);
   if (!data) return <div className="notice">{rich(t("phone.noDive"), { a: (s) => <a href="#/dives">{s}</a> })}</div>;
   const { dive, metrics, details } = data;
@@ -239,7 +330,7 @@ export function DiveScreen({
         </div>
       </section>
 
-      <section className="card metric-card" aria-labelledby="details-h">
+      <section className="card metric-card" id="details" aria-labelledby="details-h">
         <h3 id="details-h">{t("dive.details")}</h3>
         {editing ? (
           <DetailsForm
@@ -468,6 +559,8 @@ export function FileScreen({
   onImport,
   onSend,
   onForget,
+  boat,
+  onBoat,
 }: {
   log: DiveDeckExport;
   onPhone: number;
@@ -478,6 +571,8 @@ export function FileScreen({
   onImport: () => void;
   onSend: () => void;
   onForget: () => void;
+  boat: boolean;
+  onBoat: (on: boolean) => void;
 }) {
   const t = useT();
   const lang = useLang();
@@ -517,7 +612,7 @@ export function FileScreen({
             {t("phone.asThen")} <How />
           </p>
         )}
-        <div className="row">
+        <div className="row actions">
           {onDrive && (
             <button type="button" className="button primary" onClick={onDrive} disabled={driveState.syncing}>
               {driveState.syncing ? t("phone.checking") : t("phone.fromDrive")}
@@ -538,7 +633,7 @@ export function FileScreen({
         {onPhone > 0 && <p style={{ margin: 0 }}>{rich(t("phone.onlyOnPhone", { n: onPhone }), { b: (s) => <strong>{s}</strong> })}</p>}
         {changes > 0 && <p style={{ margin: 0 }}>{rich(t("phone.changesOnPhone", { n: changes }), { b: (s) => <strong>{s}</strong> })}</p>}
         {drive && waiting && driveState.sentAt && <p className="secondary" style={{ margin: 0 }}>{t("phone.sentAt", { date: at(driveState.sentAt) })}</p>}
-        <div className="row">
+        <div className="row actions">
           <button type="button" className={`button ${waiting ? "" : "primary"}`} onClick={onImport}>
             {t("phone.importUddf")}
           </button>
@@ -549,7 +644,16 @@ export function FileScreen({
           )}
         </div>
       </section>
-      <LanguagePicker />
+      <LanguagePicker phone />
+      <section className="card stack" aria-labelledby="boat-h">
+        <h2 id="boat-h" style={{ margin: 0 }}>
+          {t("phone.boatTitle")}
+        </h2>
+        <label className="switch-row">
+          <input type="checkbox" role="switch" checked={boat} onChange={(e) => onBoat(e.target.checked)} />
+          <span>{t("phone.boatHelp")}</span>
+        </label>
+      </section>
       <section className="danger-zone stack" style={{ gap: "0.5rem" }} aria-labelledby="remove-h">
         <h2 id="remove-h" className="visually-hidden">
           {t("phone.remove")}

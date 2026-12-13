@@ -16,6 +16,17 @@ const FILTERS: { id: string; label: Key; keep: (d: DiveRow, missing: Set<string>
   { id: "missing", label: "diveList.missing", keep: (d, missing) => missing.has(d.id) },
 ];
 
+type SortKey = "seq" | "site" | "depth" | "time" | "score";
+const SORTS: { id: SortKey; label: Key; value: (d: DiveRow) => number | string }[] = [
+  { id: "seq", label: "diveList.sort.seq", value: (d) => d.seq },
+  { id: "site", label: "diveList.sort.site", value: (d) => (d.site ?? "").toLowerCase() },
+  { id: "depth", label: "diveList.sort.depth", value: (d) => d.maxDepthM },
+  { id: "time", label: "diveList.sort.time", value: (d) => d.durationMin },
+  { id: "score", label: "diveList.sort.score", value: (d) => d.score },
+];
+/** Names A–Z; numbers largest first (the newest, deepest, longest, best). */
+const firstWay = (key: SortKey) => (key === "site" ? 1 : -1);
+
 /** Matches the words typed against the dive's number, date, site and gas. */
 function matches(d: DiveRow, query: string, lang: Lang) {
   const text = `#${d.seq} ${formatDate(d.start, true, lang)} ${d.site ?? ""} ${d.gases.join(" ")}`.toLowerCase();
@@ -33,11 +44,27 @@ export function DiveList({ log }: { log: Pick<LogView, "dives" | "todos"> }) {
   const lang = useLang();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
+  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "seq", dir: -1 });
+  const sortBy = (key: SortKey) => setSort((s) => (s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: firstWay(key) }));
 
   // Dives missing a detail other than the debrief (tank size, gas, site).
   const missing = new Set(log.todos.filter((t) => t.kind !== "review").flatMap((t) => t.dives));
   const keep = FILTERS.find((f) => f.id === filter)!.keep;
-  const dives = [...log.dives].reverse().filter((d) => keep(d, missing) && matches(d, query, lang));
+  const value = SORTS.find((x) => x.id === sort.key)!.value;
+  const dives = log.dives
+    .filter((d) => keep(d, missing) && matches(d, query, lang))
+    .sort((a, b) => {
+      const [x, y] = [value(a), value(b)];
+      // Ties (the same site) stay newest first.
+      return (x < y ? -1 : x > y ? 1 : 0) * sort.dir || b.seq - a.seq;
+    });
+  // A column head: sorts by it, a second click turns the order round.
+  const head = (key: SortKey, className = "") => (
+    <button type="button" className={className} aria-pressed={sort.key === key} onClick={() => sortBy(key)}>
+      {t(SORTS.find((x) => x.id === key)!.label)}
+      {sort.key === key ? (sort.dir === 1 ? " ↑" : " ↓") : ""}
+    </button>
+  );
 
   return (
     <>
@@ -56,10 +83,42 @@ export function DiveList({ log }: { log: Pick<LogView, "dives" | "todos"> }) {
             );
           })}
         </div>
+        <label className="sort-select">
+          {t("diveList.sortBy")}
+          <select
+            value={`${sort.key}:${sort.dir}`}
+            onChange={(e) => {
+              const [key, dir] = e.target.value.split(":");
+              setSort({ key: key as SortKey, dir: Number(dir) as 1 | -1 });
+            }}
+          >
+            {SORTS.flatMap((x) =>
+              (x.id === "site" ? [1, -1] : [-1, 1]).map((dir) => (
+                <option key={`${x.id}:${dir}`} value={`${x.id}:${dir}`}>
+                  {t(x.label)} {dir === 1 ? "↑" : "↓"}
+                </option>
+              )),
+            )}
+          </select>
+        </label>
       </div>
 
       {dives.length ? (
         <ul className="dive-list">
+          {/* The table's head on a wide screen; a phone sorts with the menu above. */}
+          <li className="dive-list-head" aria-label={t("diveList.sortBy")}>
+            <button type="button" aria-pressed={sort.key === "seq"} aria-label={t("diveList.sort.seq")} onClick={() => sortBy("seq")}>
+              #{sort.key === "seq" ? (sort.dir === 1 ? " ↑" : " ↓") : ""}
+            </button>
+            <span />
+            {head("site")}
+            <span>{t("diveList.col.date")}</span>
+            {head("depth", "num")}
+            {head("time", "num")}
+            <span>{t("diveList.col.gas")}</span>
+            <span />
+            {head("score", "num")}
+          </li>
           {dives.map((d) => (
             <li key={d.id}>
               <Link href={`/dives/${d.id}`} className="card dive-row">
@@ -67,8 +126,11 @@ export function DiveList({ log }: { log: Pick<LogView, "dives" | "todos"> }) {
                 <Sparkline depths={d.sparkline} />
                 <span className="main">
                   <strong>{d.site || <span className="muted">{t("diveList.noSite")}</span>}</strong>
-                  <span className="secondary">
-                    {[formatDate(d.start, true, lang), show("depth", d.maxDepthM), formatNumber(d.durationMin, 0, "min", lang), d.gases.join(", ") || t("diveList.gasUnknown")].join(" · ")}
+                  <span className="secondary meta">
+                    <span className="c-date">{formatDate(d.start, true, lang)}</span>
+                    <span className="c-depth">{show("depth", d.maxDepthM)}</span>
+                    <span className="c-time">{formatNumber(d.durationMin, 0, "min", lang)}</span>
+                    <span className="c-gas">{d.gases.join(", ") || t("diveList.gasUnknown")}</span>
                   </span>
                 </span>
                 <span className="side">
@@ -79,9 +141,9 @@ export function DiveList({ log }: { log: Pick<LogView, "dives" | "todos"> }) {
                       {t("diveList.debrief")}
                     </span>
                   )}
-                  <span className="score" aria-label={t("diveList.score", { score: d.score })}>
-                    {d.score}
-                  </span>
+                </span>
+                <span className="score" aria-label={t("diveList.score", { score: d.score })}>
+                  {d.score}
                 </span>
               </Link>
             </li>

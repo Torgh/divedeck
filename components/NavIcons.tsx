@@ -47,7 +47,7 @@ const ICONS: Record<string, React.ReactNode> = {
 
 /** A menu icon, drawn in the link's text colour. Shared by the web app and the phone app. */
 export const Glyph = ({ icon }: { icon: string }) => (
-  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     {ICONS[icon]}
   </svg>
 );

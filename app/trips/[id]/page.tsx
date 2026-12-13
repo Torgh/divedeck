@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Icon } from "@/components/Icons";
@@ -27,6 +27,12 @@ export default function TripPage() {
   const [failure, setFailure] = useState<string | null>(null);
   const t = useT();
   const lang = useLang();
+  // A link to a part of the trip ("#todos", "#card-…"): there once the trip is on screen.
+  const ready = !!data;
+  useEffect(() => {
+    if (!ready || !location.hash) return;
+    document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView({ block: "start" });
+  }, [ready]);
   if (error && !data) return <div className="error">{error}</div>;
   if (!data) return <p className="muted">{t("trip.loading")}</p>;
 
@@ -74,7 +80,15 @@ export default function TripPage() {
 
       <TripSites trip={data.name} shop={data.shop} sites={data.sites} notes={data.siteNotes} edit={edit} />
 
-      <DiveDays data={data} edit={edit} />
+      <DiveDays
+        data={data}
+        edit={edit}
+        noCardsAction={
+          <a className="button primary" href={`${TRIPDECK_URL}/trip?id=${encodeURIComponent(data.id)}`}>
+            {t("trip.openTripDeck")}
+          </a>
+        }
+      />
 
       <section className="danger-zone stack" style={{ gap: "0.5rem" }} aria-labelledby="forget-h">
         <h2 id="forget-h" className="visually-hidden">

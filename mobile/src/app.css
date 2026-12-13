@@ -10,28 +10,61 @@
   background: var(--bg);
 }
 
-.welcome {
-  align-items: flex-start;
-  padding-top: 2rem;
-}
-
 .welcome h1 {
   margin: 0;
 }
 
+/* A toast: on the page's own surface, with its tone's icon and a coloured edge, under the top bar
+   (where it covers no button and nothing being read at the bottom of the screen). */
 .toast {
   position: fixed;
-  left: 16px;
-  right: 16px;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 80px);
+  left: var(--space-4);
+  right: var(--space-4);
+  top: calc(env(safe-area-inset-top, 0px) + 4.25rem);
+  animation: toast-in 0.18s ease-out;
   z-index: 40;
   max-width: 520px;
   margin-inline: auto;
-  padding: 12px 16px;
-  border-radius: 12px;
-  background: var(--fg);
-  color: var(--bg);
-  text-align: center;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-l);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--info);
+  background: var(--raised);
+  color: var(--fg);
+  box-shadow: var(--shadow);
+}
+.toast svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 0.15rem;
+  color: var(--info);
+}
+.toast.ok {
+  border-left-color: var(--good);
+}
+.toast.ok svg {
+  color: var(--good-text);
+}
+.toast.warn {
+  border-left-color: var(--warning);
+}
+.toast.warn svg {
+  color: var(--warning-text);
+}
+@keyframes toast-in {
+  from {
+    transform: translateY(-8px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
 }
 
 /* A link within a screen ("#card-…") stops below the sticky top bar. */
@@ -39,8 +72,107 @@
   scroll-margin-top: calc(4.5rem + env(safe-area-inset-top, 0px));
 }
 
-/* Six tabs: a long label ends in an ellipsis rather than pushing the others. */
+/* A long tab label ends in an ellipsis rather than pushing the others. */
 .nav > a.link {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* First screen: the intro at the top, the language and the buttons at the bottom (in thumb reach). */
+.page:has(> .welcome) {
+  padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+}
+.welcome {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-height: calc(100dvh - 5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  padding-top: var(--space-4);
+}
+.welcome-intro {
+  gap: var(--space-3);
+}
+.welcome-bottom {
+  margin-top: auto;
+  gap: var(--space-5);
+}
+.actions-stack {
+  gap: var(--space-3);
+}
+.actions-stack > .button {
+  width: 100%;
+}
+
+/* The bar names the open tab, so the tab's own title is for screen readers only. */
+.page[data-tab] > .stack > .page-head:first-child > h1,
+.page[data-tab] > .stack > .page-head:first-child:not(:has(> :not(h1))) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The file's state in the bar is the way to Your file. */
+.topbar .file-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-1) 0 var(--space-2);
+  border-radius: var(--radius-s);
+  color: var(--muted);
+  text-decoration: none;
+}
+.topbar .file-link:active,
+.topbar .file-link[aria-current="page"] {
+  background: var(--accent-wash);
+}
+.topbar .file-link .status.offline strong {
+  color: var(--warning-text);
+}
+.topbar .file-link .chevron {
+  font-size: 1.2rem;
+  line-height: 1;
+  color: var(--muted);
+}
+
+/* Pull to refresh: a line of text that grows with the pull. */
+.pull {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.pull .ready {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Boat mode: larger everything (the sizes are in rem), darker secondary text, bigger targets. */
+html[data-boat],
+html[data-boat] body {
+  font-size: 18px;
+}
+html[data-boat] {
+  --fg-2: #2b2a28;
+  --muted: #3f3e3a;
+  --border: rgba(11, 11, 11, 0.22);
+}
+@media (prefers-color-scheme: dark) {
+  html[data-boat] {
+    --fg-2: #e2e1dc;
+    --muted: #cfcdc6;
+    --border: rgba(255, 255, 255, 0.24);
+  }
+}
+html[data-boat] .button {
+  min-height: 52px;
+}
+html[data-boat] .nav > a.link {
+  min-height: 68px;
+  font-size: 0.8rem;
 }

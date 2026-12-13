@@ -150,6 +150,7 @@ export const pl: Messages = {
     }),
     firstAtSite: "Pierwsze nurkowanie w {site} w dzienniku.",
     ui: {
+      noCardsTitle: "Jeszcze nie ma kart nurkowań",
       dives: plural({ one: "{n} nurkowanie", few: "{n} nurkowania", many: "{n} nurkowań", other: "{n} nurkowania" }),
       goneDive: "Nurkowanie, którego nie ma już w dzienniku",
       score: "ocena {score}",
@@ -354,6 +355,9 @@ export const pl: Messages = {
   severity: { critical: "Krytyczne", warning: "Uwaga", info: "Informacja", good: "Dobrze" },
   findings: { none: "Brak uwag do tego nurkowania." },
   diveList: {
+    sortBy: "Sortuj",
+    sort: { seq: "Nurkowanie", site: "Miejsce", depth: "Głębokość", time: "Czas", score: "Ocena" },
+    col: { date: "Data", gas: "Gaz" },
     all: "Wszystkie",
     watch: "Do obserwacji",
     noDebrief: "Bez omówienia",
@@ -369,6 +373,7 @@ export const pl: Messages = {
     noMatch: "Żadne nurkowanie nie pasuje. Wyczyść wyszukiwanie lub wybierz inny filtr.",
   },
   tripCard: {
+    ready: "Gotowe {done} z {n}: karty nurkowań i sprawy do załatwienia",
     logged: plural({
       one: "{n} zapisane nurkowanie",
       few: "{n} zapisane nurkowania",
@@ -467,6 +472,7 @@ export const pl: Messages = {
     noBreaches: "bez przekroczeń sufitu i alarmów",
   },
   charts: {
+    safetyStop: "Przystanek bezpieczeństwa",
     time: "Czas (min)",
     ascentRate: "prędkość wynurzania",
     noProfile: "Komputer nurkowy nie zapisał profilu tego nurkowania.",
@@ -772,6 +778,7 @@ export const pl: Messages = {
     openLog: "Otwórz dziennik",
   },
   log: {
+    emptyTitle: "Dziennik jest pusty",
     loadFailed: "Nie udało się wczytać dziennika: {error}",
     loading: "Wczytywanie dziennika…",
     import: "Importuj nurkowania",
@@ -803,6 +810,7 @@ export const pl: Messages = {
     imported: "Zaimportowano z {file} dnia {date}",
   },
   trips: {
+    noneTitle: "Jeszcze nie ma wyjazdów",
     loadFailed: "Nie udało się wczytać wyjazdów: {error}",
     loading: "Wczytywanie wyjazdów…",
     none: "Jeszcze brak wyjazdów.",
@@ -819,6 +827,8 @@ export const pl: Messages = {
     forgetHelp: "Zapomnienie usuwa wyjazd i jego przygotowanie tylko z DiveDeck: TripDeck go zachowuje, a kompan może go tu przywrócić.",
   },
   dash: {
+    latestDive: "Ostatnie nurkowanie · #{seq}",
+    scoreLabel: "pkt",
     upcoming: "Nadchodzące wyjazdy",
     todo: {
       tank: "Pojemność butli",
@@ -913,6 +923,8 @@ export const pl: Messages = {
   },
   companion: {
     starter: {
+      lead: "Ile balastu wziąć na wyjazd {trip}?",
+      before: "Nad czym popracować przed wyjazdem {trip}?",
       debrief: "Omów moje ostatnie nurkowanie.",
       gas: "Czy moje zużycie gazu się poprawia?",
       practise: "Co powinienem przećwiczyć przed następnym głębokim nurkowaniem?",
@@ -934,6 +946,7 @@ export const pl: Messages = {
     new: "Nowa rozmowa",
   },
   language: {
+    notePhone: "Zapisane na tym telefonie. Dopóki nie wybierzesz, DiveDeck używa języka telefonu. Kompan odpowiada w języku, w którym piszesz.",
     title: "Język",
     note: "Zapisany w tej przeglądarce. Dopóki go nie wybierzesz, DiveDeck używa języka przeglądarki. Kompan odpowiada w języku, w którym piszesz.",
   },
@@ -992,6 +1005,8 @@ export const pl: Messages = {
     fromPhoneError: "Nie udało się sprawdzić, czy jest plik z telefonu: {error}",
   },
   sync: {
+    more: "Pokaż więcej ({n})",
+    fewer: "Pokaż mniej",
     expired: "Google nie akceptuje już logowania DiveDeck (wygasło lub zostało cofnięte): dziennika na Dysku Google nie da się odczytać ani zapisać, a telefon nie dostaje nowego pliku. Połącz ponownie, by zalogować się jeszcze raz; nic nie przepada.",
     failed: "Nie udało się zapisać pliku dla telefonu: {error}. Telefon ma nadal poprzedni.",
     failedShort: "Nie udało się zapisać pliku dla telefonu: zajrzyj do Ustawień.",
@@ -1000,7 +1015,39 @@ export const pl: Messages = {
     fromPhone: "Z telefonu:",
     changes: plural({ one: "{n} zmiana", few: "{n} zmiany", many: "{n} zmian", other: "{n} zmiany" }),
   },
+  today: {
+    title: "Dziś nurkujesz",
+    tomorrow: "Jutro nurkujesz",
+    maxDepth: "do {depth}",
+    ready: "Gotowe",
+    check: "Do sprawdzenia",
+    plan: "Plan gazu i checklista",
+  },
+  finish: {
+    title: "Uzupełnij nurkowanie #{seq}",
+    missing: "Brakuje jeszcze: {parts}. Uzupełnij, póki pamiętasz.",
+    fill: "Uzupełnij",
+    site: "miejsce",
+    buddy: "partner",
+    tank: "pojemność butli",
+    lead: "balast",
+    feel: "odczucie wyważenia",
+  },
+  range: {
+    hint: "Przeciągnij po wykresie, aby zobaczyć liczby dla tego fragmentu nurkowania.",
+    time: "Czas",
+    depth: "Śr. / maks.",
+    gas: "Zużyty gaz",
+    ascent: "Najszybsze wynurzanie",
+    clear: "Wyczyść",
+  },
   phone: {
+    pullDown: "Pociągnij, aby odświeżyć z Dysku Google",
+    pullRelease: "Puść, aby odświeżyć",
+    boatTitle: "Tryb na łodzi",
+    boatHelp: "Większy tekst i przyciski, mocniejszy kontrast: łatwiej czytać w słońcu i trafiać mokrymi palcami.",
+    noDivesTitle: "Jeszcze nie ma nurkowań",
+    openFile: "Twój plik: import nowszego, wysyłanie nurkowań na komputer",
     yourFile: "Twój plik",
     forPc: "To plik dla komputera: zaimportuj go na stronie Import na komputerze.",
     imported: "Zaimportowano: {dives}, {trips}",

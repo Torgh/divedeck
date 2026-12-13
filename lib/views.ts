@@ -171,6 +171,8 @@ export interface DiveView {
   gasSwitches: { tMin: number; gas: string }[];
   /** Stretches ascending faster than the recommended rate. */
   fastAscents: { fromMin: number; toMin: number }[];
+  /** Safety stops: a minute or more at 2.5–6.5 m after the deepest point (as the analysis counts them). */
+  safetyStops: { fromMin: number; toMin: number }[];
   source: DiveRecord["source"];
   importedAt: string;
 }
@@ -212,6 +214,19 @@ export function diveView(records: DiveRecord[], id: string, lang: Lang = "en"): 
     else fastAscents.push({ fromMin: profile[i - 1].tMin, toMin: p.tMin });
   });
 
+  const safetyStops: DiveView["safetyStops"] = [];
+  const deepest = profile.reduce((best, p, i) => (p.depthM > profile[best].depthM ? i : best), 0);
+  let stopFrom: number | null = null;
+  profile.forEach((p, i) => {
+    const inBand = i > deepest && p.depthM >= 2.5 && p.depthM <= 6.5;
+    if (inBand && stopFrom === null) stopFrom = profile[i - 1].tMin;
+    const ends = stopFrom !== null && (!inBand || i === profile.length - 1);
+    if (!ends) return;
+    const toMin = inBand ? p.tMin : profile[i - 1].tMin;
+    if (toMin - stopFrom! >= 1) safetyStops.push({ fromMin: stopFrom!, toMin });
+    stopFrom = null;
+  });
+
   const { samples, ...rest } = dive;
   const gasSwitches = samples.flatMap((s, i) =>
     i > 0 && s.mixRef && Object.hasOwn(dive.gasMixes, s.mixRef) ? [{ tMin: s.timeS / 60, gas: gasLabel(dive.gasMixes[s.mixRef]) }] : [],
@@ -237,6 +252,7 @@ export function diveView(records: DiveRecord[], id: string, lang: Lang = "en"): 
     profile,
     gasSwitches,
     fastAscents,
+    safetyStops,
     source: record.source,
     importedAt: record.importedAt,
   };
