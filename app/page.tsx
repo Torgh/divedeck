@@ -12,6 +12,7 @@ import { LineChart } from "@/components/LineChart";
 import { SummaryTiles } from "@/components/SummaryTiles";
 import { api, useLive } from "@/components/useLive";
 import { daysSince, GOAL_KEPT, REFRESHER_DAYS } from "@/lib/progressPath";
+import { nextDiveFocus, type TypicalLine, typicalLines } from "@/lib/typical";
 import { useUnits } from "@/components/Units";
 import { useSettings } from "@/components/useSettings";
 import type { Quantity } from "@/lib/measure";
@@ -367,6 +368,41 @@ function Progress({ data }: { data: Data }) {
   );
 }
 
+/** Too few dives for trends: the latest dive next to typical values, and one thing for the next dive. */
+function FewDives({ data }: { data: Data }) {
+  const t = useT();
+  const { show } = useUnits();
+  const counted = data.dives.filter((d) => !d.leftOut && d.maxDepthM >= 5);
+  if (counted.length >= 3) return null;
+  const latest = data.dives[data.dives.length - 1];
+  const lines = typicalLines(latest);
+  const focus = nextDiveFocus(latest);
+  const value = (l: TypicalLine) =>
+    l.metric === "rmvLMin" ? `${formatNumber(l.value, 1)} L/min` : l.metric === "maxAscentRateMMin" ? show("speed", l.value) : `${Math.floor(l.value / 60)}:${String(l.value % 60).padStart(2, "0")} min`;
+  return (
+    <section className="card stack" aria-labelledby="few-h">
+      <h2 id="few-h">{t("few.title")}</h2>
+      <p className="muted">{t("few.help", { n: 3 - counted.length })}</p>
+      {lines.length > 0 && (
+        <ul className="bin-list">
+          {lines.map((l) => (
+            <li key={l.metric}>
+              <span>
+                <strong>{t(`progress.metric.${l.metric}`)}</strong> {value(l)}
+                <span className="muted"> · {t(`few.typical.${l.metric}`)}</span>
+              </span>
+              <span className={`badge ${l.verdict === "work" ? "warning" : ""}`}>{t(`few.verdict.${l.verdict}`)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p>
+        <strong>{t("few.next")}</strong> {t(`few.focus.${focus}`)}
+      </p>
+    </section>
+  );
+}
+
 /** The habits recent dives asked to work on, and a refresher after a long break. */
 function Goals({ goals, lastStart }: { goals: Data["goals"]; lastStart: string | null }) {
   const t = useT();
@@ -463,6 +499,7 @@ export default function Dashboard() {
       <GetStarted dives={dives.length} onImported={reload} />
       <WhatsNew changes={data.ruleChanges} />
       <Goals goals={data.goals} lastStart={dives[dives.length - 1].start} />
+      <FewDives data={data} />
       <DiveDay />
       <div className="dash-top">
         <UpcomingTrips />

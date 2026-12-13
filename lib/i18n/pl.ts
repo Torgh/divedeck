@@ -904,6 +904,28 @@ export const pl: Messages = {
     empty: "Twój dziennik jest pusty. <a>Zaimportuj nurkowania</a> z eksportu UDDF, przenieś dziennik wersji w Pythonie albo wczytaj przykładowe nurkowania.",
     dataFolder: "Folder danych: {folder}",
   },
+  few: {
+    title: "Twoje pierwsze nurkowania",
+    help: "Trendy pojawią się po 3 nurkowaniach głębszych niż 5 m (jeszcze {n}). Do tego czasu ostatnie nurkowanie obok typowych wartości:",
+    next: "Na następnym nurkowaniu:",
+    typical: {
+      rmvLMin: "typowo 12–20 L/min; początkujący często 20–25",
+      maxAscentRateMMin: "9 m/min lub wolniej",
+      safetyStopS: "3 minuty na 5 m",
+    },
+    verdict: {
+      good: "Dobrze",
+      ok: "Blisko",
+      work: "Do poprawy",
+    },
+    focus: {
+      rmvLMin: "oddychaj wolno i głęboko, ruszaj się mniej: tylko płetwy, ręce nieruchomo, pozycja pozioma.",
+      maxAscentRateMMin: "wynurzaj się wolniej: patrz na wskaźnik prędkości w komputerze i wypuszczaj powietrze z jacketu, zanim ruszysz w górę.",
+      safetyStopS: "utrzymaj przystanek na 5 m przez pełne 3 minuty.",
+      fillTank: "uzupełnij pojemność butli w nurkowaniu (albo oznacz zestaw dla nowych nurkowań), żeby dało się zmierzyć oddech.",
+      keepGoing: "nurkuj tak dalej: po trzech nurkowaniach pojawią się trendy.",
+    },
+  },
   goals: {
     title: "Nad czym pracujesz",
     refresher: "Ostatnie nurkowanie było {months} mies. temu. Przed głębokim lub trudnym nurkowaniem zrób odświeżenie: basen albo płytkie nurkowanie sprawdzające z instruktorem (czyszczenie maski, odzyskanie automatu, pływalność).",
