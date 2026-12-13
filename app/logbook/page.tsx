@@ -6,6 +6,7 @@ import { useUnits } from "@/components/Units";
 import { api, useLive } from "@/components/useLive";
 import { type Cert, certDepth, CERT_LEVEL_IDS, type CertLevel } from "@/lib/certs";
 import type { Experience } from "@/lib/experience";
+import type { NextCourse } from "@/lib/progressPath";
 import { formatDate } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n/useLang";
 
@@ -15,6 +16,7 @@ interface Data {
   certs: Cert[];
   limit: { maxDepthM: number; cert: Cert } | null;
   experience: Experience;
+  nextCourses: NextCourse[];
   dives: { id: string; number: number; start: string | null; site: string | null; location: string | null; maxDepthM: number; durationMin: number; gas: string; buddy: string | null; centre: string | null; manual: boolean }[];
 }
 
@@ -198,6 +200,33 @@ export default function LogbookPage() {
         {data.limit && <p>{t("logbook.limit", { depth: show("depth", data.limit.maxDepthM) })}</p>}
         <AddCert certs={data.certs} onSaved={reload} />
       </section>
+
+      {data.nextCourses.length > 0 && (
+        <section className="card stack no-print">
+          <h2>{t("logbook.next")}</h2>
+          <p className="muted">{t("logbook.nextHelp")}</p>
+          <ul className="bin-list">
+            {data.nextCourses.map((c) => (
+              <li key={c.id}>
+                <span>
+                  <strong>{t(`certs.${c.id}`)}</strong>
+                  <span className="muted">
+                    {" · "}
+                    {[
+                      t(c.hasCard ? "logbook.hasCard" : "logbook.needsCard", { card: c.needs.map((n) => t(`certs.${n}`)).join(" / ") }),
+                      c.dives && t("logbook.needDives", { have: c.dives.have, need: c.dives.need }),
+                      c.deepDives && t("logbook.needDeep", { have: c.deepDives.have, need: c.deepDives.need }),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </span>
+                {c.ready && <span className="badge">{t("logbook.ready")}</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="card">
         <h2>{t("logbook.dives")}</h2>

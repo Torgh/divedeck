@@ -1,5 +1,6 @@
 import { depthLimit } from "@/lib/certs";
 import { experience } from "@/lib/experience";
+import { nextCourses } from "@/lib/progressPath";
 import { analyzeRecord, chronological, effectiveDive } from "@/lib/record";
 import { DiveStore } from "@/lib/server/diveStore";
 import { assertLocal, handle } from "@/lib/server/http";
@@ -18,6 +19,7 @@ export const GET = handle(async (req) => {
     certs,
     limit: depthLimit(certs),
     experience: experience(records, before),
+    nextCourses: nextCourses(certs, records, before),
     dives: chronological(records).map((r, i) => {
       const dive = effectiveDive(r);
       return {

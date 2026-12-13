@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { pastLimit } from "../../lib/certs";
+import { daysSince, REFRESHER_DAYS } from "../../lib/progressPath";
 import { z } from "zod";
 import { DESCRIPTIONS, divePrep, resolveDive, tripCardUrl, tripPlans } from "../../lib/coach";
 import { isoDate, kits, READ_ONLY, store, tool, trips, WRITES } from "./common";
@@ -33,6 +34,8 @@ export function registerTripTools(server: McpServer) {
         date: args.date,
       });
       const certs = (await kits().get()).certs ?? [];
+      const log = await store().list();
+      const days = daysSince(log.length ? log[log.length - 1].dive.start : null, args.date ?? new Date().toISOString().slice(0, 10));
       const past = args.max_depth_m !== undefined ? pastLimit(args.max_depth_m, certs) : null;
       return {
         ...(prep as Record<string, unknown>),
@@ -41,6 +44,9 @@ export function registerTripTools(server: McpServer) {
           : certs.length
             ? { past_limit: false }
             : { note: "No certification cards saved (update_kit certs): ask the diver what they are certified for." },
+        ...(days !== null && days >= REFRESHER_DAYS
+          ? { refresher: `${days} days since the last logged dive: recommend a refresher (pool or a shallow check-out dive with an instructor) before a deep or demanding dive.` }
+          : {}),
       };
     }),
   );

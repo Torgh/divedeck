@@ -20,6 +20,7 @@ import {
 import { history } from "./coach";
 import type { DiveTag } from "./record";
 import { RULE_CHANGES, rescoredBy, type RuleChange } from "./ruleChanges";
+import { type GoalCheck, goalChecks } from "./progressPath";
 import type { Lang } from "./i18n";
 import { type Dive, gasLabel } from "./dive";
 import { analyzeRecord, chronological, type DiveDetails, type DiveRecord, effectiveDive, logTodos, type Review, type Todo } from "./record";
@@ -66,6 +67,8 @@ export interface LogView {
   progress: ProgressSeries[];
   /** Every rule change, with the dives (seq) it re-scored. */
   ruleChanges: { id: RuleChange["id"]; since: string; dives: number[] }[];
+  /** The habits recent dives asked to work on, and the dives since that kept them. */
+  goals: GoalCheck[];
 }
 
 /**
@@ -147,6 +150,7 @@ export function logView(records: DiveRecord[], lang: Lang = "en"): LogView {
     todos: logTodos(log).map((t) => ({ ...t, seqs: t.dives.map((id) => seqOf.get(id)!) })),
     insights: progressInsights(h, lang),
     progress,
+    goals: goalChecks(records),
     ruleChanges: RULE_CHANGES.map((c) => ({ id: c.id, since: c.since, dives: log.filter((r) => rescoredBy(r, analyzeRecord(r).metrics, [c]).length).map((r) => seqOf.get(r.id)!) })),
   };
 }
