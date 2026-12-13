@@ -56,3 +56,10 @@ export function formatTripWhen(
   const end = trip.endDate ? Math.round((today.getTime() - Date.parse(`${trip.endDate}T00:00:00Z`)) / 86_400_000) : null;
   return end !== null && end > 0 ? (end === 1 ? t("format.endedYesterday") : t("format.endedDaysAgo", { n: end })) : t("format.ended");
 }
+
+/** "2026-10-26T21:31:00" in this device's time zone, for formatDate (times saved as UTC: exports, writes). */
+export function localTime(iso: string): string | null {
+  const t = new Date(iso);
+  if (isNaN(t.getTime())) return null;
+  return new Date(t.getTime() - t.getTimezoneOffset() * 60_000).toISOString().slice(0, 19);
+}

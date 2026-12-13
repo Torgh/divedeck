@@ -93,7 +93,7 @@ export function GetStarted({ dives, onImported }: { dives: number; onImported: (
           {mark(steps[0], 1)}
           <div>
             <strong>{t("start.whereTitle")}</strong>
-            <p className="secondary">{rich(t("start.where", { where }), { a: (s) => <Link href="/settings">{s}</Link> })}</p>
+            <p className="secondary">{rich(t("start.where", { where }), { a: (s) => <Link href="/settings#storage">{s}</Link> })}</p>
           </div>
         </li>
         <li>
@@ -121,7 +121,7 @@ export function GetStarted({ dives, onImported }: { dives: number; onImported: (
             {connected ? (
               <p className="secondary">{provider.usesApi ? t("start.ready", { name: provider.name }) : t("start.connected", { app: provider.app ?? "" })}</p>
             ) : provider.usesApi ? (
-              <p className="secondary">{rich(t("start.addKey"), { a: (s) => <Link href="/settings">{s}</Link> })}</p>
+              <p className="secondary">{rich(t("start.addKey"), { a: (s) => <Link href="/settings#companion">{s}</Link> })}</p>
             ) : (
               <>
                 <p className="secondary">{t("start.connect", { app: provider.app ?? "" })}</p>

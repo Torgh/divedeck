@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Glyph } from "@/components/NavIcons";
 import { UnitsProvider } from "@/components/Units";
 import { type DiveDeckExport, readExport } from "@/lib/exportFile";
-import { formatDate } from "@/lib/format";
+import { formatDate, localTime } from "@/lib/format";
 import type { Key } from "@/lib/i18n";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import { buildPhoneDives, isPhoneDives, type PhoneFile, phoneDivesFileName, phoneFile, stillOnPhone, withPhoneDives } from "@/lib/phoneDives";
@@ -20,9 +20,9 @@ import {
 } from "@/lib/phoneEdits";
 import { tripsView } from "@/lib/tripViews";
 import { logView } from "@/lib/views";
-import { downloadPhoneFile, driveAccount, findPhoneFile } from "./drive";
-import { PlanScreen } from "./plan";
-import { DiveScreen, FileScreen, GearScreen, Home, localTime, LogScreen, TripScreen, TripsScreen, Welcome } from "./screens";
+import { downloadPhoneFile, driveAccount, DriveSignInError, findPhoneFile, uploadFromPhone } from "./drive";
+import { PlanScreen } from "@/components/PlanScreen";
+import { type DriveState, DiveScreen, FileScreen, GearScreen, Home, LogScreen, TripScreen, TripsScreen, Welcome } from "./screens";
 import { shareFile } from "./share";
 import { forgetLog, loadEdits, loadLog, loadPhoneFiles, saveEdits, saveLog, savePhoneFiles } from "./storage";
 import { go, useHashPath } from "./useHashPath";
@@ -36,6 +36,19 @@ const TABS: { href: string; label: Key; icon: string }[] = [
   { href: "/file", label: "phone.yourFile", icon: "import" },
 ];
 
+const DRIVE_STATE = "divedeck-drive-state";
+
+function readDriveState(): DriveState {
+  try {
+    return { syncing: false, ...(JSON.parse(localStorage.getItem(DRIVE_STATE) ?? "{}") as Partial<DriveState>) };
+  } catch {
+    return { syncing: false };
+  }
+}
+
+/** Long messages (what to do on the PC) stay longer: about the time it takes to read them. */
+const toastMs = (text: string) => Math.min(12_000, Math.max(3500, text.length * 60));
+
 export function App() {
   // undefined while the stored log is read, null when nothing is imported yet.
   const [log, setLog] = useState<DiveDeckExport | null | undefined>(undefined);
@@ -44,6 +57,19 @@ export function App() {
   // Details and to-dos changed on the phone, shown over the export until one holds them.
   const [edits, setEdits] = useState<PhoneEdits>(noEdits);
   const [notice, setNotice] = useState<string | null>(null);
+  // The Drive build: the last check, whether it worked, a sign-in Google turned down, and the last send.
+  const [driveState, setDriveStateRaw] = useState<DriveState>(readDriveState);
+  const setDriveState = (change: Partial<DriveState>) =>
+    setDriveStateRaw((prev) => {
+      const next = { ...prev, ...change };
+      try {
+        const { syncing: _, ...kept } = next;
+        localStorage.setItem(DRIVE_STATE, JSON.stringify(kept));
+      } catch {
+        // not kept: shown until the app closes
+      }
+      return next;
+    });
   // Re-read on resume so "in 3 days" moves on when the app was left open overnight.
   const [now, setNow] = useState(() => new Date());
   const path = useHashPath();
@@ -101,7 +127,7 @@ export function App() {
 
   useEffect(() => {
     if (!notice) return;
-    const timer = setTimeout(() => setNotice(null), 3500);
+    const timer = setTimeout(() => setNotice(null), toastMs(notice));
     return () => clearTimeout(timer);
   }, [notice]);
 
@@ -139,10 +165,20 @@ export function App() {
   }
 
   const DRIVE_SEEN = "divedeck-drive-modified";
+  // One check at a time, however often it is asked for (a tap while the start's check runs).
+  const syncing = useRef(false);
   const sync = async (quiet: boolean) => {
+    if (syncing.current) return;
+    syncing.current = true;
+    setDriveState({ syncing: true });
+    const checked = (ok: boolean, signIn = false) => {
+      syncing.current = false;
+      setDriveState({ syncing: false, checkedAt: new Date().toISOString(), ok, signIn });
+    };
     try {
       const found = await findPhoneFile();
       if (!found) {
+        checked(true);
         if (!quiet) setNotice(t("phone.driveNone"));
         return;
       }
@@ -153,6 +189,7 @@ export function App() {
         // not kept: the file is downloaded again
       }
       if (log && seen === found.modifiedTime) {
+        checked(true);
         if (!quiet) setNotice(t("phone.driveUpToDate"));
         return;
       }
@@ -162,10 +199,16 @@ export function App() {
       } catch {
         // as above
       }
+      checked(true);
       setNotice(t("phone.driveUpdated", { dives: t("log.count", { n: next.dives.length }), trips: t("phone.trips", { n: next.trips.length }) }));
     } catch (e) {
-      // Offline on the boat is normal: say nothing unless asked.
-      if (!quiet) setNotice(t("phone.driveFailed", { error: (e as Error).message }));
+      // A sign-in Google turned down is shown on the screens until it works again; offline on the
+      // boat is normal: the header says when it last worked, and nothing more unless asked.
+      const signIn = e instanceof DriveSignInError;
+      checked(false, signIn);
+      // The technical reason (a proxy's certificate, a timeout) is for the log, not the diver.
+      console.warn("Google Drive:", e);
+      if (!quiet || signIn) setNotice(signIn ? t("phone.driveSignIn") : t("phone.driveFailed"));
     }
   };
   useEffect(() => {
@@ -208,10 +251,27 @@ export function App() {
     }
   }
 
+  /** Through Google Drive in the diver's own build (the PC picks it up by itself), else the share sheet. */
   async function sendToPc() {
     const at = new Date().toISOString();
+    const content = JSON.stringify(buildPhoneDives(phoneFiles, at, edits));
+    if (drive) {
+      setDriveState({ sending: true });
+      try {
+        await uploadFromPhone(content);
+        setDriveState({ sending: false, sentAt: at });
+        setNotice(t("phone.sentDrive"));
+        return;
+      } catch (e) {
+        const signIn = e instanceof DriveSignInError;
+        setDriveState({ sending: false, ...(signIn ? { signIn: true, ok: false } : {}) });
+        console.warn("Google Drive:", e);
+        setNotice(t("phone.sendDriveFailed"));
+        // On to the share sheet: the dives still get to the PC.
+      }
+    }
     try {
-      await shareFile(phoneDivesFileName(at), JSON.stringify(buildPhoneDives(phoneFiles, at, edits)));
+      await shareFile(phoneDivesFileName(at), content);
     } catch (e) {
       setNotice((e as Error).message);
     }
@@ -220,6 +280,7 @@ export function App() {
   async function forget() {
     const waiting = (merged?.phoneOnly.size ?? 0) + changes;
     if (waiting && !window.confirm(t("phone.confirmForget", { n: waiting }))) return;
+    if (!waiting && !window.confirm(drive ? t("phone.confirmRemoveDrive") : t("phone.confirmRemove"))) return;
     await forgetLog();
     setLog(null);
     setPhoneFiles([]);
@@ -233,7 +294,7 @@ export function App() {
 
   let screen: React.ReactNode;
   const fromDrive = drive ? () => void syncRef.current(false) : undefined;
-  if (!log || !views || !merged) screen = <Welcome onImport={pickFile} onDrive={fromDrive} />;
+  if (!log || !views || !merged) screen = <Welcome onImport={pickFile} onDrive={fromDrive} drive={drive ? driveState : null} />;
   else if (path.startsWith("/dives/")) {
     const id = decodeURIComponent(path.slice("/dives/".length));
     screen = (
@@ -263,8 +324,21 @@ export function App() {
   }
   else if (path === "/trips") screen = <TripsScreen trips={views.trips.trips} />;
   else if (path === "/gear") screen = <GearScreen kit={log.kit} records={merged.dives} />;
-  else if (path === "/file") screen = <FileScreen log={log} onPhone={merged.phoneOnly.size} changes={changes} drive={drive} onDrive={fromDrive} onImport={pickFile} onSend={sendToPc} onForget={forget} />;
-  else screen = <Home log={views.log} next={views.trips.next} onPhone={merged.phoneOnly.size} />;
+  else if (path === "/file")
+    screen = (
+      <FileScreen
+        log={log}
+        onPhone={merged.phoneOnly.size}
+        changes={changes}
+        drive={drive}
+        driveState={driveState}
+        onDrive={fromDrive}
+        onImport={pickFile}
+        onSend={sendToPc}
+        onForget={forget}
+      />
+    );
+  else screen = <Home log={views.log} next={views.trips.next} onPhone={merged.phoneOnly.size} signIn={!!drive && !!driveState.signIn} />;
 
   return (
     <UnitsProvider fixed={log?.units ?? "metric"}>
@@ -274,7 +348,7 @@ export function App() {
             <img src="./icon.svg" alt="" width={32} height={32} />
             DiveDeck
           </a>
-          {log && (
+          {log && (drive ? <DriveLive state={driveState} /> : (
             <div className="live">
               <span className="status">
                 <span className="dot good" />
@@ -282,7 +356,7 @@ export function App() {
               </span>
               <span>{t("phone.exported", { date: formatDate(localTime(log.exportedAt), false, lang) })}</span>
             </div>
-          )}
+          ))}
         </header>
         {log && (
           <nav className="nav" aria-label={t("nav.main")}>
@@ -308,10 +382,30 @@ export function App() {
         }}
       />
       {notice && (
-        <div className="toast" role="status">
+        // A tap closes it before its time.
+        <div className="toast" role="status" onClick={() => setNotice(null)}>
           {notice}
         </div>
       )}
     </UnitsProvider>
+  );
+}
+
+/** The header in the Drive build: when the file was last checked, amber when the last check failed. */
+function DriveLive({ state }: { state: DriveState }) {
+  const t = useT();
+  const lang = useLang();
+  const at = state.checkedAt ? localTime(state.checkedAt) : null;
+  const today = at?.slice(0, 10) === localTime(new Date().toISOString())?.slice(0, 10);
+  const when = at ? (today ? at.slice(11, 16) : formatDate(at, true, lang)) : null;
+  const good = state.ok !== false && !state.signIn;
+  return (
+    <div className={`live ${good ? "" : "offline"}`}>
+      <span className="status">
+        <span className={`dot ${good ? "good" : "warning"}`} />
+        <strong>{state.syncing ? t("phone.checking") : state.signIn ? t("phone.signInShort") : good ? t("phone.driveShort") : t("nav.offline")}</strong>
+      </span>
+      {when && <span>{t("phone.checkedAt", { when })}</span>}
+    </div>
   );
 }

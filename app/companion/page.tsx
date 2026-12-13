@@ -15,10 +15,32 @@ type Message = { role: "user" | "assistant"; content: string };
 
 const STARTERS: Key[] = ["companion.starter.debrief", "companion.starter.gas", "companion.starter.practise", "companion.starter.missing"];
 
+/** The conversation stays while this tab is open, so a look at a dive and back doesn't lose it. */
+const KEPT = "divedeck.companion.messages";
+
+function keptMessages(): Message[] {
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(KEPT) ?? "[]");
+    return Array.isArray(kept) ? kept.filter((m): m is Message => (m?.role === "user" || m?.role === "assistant") && typeof m.content === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
 export default function CompanionPage() {
   const { settings, error } = useSettings();
   const t = useT();
-  const [messages, setMessages] = useState<Message[]>([]);
+  // Nothing of it is in the server's page (that waits for the settings), so it can be read at once.
+  const [messages, setMessagesState] = useState<Message[]>(() => (typeof window === "undefined" ? [] : keptMessages()));
+  const setMessages = (next: Message[]) => {
+    setMessagesState(next);
+    try {
+      if (next.length) sessionStorage.setItem(KEPT, JSON.stringify(next));
+      else sessionStorage.removeItem(KEPT);
+    } catch {
+      // not kept: the conversation still works on this page
+    }
+  };
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -48,7 +70,7 @@ export default function CompanionPage() {
             </li>
             <li>{t("companion.example")}</li>
           </ul>
-          <p className="muted">{rich(t("companion.showUp"), { a: (s) => <Link href="/settings">{s}</Link> })}</p>
+          <p className="muted">{rich(t("companion.showUp"), { a: (s) => <Link href="/settings#companion">{s}</Link> })}</p>
         </div>
       </div>
     );
@@ -58,7 +80,7 @@ export default function CompanionPage() {
     return (
       <div className="stack">
         <h1>{t("nav.companion")}</h1>
-        <div className="notice">{rich(t("companion.addKey", { name: provider.name }), { a: (s) => <Link href="/settings">{s}</Link> })}</div>
+        <div className="notice">{rich(t("companion.addKey", { name: provider.name }), { a: (s) => <Link href="/settings#companion">{s}</Link> })}</div>
       </div>
     );
   }

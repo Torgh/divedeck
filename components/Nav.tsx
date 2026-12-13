@@ -7,11 +7,13 @@ import type { Key, T } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useLang";
 import { Glyph } from "./NavIcons";
 import { useKeptCopy } from "./Offline";
+import { syncProblem, usePhoneStatus } from "./PhoneStatus";
 
 /** On a phone the first ones are the tab bar; the rest open from More. */
 const LINKS: { href: string; label: Key; icon: string }[] = [
   { href: "/", label: "nav.dashboard", icon: "dashboard" },
   { href: "/dives", label: "nav.log", icon: "log" },
+  { href: "/plan", label: "nav.plan", icon: "plan" },
   { href: "/trips", label: "nav.trips", icon: "trips" },
   { href: "/gear", label: "nav.gear", icon: "gear" },
 ];
@@ -35,6 +37,7 @@ export function Nav() {
   const current = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   const [storage, setStorage] = useState<Storage | null>(null);
   const kept = useKeptCopy();
+  const problem = syncProblem(usePhoneStatus());
   // More stays open on the page it was opened on; going to another page closes it.
   const [moreOn, setMoreOn] = useState<string | null>(null);
   const moreOpen = moreOn === path;
@@ -55,11 +58,14 @@ export function Nav() {
       DiveDeck
     </Link>
   );
+  // Offline first (nothing can be saved), then a sync problem (the phone gets an old file).
+  const warn = !!kept || !!problem;
+  const title = kept ? t("nav.offlineTitle") : problem === "expired" ? t("sync.expired") : problem === "failed" ? t("sync.failedShort") : t("nav.liveTitle");
   const live = (
-    <div className={`live ${kept ? "offline" : ""}`} title={kept ? t("nav.offlineTitle") : t("nav.liveTitle")}>
+    <div className={`live ${warn ? "offline" : ""}`} title={title}>
       <span className="status">
-        <span className={`dot ${kept ? "warning" : "good"}`} />
-        <strong>{kept ? t("nav.offline") : t("nav.live")}</strong>
+        <span className={`dot ${warn ? "warning" : "good"}`} />
+        <strong>{kept ? t("nav.offline") : problem ? t("sync.attention") : t("nav.live")}</strong>
       </span>
       {storage && <span title={storage.location}>{storageLabel(storage, t)}</span>}
     </div>

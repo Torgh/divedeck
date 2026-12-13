@@ -1,0 +1,64 @@
+import { ExportFileError } from "../exportFile";
+import { isPhoneDives, readPhoneDives, readPhoneEdits } from "../phoneDives";
+import { countEdits, noEdits, type PhoneEdits } from "../phoneEdits";
+import { UddfParseError } from "../uddf";
+import { DiveStore } from "./diveStore";
+import { KitStore } from "./kitStore";
+import { savePhoneEdits } from "./phoneEdits";
+import { TripStore } from "./tripStore";
+
+/** One line of an import: dives added from a file, or the changes the phone sent, or why it failed. */
+export interface ImportLine {
+  file: string;
+  added?: number;
+  duplicates?: number;
+  error?: string;
+  dives?: number;
+  todos?: number;
+  skipped?: string[];
+}
+
+/** The original files in an upload: a UDDF file as it is, the file from the phone app as the ones it carries, with its changes. */
+function originals(name: string, data: Uint8Array): { files: { name: string; data: Uint8Array }[]; edits: PhoneEdits } {
+  if (!name.toLowerCase().endsWith(".json")) return { files: [{ name, data }], edits: noEdits() };
+  let json: unknown;
+  try {
+    json = JSON.parse(new TextDecoder().decode(data));
+  } catch {
+    throw new ExportFileError("This .json file isn't valid JSON.");
+  }
+  if (!isPhoneDives(json)) throw new ExportFileError("This isn't a file from the DiveDeck phone app. On the phone, use Your file → Send to PC.");
+  return { files: readPhoneDives(json).map((f) => ({ name: f.fileName, data: f.data })), edits: readPhoneEdits(json) };
+}
+
+/**
+ * Imports one file: a UDDF file, or the file the phone app sends (its dives, then its changes, so a
+ * dive added on the phone gets its details too). Problems with the file become lines with an error.
+ */
+export async function importUpload(name: string, data: Uint8Array, stores = { dives: new DiveStore(), trips: new TripStore(), kit: new KitStore() }): Promise<ImportLine[]> {
+  const lines: ImportLine[] = [];
+  let found;
+  try {
+    found = originals(name, data);
+  } catch (err) {
+    if (!(err instanceof ExportFileError)) throw err;
+    return [{ file: name, error: err.message }];
+  }
+  const hasEdits = countEdits(found.edits) > 0;
+  if (!found.files.length && !hasEdits) lines.push({ file: name, error: "No dives in this file." });
+  for (const file of found.files) {
+    const label = file.name === name ? name : `${file.name} (from the phone)`;
+    try {
+      const r = await stores.dives.importFile(file.name, file.data);
+      lines.push({ file: label, added: r.added.length, duplicates: r.duplicates.length });
+    } catch (err) {
+      if (!(err instanceof UddfParseError)) throw err;
+      lines.push({ file: label, error: err.message });
+    }
+  }
+  if (hasEdits) {
+    const saved = await savePhoneEdits(found.edits, stores.dives, stores.trips, stores.kit);
+    lines.push({ file: `${name} (changes from the phone)`, dives: saved.dives, todos: saved.todos, skipped: saved.skipped });
+  }
+  return lines;
+}
