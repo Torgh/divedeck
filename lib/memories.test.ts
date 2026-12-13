@@ -3,7 +3,7 @@ import { fitZoom, project } from "../components/SiteMap";
 import { emptyKit, KitInputError, updateKit } from "./kit";
 import { manualDive } from "./manualDive";
 import { applyDetailsPatch, cleanLife } from "./record";
-import { lifeSeen, siteCatalogue } from "./siteCatalogue";
+import { lifeSeen, lifeSuggestions, siteCatalogue } from "./siteCatalogue";
 import { TRIP_FORMAT, type TripPlan } from "./trip";
 
 const AT = "2026-12-13T10:00:00.000Z";
@@ -49,5 +49,11 @@ describe("memories", () => {
     expect(fitZoom(dahab)).toBe(13);
     expect(fitZoom([...dahab, { lat: 54.4, lng: 18.6 }])).toBeLessThan(6);
     expect(fitZoom([{ lat: 80, lng: -170 }, { lat: -80, lng: 170 }])).toBe(2);
+  });
+
+  it("suggests species seen at the same site first, then the rest of the log", () => {
+    const records = [dive(1, "Reef", ["Moray", "Lionfish"]), dive(2, "Wreck", ["Barracuda", "Barracuda", "Turtle"]), dive(3, "Wreck", ["Turtle"]), dive(4, "Reef", ["moray"])];
+    expect(lifeSuggestions(records[3], records)).toEqual(["Lionfish", "Turtle", "Barracuda"]);
+    expect(lifeSuggestions(dive(5, ""), records)).toEqual(["Moray", "Turtle", "Barracuda", "Lionfish"]);
   });
 });

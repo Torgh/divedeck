@@ -774,6 +774,7 @@ export const en = {
     documentSoon: "runs out on {date}",
   },
   memories: {
+    seenBefore: "Seen before",
     title: "Memories",
     life: "Marine life",
     lifePlaceholder: "turtle, moray, nudibranch…",
