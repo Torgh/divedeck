@@ -1,6 +1,7 @@
 "use client";
 
 import { DRILLS } from "@/lib/drills";
+import { SaveError, SaveStatus, useSaveState } from "@/components/SaveStatus";
 import { formatShift } from "@/lib/clockCheck";
 import type { SiteSuggestion } from "@/lib/diveDefaults";
 import { compass } from "@/lib/conditions";
@@ -184,19 +185,15 @@ function EarlierVersions({ id, onRestored }: { id: string; onRestored: () => voi
 function HowItWent({ data, onChanged }: { data: Data; onChanged: () => void }) {
   const t = useT();
   const d = data.details;
-  const [failure, setFailure] = useState<string | null>(null);
+  const saving = useSaveState();
   const [centre, setCentre] = useState(d.centre ?? "");
   const [visibility, setVisibility] = useState(d.visibilityM?.toString() ?? "");
 
-  async function save(patch: DetailsPatch) {
-    setFailure(null);
-    try {
+  const save = (patch: DetailsPatch) =>
+    saving.run(async () => {
       await api(`/api/dives/${data.id}`, "PATCH", patch);
       onChanged();
-    } catch (err) {
-      setFailure((err as Error).message);
-    }
-  }
+    });
   /** One of a few: pressing the chosen one again clears it. */
   const pick = <K extends keyof DiveDetails>(key: K, options: readonly string[], label: (o: string) => string) => (
     <div className="chips" role="group">
@@ -210,7 +207,10 @@ function HowItWent({ data, onChanged }: { data: Data; onChanged: () => void }) {
   const tags = d.tags ?? [];
   return (
     <section className="card stack" aria-labelledby="went-h">
-      <h2 id="went-h">{t("went.title")}</h2>
+      <div className="card-head">
+        <h2 id="went-h">{t("went.title")}</h2>
+        <SaveStatus state={saving.state} />
+      </div>
       <div className="went-grid">
         <span className="muted">{t("went.temp")}</span>
         {pick("feltTemp", ["cold", "ok", "warm"], (o) => t(`went.temp_${o as FeltTemp}`))}
@@ -270,7 +270,7 @@ function HowItWent({ data, onChanged }: { data: Data; onChanged: () => void }) {
         <span className="muted">{t("went.again")}</span>
         {pick("wouldReturn", ["yes", "no"], (o) => t(`went.again_${o as "yes" | "no"}`))}
       </div>
-      {failure && <div className="error">{failure}</div>}
+      <SaveError state={saving.state} />
     </section>
   );
 }
@@ -284,22 +284,19 @@ function Memories({ data, onChanged }: { data: Data; onChanged: () => void }) {
   const [species, setSpecies] = useState("");
   const [url, setUrl] = useState("");
   const [caption, setCaption] = useState("");
-  const [failure, setFailure] = useState<string | null>(null);
+  const saving = useSaveState();
 
-  async function save(patch: DetailsPatch) {
-    setFailure(null);
-    try {
+  const save = (patch: DetailsPatch) =>
+    saving.run(async () => {
       await api(`/api/dives/${data.id}`, "PATCH", patch);
       onChanged();
-      return true;
-    } catch (err) {
-      setFailure((err as Error).message);
-      return false;
-    }
-  }
+    });
   return (
     <section className="card stack" aria-labelledby="memories-h">
-      <h2 id="memories-h">{t("memories.title")}</h2>
+      <div className="card-head">
+        <h2 id="memories-h">{t("memories.title")}</h2>
+        <SaveStatus state={saving.state} />
+      </div>
       <div className="chips" role="group" aria-label={t("memories.life")}>
         {life.map((name) => (
           <button key={name} type="button" className="chip" aria-pressed onClick={() => void save({ marineLife: life.filter((x) => x !== name) })} title={t("memories.removeSpecies")}>
@@ -368,7 +365,7 @@ function Memories({ data, onChanged }: { data: Data; onChanged: () => void }) {
       <p className="muted" style={{ margin: 0 }}>
         {t("memories.photosHelp")}
       </p>
-      {failure && <div className="error">{failure}</div>}
+      <SaveError state={saving.state} />
     </section>
   );
 }

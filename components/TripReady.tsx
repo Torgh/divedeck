@@ -8,6 +8,7 @@ import { useLang, useT } from "@/lib/i18n/useLang";
 import type { ServiceStatus } from "@/lib/gearService";
 import type { GearItem } from "@/lib/kit";
 import { api, useLive } from "./useLive";
+import { SaveError, SaveStatus, useSaveState } from "./SaveStatus";
 import { DocumentList, EmergencyCard, PackingChecklist } from "./TripChecklists";
 
 interface Ready {
@@ -32,12 +33,13 @@ export function TripReady({ tripId }: { tripId: string }) {
   const { data } = useLive<Ready>(`/api/trips/${tripId}/ready${query}`);
   // Ticked here at once; saved on the trip, so the phone and the next visit have them too.
   const [ticks, setTicks] = useState<Record<string, boolean>>({});
+  const saving = useSaveState();
   if (!data) return null;
   const packed = new Set([...data.packed.filter((k) => ticks[k] !== false), ...Object.keys(ticks).filter((k) => ticks[k])]);
   const toggle = (key: string) => {
     const done = !packed.has(key);
     setTicks((old) => ({ ...old, [key]: done }));
-    void api(`/api/trips/${tripId}/packed`, "PUT", { key, done }).catch(() => setTicks((old) => ({ ...old, [key]: !done })));
+    void saving.run(() => api(`/api/trips/${tripId}/packed`, "PUT", { key, done })).then((ok) => ok || setTicks((old) => ({ ...old, [key]: !done })));
   };
 
   return (
@@ -107,7 +109,11 @@ export function TripReady({ tripId }: { tripId: string }) {
           <p className="muted">{t("before.noSuits")}</p>
         ))}
 
-      <h3>{t("before.packing")}</h3>
+      <div className="card-head">
+        <h3>{t("before.packing")}</h3>
+        <SaveStatus state={saving.state} />
+      </div>
+      <SaveError state={saving.state} />
       <PackingChecklist lines={data.packing} packed={packed} onToggle={toggle} />
 
       <h3>{t("before.emergency")}</h3>

@@ -631,6 +631,23 @@ table.log tbody tr:hover {
   margin-top: 0.25rem;
 }
 
+/* A card's title with the state of what was just saved beside it. */
+.card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.card-head h2,
+.card-head h3 {
+  margin: 0;
+}
+.save-status {
+  font-size: 0.85rem;
+  color: var(--fg-2);
+  min-height: 1em;
+}
+
 /* The map of the diver's sites: OpenStreetMap tiles in an SVG. */
 .site-map {
   margin: 0;
