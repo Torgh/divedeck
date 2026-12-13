@@ -4,7 +4,7 @@
  * for the same place are merged by the diver (renameSite in the store), which rewrites the dives.
  */
 
-import { analyzeRecord, chronological, type DiveRecord, effectiveDive } from "./record";
+import { analyzeRecord, chronological, cleanLife, type DiveRecord, effectiveDive } from "./record";
 import type { TripPlan } from "./trip";
 import type { Kit, Water } from "./kit";
 
@@ -121,13 +121,29 @@ function positionOf(key: string, kit: Kit | undefined, trips: TripPlan[]): SiteE
 export function lifeSeen(records: DiveRecord[]): { name: string; dives: number }[] {
   const counts = new Map<string, { name: string; dives: number }>();
   for (const r of records)
-    for (const name of r.details.marineLife ?? []) {
+    for (const name of cleanLife(r.details.marineLife ?? [])) {
       const k = name.toLowerCase();
       const c = counts.get(k) ?? { name, dives: 0 };
       c.dives++;
       counts.set(k, c);
     }
   return [...counts.values()].sort((a, b) => b.dives - a.dives || a.name.localeCompare(b.name));
+}
+
+/**
+ * Species to suggest on a dive: those seen at the same site first, then the rest of the log, each
+ * most seen first; the ones already on the dive are left out.
+ */
+export function lifeSuggestions(record: DiveRecord, records: DiveRecord[]): string[] {
+  const key = siteKey(effectiveDive(record).site ?? "");
+  const here = lifeSeen(records.filter((r) => key && siteKey(effectiveDive(r).site ?? "") === key));
+  const on = new Set((record.details.marineLife ?? []).map((n) => n.toLowerCase()));
+  const out: string[] = [];
+  for (const { name } of [...here, ...lifeSeen(records)]) {
+    const k = name.toLowerCase();
+    if (!on.has(k) && !out.some((o) => o.toLowerCase() === k)) out.push(name);
+  }
+  return out;
 }
 
 function ratings(records: DiveRecord[]): Pick<SiteEntry, "stars" | "wouldReturn" | "centres"> {

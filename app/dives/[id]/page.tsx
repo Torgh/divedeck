@@ -24,7 +24,7 @@ import type { WeightingEstimate } from "@/lib/weighting";
 import type { DiveView } from "@/lib/views";
 import { Command } from "@/components/Command";
 
-type Data = DiveView & { version: string; siteSuggestions: SiteSuggestion[]; pastCert: { maxDepthM: number; cert: Cert } | null };
+type Data = DiveView & { version: string; siteSuggestions: SiteSuggestion[]; pastCert: { maxDepthM: number; cert: Cert } | null; lifeSuggestions: string[] };
 
 /** The companion's debrief, and a way to ask for one: here with an API key, or in Claude Code / Codex. */
 function Debrief({ data, onSaved }: { data: Data; onSaved: () => void }) {
@@ -302,11 +302,25 @@ function Memories({ data, onChanged }: { data: Data; onChanged: () => void }) {
           if (species.trim() && (await save({ marineLife: [...life, ...species.split(",")] }))) setSpecies("");
         }}
       >
-        <input value={species} onChange={(e) => setSpecies(e.target.value)} placeholder={t("memories.lifePlaceholder")} aria-label={t("memories.life")} />
+        <input value={species} onChange={(e) => setSpecies(e.target.value)} placeholder={t("memories.lifePlaceholder")} aria-label={t("memories.life")} list="life-seen" />
+        <datalist id="life-seen">
+          {data.lifeSuggestions.map((n) => (
+            <option key={n} value={n} />
+          ))}
+        </datalist>
         <button className="button" type="submit" disabled={!species.trim()}>
           {t("common.add")}
         </button>
       </form>
+      {data.lifeSuggestions.length > 0 && (
+        <div className="chips" role="group" aria-label={t("memories.seenBefore")}>
+          {data.lifeSuggestions.slice(0, 8).map((name) => (
+            <button key={name} type="button" className="chip" aria-pressed={false} onClick={() => void save({ marineLife: [...life, name] })}>
+              + {name}
+            </button>
+          ))}
+        </div>
+      )}
       {photos.length > 0 && (
         <ul className="bin-list">
           {photos.map((p, i) => (

@@ -918,6 +918,7 @@ export const pl: Messages = {
     documentSoon: "ważne do {date}",
   },
   memories: {
+    seenBefore: "Widziane wcześniej",
     title: "Wspomnienia",
     life: "Życie morskie",
     lifePlaceholder: "żółw, murena, nagoskrzelny…",

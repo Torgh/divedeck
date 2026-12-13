@@ -1,3 +1,4 @@
+import { lifeSuggestions } from "@/lib/siteCatalogue";
 import { z } from "zod";
 import { pastLimit } from "@/lib/certs";
 import { siteSuggestions } from "@/lib/diveDefaults";
@@ -25,6 +26,7 @@ export const GET = handle(async (req, { params }: Ctx) => {
     ...view,
     siteSuggestions: siteSuggestions(record, records, await new TripStore().list()),
     pastCert: pastLimit(view.dive.maxDepthM, kit.certs ?? []),
+    lifeSuggestions: lifeSuggestions(record, records),
   };
 });
 

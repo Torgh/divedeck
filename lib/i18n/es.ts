@@ -824,6 +824,7 @@ export const es: Messages = {
     documentSoon: "caduca el {date}",
   },
   memories: {
+    seenBefore: "Visto antes",
     title: "Recuerdos",
     life: "Vida marina",
     lifePlaceholder: "tortuga, morena, nudibranquio…",
