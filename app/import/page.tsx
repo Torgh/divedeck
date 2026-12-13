@@ -197,6 +197,13 @@ export default function ImportPage() {
           </div>
         )}
         <div className="card">
+          <h2>{t("manual.title")}</h2>
+          <p className="secondary">{t("manual.help")}</p>
+          <Link className="button" href="/dives/new">
+            {t("manual.title")}
+          </Link>
+        </div>
+        <div className="card">
           <h2>{t("import.noComputer")}</h2>
           <p className="secondary">{t("import.samplesHelp")}</p>
           <div className="row">

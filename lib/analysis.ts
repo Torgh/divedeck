@@ -189,7 +189,8 @@ export function analyzeDive(dive: Dive, lang: Lang = "en"): DiveAnalysis {
     const span = times[times.length - 1] - times[0];
     avgDepth = span > 0 ? area / span : depths[0];
   } else {
-    avgDepth = dive.maxDepthM / 2;
+    // A dive logged by hand may say its average depth; otherwise half the deepest is a rough guess.
+    avgDepth = dive.avgDepthM ?? dive.maxDepthM / 2;
   }
 
   // Gas consumption: [start bar, end bar, volume L] of each tank used; 0 bar at the start means it wasn't.
@@ -301,7 +302,7 @@ export function analyzeDive(dive: Dive, lang: Lang = "en"): DiveAnalysis {
     alarms,
     score: 100,
   };
-  const findings = diveFindings(metrics, lang);
+  const findings = diveFindings(metrics, lang, !dive.manual);
   metrics.score = score(findings);
   return { metrics, findings };
 }
@@ -368,36 +369,40 @@ const numbers = (lang: Lang) =>
 
 type FindingKey = keyof Messages["finding"];
 
-function diveFindings(m: DiveMetrics, lang: Lang): Finding[] {
+function diveFindings(m: DiveMetrics, lang: Lang, profile = true): Finding[] {
   const out: Finding[] = [];
   const { f, fixed0 } = numbers(lang);
   const add = (severity: Severity, key: FindingKey, params: Params = {}) =>
     out.push({ severity, title: translate(lang, `finding.${key}.title`), detail: translate(lang, `finding.${key}.detail`, params) });
 
-  if (m.maxAscentRateMMin > ASCENT_CRIT_M_MIN) {
-    add("critical", "veryFastAscent", { rate: f(m.maxAscentRateMMin), limit: fixed0(ASCENT_WARN_M_MIN) });
-  } else if (m.fastAscentSeconds > 20) {
-    add("warning", "fastAscent", { s: m.fastAscentSeconds, limit: fixed0(ASCENT_WARN_M_MIN), rate: f(m.maxAscentRateMMin) });
-  } else if (m.maxDepthM > 3) {
-    add("good", "controlledAscent", { rate: f(m.maxAscentRateMMin) });
-  }
-  // Older saved metrics have no final ascent rate.
-  const final = m.finalAscentRateMMin ?? null;
-  if (final !== null && final > FINAL_ASCENT_INFO_M_MIN) {
-    // One penalty for one habit: with a fast ascent already reported, the last metres are a note.
-    const fastAlready = m.maxAscentRateMMin > ASCENT_CRIT_M_MIN || m.fastAscentSeconds > 20;
-    add(final > FINAL_ASCENT_WARN_M_MIN && !fastAlready ? "warning" : "info", "fastFinalAscent", { rate: f(final) });
-  }
+  // A dive logged by hand has no profile: its ascent, stops and descent can't be judged.
+  if (!profile) add("info", "noProfile");
+  else {
+    if (m.maxAscentRateMMin > ASCENT_CRIT_M_MIN) {
+      add("critical", "veryFastAscent", { rate: f(m.maxAscentRateMMin), limit: fixed0(ASCENT_WARN_M_MIN) });
+    } else if (m.fastAscentSeconds > 20) {
+      add("warning", "fastAscent", { s: m.fastAscentSeconds, limit: fixed0(ASCENT_WARN_M_MIN), rate: f(m.maxAscentRateMMin) });
+    } else if (m.maxDepthM > 3) {
+      add("good", "controlledAscent", { rate: f(m.maxAscentRateMMin) });
+    }
+    // Older saved metrics have no final ascent rate.
+    const final = m.finalAscentRateMMin ?? null;
+    if (final !== null && final > FINAL_ASCENT_INFO_M_MIN) {
+      // One penalty for one habit: with a fast ascent already reported, the last metres are a note.
+      const fastAlready = m.maxAscentRateMMin > ASCENT_CRIT_M_MIN || m.fastAscentSeconds > 20;
+      add(final > FINAL_ASCENT_WARN_M_MIN && !fastAlready ? "warning" : "info", "fastFinalAscent", { rate: f(final) });
+    }
 
-  if (m.ceilingViolationS > 0) {
-    add("critical", "ceilingViolated", { s: m.ceilingViolationS });
-  } else if (m.hadDeco) {
-    add("good", "decoCompleted");
-  }
+    if (m.ceilingViolationS > 0) {
+      add("critical", "ceilingViolated", { s: m.ceilingViolationS });
+    } else if (m.hadDeco) {
+      add("good", "decoCompleted");
+    }
 
-  if (!m.hadDeco && m.maxDepthM >= 10) {
-    if (m.safetyStopS >= SAFETY_STOP_S) add("good", "safetyStopDone", { min: Math.floor(m.safetyStopS / 60), s: m.safetyStopS % 60 });
-    else add("warning", "safetyStopShort", { s: m.safetyStopS });
+    if (!m.hadDeco && m.maxDepthM >= 10) {
+      if (m.safetyStopS >= SAFETY_STOP_S) add("good", "safetyStopDone", { min: Math.floor(m.safetyStopS / 60), s: m.safetyStopS % 60 });
+      else add("warning", "safetyStopShort", { s: m.safetyStopS });
+    }
   }
 
   if (m.maxPpo2 !== null) {
@@ -433,9 +438,9 @@ function diveFindings(m: DiveMetrics, lang: Lang): Finding[] {
     else if (m.minNdlMin <= NDL_INFO_MIN) add("info", "nearNdl", { ndl: f(m.minNdlMin) });
   }
 
-  if (m.sawtoothCount >= 3) add("warning", "sawtooth", { n: m.sawtoothCount });
+  if (profile && m.sawtoothCount >= 3) add("warning", "sawtooth", { n: m.sawtoothCount });
 
-  if (m.maxDescentRateMMin > 30) add("info", "fastDescent", { rate: f(m.maxDescentRateMMin) });
+  if (profile && m.maxDescentRateMMin > 30) add("info", "fastDescent", { rate: f(m.maxDescentRateMMin) });
 
   for (const alarm of m.alarms) add("warning", "alarm", { alarm });
 

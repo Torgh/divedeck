@@ -12,7 +12,8 @@ import { api, useLive } from "@/components/useLive";
 import { useUnits } from "@/components/Units";
 import { useSettings } from "@/components/useSettings";
 import { formatDate } from "@/lib/format";
-import { BIN_DAYS } from "@/lib/record";
+import { BIN_DAYS, HISTORY_KEEP } from "@/lib/record";
+import type { Key } from "@/lib/i18n";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import type { Kit, Water } from "@/lib/kit";
 import type { WeightingEstimate } from "@/lib/weighting";
@@ -102,6 +103,76 @@ function DebriefAndFindings({ data, onSaved }: { data: Data; onSaved: () => void
   );
 }
 
+const FIELD_LABEL: Record<string, Key> = {
+  site: "details.site",
+  location: "details.location",
+  buddy: "details.buddy",
+  notes: "details.notes",
+  tankVolumeL: "details.volume",
+  gas: "details.gas",
+  gearSetId: "details.gearSet",
+  ballastKg: "details.lead",
+  water: "details.water",
+  weighting: "details.felt",
+  leaveOut: "dive.leaveOut",
+  review: "diveList.debrief",
+};
+
+interface Versions {
+  version: string;
+  versions: { savedAt: string; replacedAt: string; changed: string[]; hasReview: boolean }[];
+}
+
+/** What was filled in before, and the debrief before, to bring back after a wrong edit. */
+function EarlierVersions({ id, onRestored }: { id: string; onRestored: () => void }) {
+  const t = useT();
+  const lang = useLang();
+  const { data } = useLive<Versions>(`/api/dives/${id}/history`);
+  const [failure, setFailure] = useState<string | null>(null);
+  if (!data?.versions.length) return null;
+
+  async function restore(replacedAt: string) {
+    if (!window.confirm(t("dive.confirmRestoreVersion", { date: formatDate(replacedAt.slice(0, 19), true, lang) }))) return;
+    setFailure(null);
+    try {
+      await api(`/api/dives/${id}/history`, "POST", { replacedAt });
+      onRestored();
+    } catch (err) {
+      setFailure((err as Error).message);
+    }
+  }
+
+  return (
+    <details className="versions">
+      <summary>
+        {t("dive.versions")} ({data.versions.length})
+      </summary>
+      <p className="muted">{t("dive.versionsHelp", { n: HISTORY_KEEP })}</p>
+      <ul className="bin-list">
+        {data.versions.map((v) => (
+          <li key={v.replacedAt}>
+            <span>
+              <strong>{t("dive.versionFrom", { date: formatDate(v.replacedAt.slice(0, 19), true, lang) })}</strong>
+              <span className="muted">
+                {" · "}
+                {v.changed.length
+                  ? t("dive.versionChanged", { fields: v.changed.map((f) => (FIELD_LABEL[f] ? t(FIELD_LABEL[f]) : f)).join(", ") })
+                  : t("dive.versionSame")}
+              </span>
+            </span>
+            {v.changed.length > 0 && (
+              <button className="button" onClick={() => void restore(v.replacedAt)}>
+                {t("dive.restoreVersion")}
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {failure && <div className="error">{failure}</div>}
+    </details>
+  );
+}
+
 /** Whether the dive counts in the stats, and deleting it (to the bin). */
 function InLog({ data, onChanged }: { data: Data; onChanged: () => void }) {
   const t = useT();
@@ -142,6 +213,7 @@ function InLog({ data, onChanged }: { data: Data; onChanged: () => void }) {
           <span className="muted"> · {t("dive.leaveOutHelp")}</span>
         </span>
       </label>
+      <EarlierVersions id={data.id} onRestored={onChanged} />
       <div className="row">
         <button className="button danger" disabled={busy} onClick={remove}>
           {t("dive.delete")}

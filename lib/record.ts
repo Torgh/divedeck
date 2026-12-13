@@ -14,6 +14,8 @@ import { PARSER_VERSION } from "./uddf";
 export const RECORD_FORMAT = "ai-diving-monitor/dive";
 /** How long a deleted dive can be restored, in days. */
 export const BIN_DAYS = 30;
+/** How many earlier versions of a dive's details and debrief are kept. */
+export const HISTORY_KEEP = 5;
 export const RECORD_VERSION = 1;
 
 /** What the dive computer doesn't record, filled in by the diver or the coach. */

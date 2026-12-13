@@ -193,6 +193,32 @@ describe("DiveStore", () => {
     await expect(store.remove("nope")).rejects.toThrow(DiveNotFoundError);
   });
 
+  it("keeps the last 5 versions of what was filled in, and brings one back", async () => {
+    const [id] = (await store.importFile("sw.uddf", SHEARWATER)).added;
+    await store.updateDetails(id, { site: "first" });
+    await store.updateDetails(id, { site: "first" }); // no change: no version
+    expect(await store.versions(id)).toHaveLength(1);
+    await store.saveReview(id, "debrief 1");
+    for (const site of ["b", "c", "d", "e", "f"]) await store.updateDetails(id, { site });
+    const versions = await store.versions(id);
+    expect(versions).toHaveLength(5);
+    expect(versions[0].details.site).toBe("e"); // newest first
+    // The oldest two (nothing filled in; "first" before its debrief) went.
+    expect(versions.map((v) => v.details.site)).toEqual(["e", "d", "c", "b", "first"]);
+    expect(versions[4].review?.markdown).toBe("debrief 1");
+
+    await store.restoreVersion(id, versions[2].replacedAt);
+    expect((await store.get(id))?.details.site).toBe("c");
+    expect((await store.versions(id))[0].details.site).toBe("f"); // the replaced one is kept too
+    await expect(store.restoreVersion(id, "nope")).rejects.toThrow(DiveNotFoundError);
+
+    fs.writeFileSync(path.join(home, "history", `${id}.broken.json`), "{");
+    expect(await store.versions(id)).toHaveLength(5);
+    await store.remove(id);
+    await store.purge(id);
+    expect(fs.readdirSync(path.join(home, "history"))).toEqual([]);
+  });
+
   it("ignores files that aren't dive records", async () => {
     fs.mkdirSync(divesDir(), { recursive: true });
     fs.writeFileSync(path.join(divesDir(), "notes (abc).dive.json"), "{ not json");
