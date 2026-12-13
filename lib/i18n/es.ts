@@ -879,11 +879,12 @@ export const es: Messages = {
   },
   clock: {
     title: "Horas de inmersión por revisar",
-    help: "El reloj del ordenador de buceo parece incorrecto en estas inmersiones. Mueve cada una lo que se desviaba, en horas (-1, -1:30 o 2).",
+    help: "El reloj del ordenador de buceo parece incorrecto en estas inmersiones. Mueve cada una lo que se desviaba: lo habitual es una hora en un sentido u otro; si no, elige Otra y escribe las horas (-1:30, 3).",
     future: "en el futuro",
     reset: "antes de 2000: reloj reiniciado",
     overlap: "empieza durante la inmersión #{seq}",
     shift: "Horas a mover",
+    other: "Otra…",
     move: "Mover",
     corrected: "Hora corregida en {shift} (el reloj del ordenador se desviaba).",
   },
