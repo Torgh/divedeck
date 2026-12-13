@@ -20,4 +20,6 @@ export function isolateEnv(home: string): void {
   process.env.DIVEDECK_DB = path.join(home, "no-such.db");
   // The phone's file is written a few seconds after a change: never after a test has removed its folder.
   process.env.DIVEDECK_PHONE_FILE = "off";
+  // Never the real Keychain or a DPAPI key: tests that seal use a fake store (secretBox.setKeyStore).
+  process.env.DIVEDECK_SECRET_STORE = "off";
 }

@@ -13,8 +13,7 @@
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
-import { oauthClient } from "../../lib/server/cloudAuth";
-import { dataDir } from "../../lib/server/paths";
+import { oauthClient, savedSignIn } from "../../lib/server/cloudAuth";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const APP = path.join(ROOT, "mobile", "android", "app");
@@ -31,12 +30,8 @@ function run(command: string, args: string[], env: NodeJS.ProcessEnv) {
 
 const client = oauthClient();
 if (!client) fail("No Google OAuth client in DiveDeck's settings on this PC: connect Google Drive in Settings first.");
-let token: { refreshToken?: string; email?: string } = {};
-try {
-  token = JSON.parse(readFileSync(path.join(dataDir(), "google-token.json"), "utf8"));
-} catch {
-  // checked below
-}
+// Opened with this PC's key when it is sealed (lib/server/secretBox.ts).
+const token: { refreshToken?: string; email?: string } = savedSignIn() ?? {};
 if (!token.refreshToken) fail("Google Drive isn't connected on this PC: connect it in DiveDeck's Settings first.");
 
 const outArg = process.argv.indexOf("--out");

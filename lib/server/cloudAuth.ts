@@ -2,14 +2,16 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { readSettings } from "./config";
-import { readJson, writeFileAtomic } from "./files";
+import { writeFileAtomic } from "./files";
 import { HttpError } from "./http";
 import { dataDir } from "./paths";
+import { isSealed, seal, unseal } from "./secretBox";
 
 /**
  * Signing in to Google Drive (OAuth with PKCE), as in TripDeck. The app asks only for `drive.file`:
  * the files it created itself (its DiveDeck folder), never the diver's other files. The
- * refresh token stays in the data folder on this computer.
+ * refresh token stays in the data folder on this computer, sealed with a key the system keeps for
+ * this user (secretBox.ts).
  */
 export const GOOGLE_DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 const SCOPES = ["openid", "email", GOOGLE_DRIVE_FILE_SCOPE];
@@ -27,13 +29,36 @@ interface StoredToken {
 
 const tokenFile = () => path.join(dataDir(), "google-token.json");
 
-const readToken = () => {
+/** The saved sign-in; one saved before sealing existed is sealed now. */
+const readToken = (): StoredToken | undefined => {
+  let text: string;
   try {
-    return JSON.parse(fs.readFileSync(tokenFile(), "utf8")) as StoredToken;
+    text = fs.readFileSync(tokenFile(), "utf8");
   } catch {
     return undefined;
   }
+  const opened = unseal(text);
+  if (opened === undefined) return undefined; // sealed on another computer or account
+  let token: StoredToken;
+  try {
+    token = JSON.parse(opened) as StoredToken;
+  } catch {
+    return undefined;
+  }
+  if (!isSealed(text) && token.refreshToken) {
+    const sealed = seal(opened);
+    if (sealed !== opened) {
+      try {
+        fs.writeFileSync(tokenFile(), sealed, { mode: 0o600 });
+      } catch {
+        // stays plain until the next save
+      }
+    }
+  }
+  return token;
 };
+
+const saveToken = (token: StoredToken) => writeFileAtomic(tokenFile(), seal(JSON.stringify(token, null, 2)));
 
 /** The OAuth client from Settings, or GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET. */
 export function oauthClient(): { id: string; secret: string } | undefined {
@@ -41,6 +66,12 @@ export function oauthClient(): { id: string; secret: string } | undefined {
   const id = process.env.GOOGLE_CLIENT_ID?.trim() || s.googleClientId;
   const secret = process.env.GOOGLE_CLIENT_SECRET?.trim() || s.googleClientSecret;
   return id && secret ? { id, secret } : undefined;
+}
+
+/** The saved sign-in itself, for the diver's own phone build (mobile/scripts/personal.ts). */
+export function savedSignIn(): { refreshToken: string; email?: string } | undefined {
+  const token = readToken();
+  return token?.refreshToken ? { refreshToken: token.refreshToken, email: token.email } : undefined;
 }
 
 /** The connected Google account, if any. */
@@ -126,7 +157,7 @@ export async function exchangeCode(opts: { code: string; verifier: string; redir
     email: emailFromIdToken(data.id_token),
     scope: data.scope,
   };
-  await writeFileAtomic(tokenFile(), JSON.stringify(token, null, 2));
+  await saveToken(token);
   return token.email;
 }
 
@@ -144,7 +175,7 @@ export async function accessToken(): Promise<string | undefined> {
       expiresAt: Date.now() + data.expires_in * 1000,
       scope: data.scope ?? token.scope,
     };
-    await writeFileAtomic(tokenFile(), JSON.stringify(next, null, 2));
+    await saveToken(next);
     return data.access_token;
   } catch (err) {
     if (err instanceof HttpError && err.status === 401) {
@@ -156,7 +187,7 @@ export async function accessToken(): Promise<string | undefined> {
 
 /** Signs out: revokes the token at Google and forgets it here. */
 export async function disconnect(): Promise<void> {
-  const token = await readJson<StoredToken>(tokenFile());
+  const token = readToken();
   if (token?.refreshToken) {
     await fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(token.refreshToken)}`, { method: "POST" }).catch(() => undefined);
   }
