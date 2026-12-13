@@ -97,6 +97,19 @@ export function registerKitTools(server: McpServer) {
           )
           .optional()
           .describe("The whole list of certification cards (replaces the saved one): send the saved ones too."),
+        documents: z
+          .array(
+            z.object({
+              id: z.string().optional(),
+              kind: z.enum(["medical", "insurance", "nitroxCard", "other"]),
+              name: z.string().optional().describe("The insurer, the doctor, the card's name."),
+              number: z.string().optional().describe("Policy or card number."),
+              phone: z.string().optional().describe("The insurer's emergency line."),
+              expires: isoDate.optional(),
+            }),
+          )
+          .optional()
+          .describe("The whole list of documents (replaces the saved one): send the saved ones too."),
       },
       annotations: WRITES,
     },

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { TripReady } from "@/components/TripReady";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
@@ -69,6 +70,8 @@ export default function TripPage() {
       <TripTodos todos={data.todos} cards={data.dives.map((d) => ({ itemId: d.itemId, title: d.date ? `${d.title} (${formatDate(d.date, false, lang)})` : d.title }))} edit={edit} />
 
       <BeforeYouGo data={data} edit />
+
+      <TripReady tripId={data.id} />
 
       <RecurringIssues data={data} />
 

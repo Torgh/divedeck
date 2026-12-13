@@ -17,6 +17,7 @@ export const GET = handle(async (req) => {
     version: await logVersion(),
     name: kit.diver.name ?? null,
     certs,
+    documents: kit.documents ?? [],
     limit: depthLimit(certs),
     experience: experience(records, before),
     nextCourses: nextCourses(certs, records, before),

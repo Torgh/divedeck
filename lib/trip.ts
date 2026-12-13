@@ -4,6 +4,8 @@
  * the cards from TripDeck (through TripDeck's MCP server); TripDeck stays the place the trip is planned.
  */
 
+import type { TripEmergency } from "./beforeTrip";
+
 export const TRIP_FORMAT = "ai-diving-monitor/trip";
 export const TRIP_VERSION = 1;
 
@@ -131,6 +133,8 @@ export interface TripPlan {
   sites?: TripSite[];
   /** The companion's notes on the proposals as a whole: the shop's schedule, the season, the diver's log. */
   siteNotes?: SavedText;
+  /** The nearest chamber and emergency lines for the trip's region, researched by the companion. */
+  emergency?: TripEmergency;
   /** What is still to sort out before the trip (older files have none). */
   todos?: TripTodo[];
 }
