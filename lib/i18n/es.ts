@@ -804,6 +804,12 @@ export const es: Messages = {
     empty: "Tu bitácora está vacía. <a>Importa tus inmersiones</a> desde una exportación UDDF, migra la bitácora de la versión en Python o carga las inmersiones de ejemplo.",
     dataFolder: "Carpeta de datos: {folder}",
   },
+  rules: {
+    rescored: "Puntuación recalculada:",
+    whatsNew: "Novedad en el análisis:",
+    finalAscent: "los últimos 3 metros de ascenso cuentan ahora por separado: más de 6 m/min es una nota, más de 9 m/min un aviso (es donde más cambia la presión).",
+    diveList: "Cambió los resultados de las inmersiones {dives}.",
+  },
   manual: {
     title: "Añadir una inmersión a mano",
     help: "Para una inmersión sin archivo del ordenador: un ordenador alquilado, una batería agotada o un viejo registro en papel. Cuenta en tu registro como cualquier otra.",

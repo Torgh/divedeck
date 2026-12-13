@@ -898,6 +898,12 @@ export const pl: Messages = {
     empty: "Twój dziennik jest pusty. <a>Zaimportuj nurkowania</a> z eksportu UDDF, przenieś dziennik wersji w Pythonie albo wczytaj przykładowe nurkowania.",
     dataFolder: "Folder danych: {folder}",
   },
+  rules: {
+    rescored: "Ocena przeliczona:",
+    whatsNew: "Nowość w analizie:",
+    finalAscent: "ostatnie 3 metry wynurzania liczą się teraz osobno: powyżej 6 m/min to uwaga, powyżej 9 m/min ostrzeżenie (tam ciśnienie zmienia się najbardziej).",
+    diveList: "Zmieniło to wyniki nurkowań {dives}.",
+  },
   manual: {
     title: "Dodaj nurkowanie ręcznie",
     help: "Dla nurkowania bez pliku z komputera: wypożyczony komputer, rozładowana bateria albo stary papierowy logbook. Liczy się w dzienniku jak każde inne.",

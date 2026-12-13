@@ -754,6 +754,12 @@ export const en = {
     empty: "Your dive log is empty. <a>Import your dives</a> from a UDDF export, migrate the Python version's log, or load the sample dives.",
     dataFolder: "Data folder: {folder}",
   },
+  rules: {
+    rescored: "Re-scored:",
+    whatsNew: "New in the analysis:",
+    finalAscent: "the last 3 metres up now count on their own: above 6 m/min is a note, above 9 m/min a warning (it is where the pressure changes most).",
+    diveList: "It changed the findings of dives {dives}.",
+  },
   manual: {
     title: "Add a dive by hand",
     help: "For a dive without a dive computer file: a rented computer, a flat battery, or an old paper logbook. It counts in your log like any other dive.",
