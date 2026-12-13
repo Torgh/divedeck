@@ -100,7 +100,7 @@ export default function SitesPage() {
         <p className="secondary">{t("mySites.help")}</p>
       </div>
       {!data.sites.length && <EmptyState title={t("mySites.none")}>{t("mySites.noneHelp")}</EmptyState>}
-      {data.sites.length > 0 && (
+      {data.sites.length > 1 && (
         <section className="card stack">
           <SiteMap
             label={t("mySites.mapTitle")}
@@ -143,6 +143,14 @@ export default function SitesPage() {
               </button>
             </div>
           </div>
+          {data.sites.length === 1 &&
+            (s.position ? (
+              <SiteMap small label={t("mySites.mapTitle")} pins={[{ key: s.key, name: s.name, lat: s.position.lat, lng: s.position.lng, href: s.mapUrl }]} />
+            ) : (
+              <p className="muted" style={{ margin: 0 }}>
+                {t("mySites.noPosition", { names: s.name })}
+              </p>
+            ))}
           {editing === s.key && (
             <SiteEdit
               site={s}

@@ -802,6 +802,18 @@ table.log tbody tr:hover {
   stroke: #fff;
   stroke-width: 2.5;
 }
+.site-map.small {
+  max-width: 22rem;
+}
+.site-pin-label {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--fg);
+  stroke: var(--surface);
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
 .site-map figcaption {
   font-size: 0.75rem;
   text-align: right;
