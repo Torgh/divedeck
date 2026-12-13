@@ -147,6 +147,10 @@ export const DESCRIPTIONS = {
   import_uddf:
     "Import a UDDF dive computer export (a .uddf file, or a folder of them) into the dive log. Duplicate dives are skipped.",
   save_dive_summary: "Save a coaching summary (Markdown) for a dive so it shows up in the app.",
+  get_my_dive_sites:
+    "The sites the diver has dived, from the log: one entry per site (spellings that differ only in case, accents or spaces are one), with every dive at it (seq, date, depth, time, score), the deepest, the last dive and the site's water. Use it for questions about a site or before a dive at one the diver knows.",
+  rename_dive_site:
+    "Rename a dive site on every dive at it, or merge several names of the same place into one (from: the old names, to: the name to keep), optionally setting its location. Each dive keeps its earlier version, so it can be undone. Ask the diver before merging sites that might be different places.",
   add_dive:
     "Log a dive by hand, without a dive computer's file: a rented computer, a flat battery, or an entry from the diver's paper logbook. Needs the start (date and time), the max depth and the time; add what the diver knows (average depth, tank size and pressures, gas, site, buddy, notes). It has no profile, so only depth, time and gas are analysed. Ask for what you don't know; never invent values. A UDDF file, when there is one, is better: use import_uddf.",
   update_dive:

@@ -18,6 +18,7 @@ const LINKS: { href: string; label: Key; icon: string }[] = [
   { href: "/gear", label: "nav.gear", icon: "gear" },
 ];
 const MORE_LINKS: typeof LINKS = [
+  { href: "/sites", label: "nav.sites", icon: "sites" },
   { href: "/import", label: "nav.import", icon: "import" },
   { href: "/companion", label: "nav.companion", icon: "companion" },
   { href: "/settings", label: "nav.settings", icon: "settings" },

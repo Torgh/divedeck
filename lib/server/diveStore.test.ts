@@ -219,6 +219,14 @@ describe("DiveStore", () => {
     expect(fs.readdirSync(path.join(home, "history"))).toEqual([]);
   });
 
+  it("keeps a dive whose site changes only in case (one file on Windows and macOS)", async () => {
+    const [id] = (await store.importFile("sw.uddf", SHEARWATER)).added;
+    await store.updateDetails(id, { site: "koparki" });
+    await store.updateDetails(id, { site: "Koparki" });
+    expect((await store.get(id))?.details.site).toBe("Koparki");
+    expect(fs.readdirSync(path.join(home, "dives")).filter((f) => f.includes(id))).toHaveLength(1);
+  });
+
   it("ignores files that aren't dive records", async () => {
     fs.mkdirSync(divesDir(), { recursive: true });
     fs.writeFileSync(path.join(divesDir(), "notes (abc).dive.json"), "{ not json");

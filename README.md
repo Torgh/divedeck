@@ -29,6 +29,11 @@ seconds on Google Drive).
   page or by telling your companion. A tank size gives the dive its gas consumption; the gas gives
   ppO2, CNS and END. *To sort out* lists what is still missing, and the dashboard saves a tank size or
   a gas for every dive that misses it in one go.
+- **Dive sites** (*More → Sites*): one entry per site, built from the log. Spellings that differ only
+  in case, accents or spaces are one site. Each entry has every dive at the site, the deepest, the last
+  dive, its water and a map link. Rename a site, or merge two names of the same place, on every dive at
+  once; each dive keeps its earlier version. The companion has `get_my_dive_sites` and
+  `rename_dive_site`.
 - **Scores that change say why.** A dive's score is worked out again on every read, so a new analysis
   rule changes old dives too. `lib/ruleChanges.ts` lists those rules: a dive imported before a rule
   that changed its findings says so on its page, and the dashboard says it once after an update, with
