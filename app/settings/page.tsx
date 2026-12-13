@@ -144,6 +144,7 @@ function UnitsSettings() {
 const SECTIONS = [
   { id: "storage", label: "storage.title" },
   { id: "phone", label: "settings.phone" },
+  { id: "export", label: "settings.exportLog" },
   { id: "companion", label: "settings.companion" },
   { id: "units", label: "settings.units" },
   { id: "computer", label: "settings.computer" },
@@ -176,6 +177,19 @@ export default function SettingsPage() {
       <StorageSettings />
 
       <PhoneCard file={settings.phoneFile} />
+
+      <div className="card stack" id="export">
+        <h2>{t("settings.exportLog")}</h2>
+        <p className="secondary">{t("settings.exportLogHelp")}</p>
+        <div className="row">
+          <a className="button" href="/api/export/log?format=csv" download>
+            {t("settings.exportCsv")}
+          </a>
+          <a className="button" href="/api/export/log?format=uddf" download>
+            {t("settings.exportUddf")}
+          </a>
+        </div>
+      </div>
 
       <div className="card stack" id="companion">
         <h2>{t("settings.companion")}</h2>

@@ -4,6 +4,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { DELETE as deleteDive, GET as getDive, PATCH as patchDive } from "./dives/[id]/route";
 import { GET as getBin } from "./dives/bin/route";
+import { GET as exportLogFile } from "./export/log/route";
 import { GET as getVersions, POST as restoreVersion } from "./dives/[id]/history/route";
 import { DELETE as purgeDive, POST as restoreDive } from "./dives/bin/[id]/route";
 import { GET as getDives, POST as addDive } from "./dives/route";
@@ -124,6 +125,16 @@ describe("API", () => {
     expect(dive.findings.map((f: { title: string }) => f.title)).toContain("Logged by hand");
     expect((await read(await addDive(json("/api/dives", "POST", { start: "2026-07-02T10:30", maxDepthM: 18, durationMin: 45, gas: "fizzy" }), {})))[0]).toBe(400);
     expect((await read(await addDive(json("/api/dives", "POST", { start: "2026-07-02", maxDepthM: 18, durationMin: 45 }), {})))[0]).toBe(400);
+  });
+
+  it("downloads the log as CSV or UDDF", async () => {
+    await importFiles(upload([{ name: "sw.uddf", data: fs.readFileSync(path.join(ROOT, "fixtures", "uddf", "shearwater-style.uddf")) }]), {});
+    const csv = await exportLogFile(req("/api/export/log"), {});
+    expect(csv.headers.get("content-disposition")).toMatch(/divedeck-log-.*\.csv/);
+    expect((await csv.text()).split("\r\n")).toHaveLength(3);
+    const uddf = await exportLogFile(req("/api/export/log?format=uddf"), {});
+    expect(await uddf.text()).toContain("<uddf");
+    expect((await exportLogFile(req("/api/export/log?format=pdf"), {})).status).toBe(400);
   });
 
   it("imports uploaded files, reporting unreadable ones", async () => {
