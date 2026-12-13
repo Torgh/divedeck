@@ -1,4 +1,7 @@
 import { FoldedMarkdown } from "@/components/FoldedMarkdown";
+import { DocumentList, EmergencyCard, PackingChecklist } from "@/components/TripChecklists";
+import { documentStatus, packingList } from "@/lib/beforeTrip";
+import type { Kit } from "@/lib/kit";
 import { BeforeYouGo, DiveDays, RecurringIssues, tripLine } from "@/components/TripPrep";
 import { TripSites } from "@/components/TripSites";
 import { TripTodos } from "@/components/TripTodos";
@@ -45,6 +48,29 @@ export function TripsScreen({ trips }: { trips: TripRow[] }) {
   );
 }
 
+/** Documents, the packing list (ticked here, sent to the PC) and the emergency card, offline. */
+function PhoneReady({ plan, records, kit, onPack }: { plan: TripPlan; records: DiveRecord[]; kit: Kit; onPack: (key: string, done: boolean) => void }) {
+  const t = useT();
+  const end = plan.dives.map((d) => d.date).filter((d): d is string => !!d).sort().pop() ?? null;
+  const documents = documentStatus(kit.documents ?? [], end, new Date().toISOString().slice(0, 10));
+  const packed = new Set(plan.packed ?? []);
+  return (
+    <section className="card stack" aria-labelledby="ready-h">
+      <h2 id="ready-h">{t("before.title")}</h2>
+      {documents.length > 0 && (
+        <>
+          <h3>{t("before.documents")}</h3>
+          <DocumentList documents={documents} />
+        </>
+      )}
+      <h3>{t("before.packing")}</h3>
+      <PackingChecklist lines={packingList(kit, records, plan)} packed={packed} onToggle={(key) => onPack(key, !packed.has(key))} />
+      <h3>{t("before.emergency")}</h3>
+      <EmergencyCard emergency={plan.emergency ?? null} />
+    </section>
+  );
+}
+
 /** One trip's preparation, as on the PC; to-dos are ticked off here, the sites and logged dives are changed there. */
 export function TripScreen({
   plans,
@@ -53,9 +79,13 @@ export function TripScreen({
   now,
   ticked,
   onTick,
+  kit,
+  onPack,
 }: {
   plans: TripPlan[];
   records: DiveRecord[];
+  kit: Kit;
+  onPack: (key: string, done: boolean) => void;
   id: string;
   now: Date;
   ticked: number;
@@ -85,6 +115,8 @@ export function TripScreen({
       {ticked > 0 && <p className="muted" style={{ margin: "-0.75rem 0 0" }}>{t("phone.todosHere")}</p>}
 
       <BeforeYouGo data={data} />
+
+      <PhoneReady plan={plans.find((p) => p.id === id)!} records={records} kit={kit} onPack={onPack} />
 
       <RecurringIssues data={data} />
 

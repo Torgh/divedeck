@@ -96,6 +96,8 @@ export interface TripView extends TripRow {
   siteNotes: SavedText | null;
   todos: TripTodo[];
   emergency: TripEmergency | null;
+  /** The packing list's lines ticked off. */
+  packed: string[];
 }
 
 const DAY_MS = 86_400_000;
@@ -229,6 +231,7 @@ export function tripView(plans: TripPlan[], records: DiveRecord[], id: string, t
     sites: plan.sites ?? [],
     siteNotes: plan.siteNotes ?? null,
     emergency: plan.emergency ?? null,
+    packed: plan.packed ?? [],
     todos: plan.todos ?? [],
     dives: plan.dives.map(({ prep, loggedDiveIds, ...card }) => {
       const facts = prepareDive(records, { site: card.site, maxDepthM: card.maxDepthM, gas: card.gas, dives: card.dives, date: card.date }, today, lang);

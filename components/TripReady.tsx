@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useState } from "react";
 import type { DocumentKind, DocumentStatus, PackingLine, SuitAdvice, TravelDocument, TripEmergency } from "@/lib/beforeTrip";
 import { formatDate } from "@/lib/format";
-import type { Key } from "@/lib/i18n";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import type { ServiceStatus } from "@/lib/gearService";
 import type { GearItem } from "@/lib/kit";
-import { useLive } from "./useLive";
+import { api, useLive } from "./useLive";
+import { DocumentList, EmergencyCard, PackingChecklist } from "./TripChecklists";
 
 interface Ready {
   version: string;
@@ -19,6 +19,7 @@ interface Ready {
   waterC: number | null;
   suits: SuitAdvice[];
   emergency: TripEmergency | null;
+  packed: string[];
   service: { item: GearItem; due: string; status: ServiceStatus }[];
 }
 
@@ -29,28 +30,24 @@ export function TripReady({ tripId }: { tripId: string }) {
   const [water, setWater] = useState("");
   const query = water.trim() && Number.isFinite(Number(water.replace(",", "."))) ? `?water=${Number(water.replace(",", "."))}` : "";
   const { data } = useLive<Ready>(`/api/trips/${tripId}/ready${query}`);
-  const [packed, setPacked] = useState<Set<string>>(new Set());
+  // Ticked here at once; saved on the trip, so the phone and the next visit have them too.
+  const [ticks, setTicks] = useState<Record<string, boolean>>({});
   if (!data) return null;
-  const docLine = (d: TravelDocument) => [d.name || t(`before.doc.${d.kind}`), d.number && `#${d.number}`].filter(Boolean).join(" ");
-  const e = data.emergency;
+  const packed = new Set([...data.packed.filter((k) => ticks[k] !== false), ...Object.keys(ticks).filter((k) => ticks[k])]);
+  const toggle = (key: string) => {
+    const done = !packed.has(key);
+    setTicks((old) => ({ ...old, [key]: done }));
+    void api(`/api/trips/${tripId}/packed`, "PUT", { key, done }).catch(() => setTicks((old) => ({ ...old, [key]: !done })));
+  };
 
   return (
     <section className="card stack" aria-labelledby="ready-h" id="ready">
       <h2 id="ready-h">{t("before.title")}</h2>
 
       <h3>{t("before.documents")}</h3>
-      {data.documents.length || data.missing.length ? (
+      <DocumentList documents={data.documents} />
+      {data.missing.length > 0 && (
         <ul className="bin-list">
-          {data.documents.map(({ doc, status }) => (
-            <li key={doc.id}>
-              <span>
-                <strong>{docLine(doc)}</strong>
-                {doc.expires && <span className="muted"> · {t("before.expires", { date: formatDate(doc.expires, false, lang) })}</span>}
-                {doc.phone && <span className="muted"> · {doc.phone}</span>}
-              </span>
-              <span className={`badge ${status === "ok" || status === "noDate" ? "" : "warning"}`}>{t(`before.status.${status}`)}</span>
-            </li>
-          ))}
           {data.missing.map((k) => (
             <li key={k}>
               <span>
@@ -60,7 +57,7 @@ export function TripReady({ tripId }: { tripId: string }) {
             </li>
           ))}
         </ul>
-      ) : null}
+      )}
       <p className="muted">
         {t("before.documentsHelp")} <Link href="/logbook#documents">{t("nav.logbook")}</Link>
       </p>
@@ -111,75 +108,10 @@ export function TripReady({ tripId }: { tripId: string }) {
         ))}
 
       <h3>{t("before.packing")}</h3>
-      <ul className="pack-list">
-        {data.packing.map((p) => {
-          const key = `${p.reason}:${p.name}`;
-          return (
-            <li key={key}>
-              <label className="check-row">
-                <input type="checkbox" checked={packed.has(key)} onChange={() => setPacked((old) => new Set(old.has(key) ? [...old].filter((k) => k !== key) : [...old, key]))} />
-                <span>
-                  {p.isKey ? t(`before.pack.${p.name}` as Key) : p.name}
-                  {p.reason !== "set" && p.reason !== "always" && <span className="muted"> · {t(`before.why.${p.reason}`)}</span>}
-                </span>
-              </label>
-            </li>
-          );
-        })}
-      </ul>
+      <PackingChecklist lines={data.packing} packed={packed} onToggle={toggle} />
 
       <h3>{t("before.emergency")}</h3>
-      {e ? (
-        <dl className="emergency-card">
-          {e.chamber && (
-            <>
-              <dt>{t("before.chamber")}</dt>
-              <dd>
-                {e.chamber}
-                {e.chamberPhone && <> · <a href={`tel:${e.chamberPhone.replace(/\s/g, "")}`}>{e.chamberPhone}</a></>}
-              </dd>
-            </>
-          )}
-          {e.danPhone && (
-            <>
-              <dt>{t("before.dan")}</dt>
-              <dd>
-                <a href={`tel:${e.danPhone.replace(/\s/g, "")}`}>{e.danPhone}</a>
-              </dd>
-            </>
-          )}
-          {e.localEmergency && (
-            <>
-              <dt>{t("before.local")}</dt>
-              <dd>
-                <a href={`tel:${e.localEmergency.replace(/\s/g, "")}`}>{e.localEmergency}</a>
-              </dd>
-            </>
-          )}
-          {e.hospital && (
-            <>
-              <dt>{t("before.hospital")}</dt>
-              <dd>{e.hospital}</dd>
-            </>
-          )}
-          {e.notes && (
-            <>
-              <dt>{t("before.notes")}</dt>
-              <dd>{e.notes}</dd>
-            </>
-          )}
-          {e.source && (
-            <>
-              <dt>{t("before.source")}</dt>
-              <dd className="muted">
-                {e.source} · {formatDate(e.savedAt.slice(0, 10), false, lang)}
-              </dd>
-            </>
-          )}
-        </dl>
-      ) : (
-        <p className="muted">{t("before.noEmergency")}</p>
-      )}
+      <EmergencyCard emergency={data.emergency} />
     </section>
   );
 }

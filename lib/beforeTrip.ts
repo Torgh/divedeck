@@ -86,6 +86,9 @@ export function suitAdvice(kit: Kit, records: DiveRecord[], waterC: number): Sui
   });
 }
 
+/** A packing line's key, as ticked off on the trip. */
+export const packingKey = (line: { reason: string; name: string }) => `${line.reason}:${line.name}`;
+
 export type PackingReason = "set" | "rent" | "always" | "boat" | "night" | "nitrox" | "documents";
 
 export interface PackingLine {

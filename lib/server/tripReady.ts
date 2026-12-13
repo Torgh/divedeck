@@ -20,6 +20,7 @@ export async function tripReadiness(id: string, waterC: number | null, today = n
     waterC,
     suits: waterC === null ? [] : suitAdvice(kit, records, waterC),
     emergency: plan.emergency ?? null,
+    packed: plan.packed ?? [],
     // Gear to service before the trip ends (rented gear is the dive centre's).
     service: serviceStatus(kit, today, end).filter((s) => s.status !== "ok"),
   };

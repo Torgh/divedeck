@@ -135,6 +135,8 @@ export interface TripPlan {
   siteNotes?: SavedText;
   /** The nearest chamber and emergency lines for the trip's region, researched by the companion. */
   emergency?: TripEmergency;
+  /** The packing list's lines ticked off, by key ("set:Fins", "boat:smb"; packingKey). */
+  packed?: string[];
   /** What is still to sort out before the trip (older files have none). */
   todos?: TripTodo[];
 }
@@ -383,6 +385,13 @@ export function setTodoDone(plan: TripPlan, id: string, done: boolean, now: stri
   if (done) todo.doneAt = now;
   else delete todo.doneAt;
   return todo;
+}
+
+/** Ticks a packing line off, or back on. */
+export function setPacked(plan: TripPlan, key: string, done: boolean): void {
+  const rest = (plan.packed ?? []).filter((k) => k !== key);
+  plan.packed = done ? [...rest, key] : rest;
+  if (!plan.packed.length) delete plan.packed;
 }
 
 export function removeTodo(plan: TripPlan, id: string): void {
