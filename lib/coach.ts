@@ -152,6 +152,8 @@ export const DESCRIPTIONS = {
   save_dive_summary: "Save a coaching summary (Markdown) for a dive so it shows up in the app.",
   get_dive_conditions:
     "The weather and sea at a dive's place and hour (air, wind and gusts, cloud, rain, waves, water temperature), looked up on Open-Meteo and saved on the dive. The place comes from the trip card planned that day, a trip site, or the dive's location or site name on the map; say which place it used. Tides aren't included.",
+  get_year_summary:
+    "A year of diving in numbers: dives and days, time under water, the deepest, longest and best-scored dive, the sites and species (and which were new that year), dives by kind, and how gas use (RMV), lead and score changed from the year's first three dives to its last three. Use it for a season's review; quote the numbers, and say what got better and what to work on next.",
   fix_dive_clock:
     "Corrects a dive's time when the dive computer's clock was wrong (a reset clock, never set to local time, a time zone): moves its start by whole minutes, either way, up to two days. get_overview lists dive times that can't be right. Ask the diver how far off the clock was (e.g. a dive they know started at 10:00); never guess the shift. Corrections add up and survive a re-import.",
   get_my_dive_sites:

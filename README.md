@@ -37,6 +37,9 @@ seconds on Google Drive).
   you may fly (DAN: 12 h after one no-stop dive, 18 h after several dives or days, 24 h after a deco
   dive), the days of diving in a row with a rest day suggested after four, and the dives of the last
   24 hours still missing the lead and how they felt.
+- **Year in diving** (*More → Year*): dives and days, time under water, the deepest, longest and
+  best dive, the sites and species with the new ones, dives by kind, and how gas use, lead and score
+  changed from the year's first dives to its last. The companion's `get_year_summary` gives the same.
 - **History from other apps:** besides UDDF, the import reads Subsurface's own logbook (.ssrf:
   profiles, cylinders, gas switches, and its sites' GPS positions, saved for the map) and a CSV
   table (a paper logbook typed in, or another app's dive list: date, max depth and time, plus site,
