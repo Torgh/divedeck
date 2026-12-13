@@ -647,6 +647,9 @@ export const pl: Messages = {
     },
     suitType: { wetsuit: "Pianka", semidry: "Półsuchy", drysuit: "Suchy skafander" },
     card: {
+      rented: "wypożyczany",
+      serviceDue: "Serwis do {date}",
+      serviceOverdue: "Serwis zaległy od {date}",
       split: "{torso} mm tułów · {limbs} mm kończyny",
       size: "rozmiar {size}",
       age: plural({ one: "{n} rok", few: "{n} lata", many: "{n} lat", other: "{n} roku" }),
@@ -735,6 +738,9 @@ export const pl: Messages = {
     remove: "Usuń zestaw",
   },
   itemEditor: {
+    lastService: "Ostatni serwis",
+    serviceMonths: "Serwis co (miesięcy)",
+    rented: "Wypożyczany na miejscu, nie zabierany (pominięty na liście pakowania)",
     confirmRemove: "Usunąć „{name}”? Zniknie też z zestawów, w których jest.",
     namePlaceholder: "np. Pianka 5 mm",
     kind: "Rodzaj",
@@ -923,6 +929,12 @@ export const pl: Messages = {
     },
   },
   before: {
+    service: {
+      title: "Serwis przed wyjazdem",
+      overdue: "zaległy",
+      dueBy: "przypada przed końcem wyjazdu",
+      soon: "w ciągu 30 dni",
+    },
     title: "Gotowość do wyjazdu",
     documents: "Dokumenty",
     documentsHelp: "Badania lekarskie, ubezpieczenie i kartę nitroksową z datami ważności zapisujesz w",
@@ -971,6 +983,7 @@ export const pl: Messages = {
       insurance: "Numer polisy ubezpieczenia",
     },
     why: {
+      rent: "wypożycz na miejscu",
       boat: "nurkowania z łodzi",
       night: "zaplanowane nurkowanie nocne",
       nitrox: "zaplanowany nitroks",

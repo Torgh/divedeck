@@ -30,6 +30,9 @@ export const kitChangeSchema = z.object({
         workingPressureBar: num,
         emptyBuoyancyKg: num,
         plate: z.enum(["steel", "aluminium", "none"]).nullable().optional(),
+        lastService: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+        serviceMonths: z.number().int().min(1).max(120).nullable().optional(),
+        rented: z.boolean().nullable().optional(),
       }),
     )
     .max(100)

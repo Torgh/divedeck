@@ -37,6 +37,10 @@ seconds on Google Drive).
   you may fly (DAN: 12 h after one no-stop dive, 18 h after several dives or days, 24 h after a deco
   dive), the days of diving in a row with a rest day suggested after four, and the dives of the last
   24 hours still missing the lead and how they felt.
+- **Gear service:** each piece can have its last service and how often it needs one (regulators and
+  BCDs usually yearly). The gear card shows when it is due, and *Ready to go* lists what is overdue
+  or due before the trip ends. Gear marked as rented at the dive centre is left out of service and
+  goes on the packing list as something to rent there.
 - **Ready to go** (a trip's page): your documents (dive medical, insurance, nitrox card, saved with
   their expiry in the logbook) checked against the trip's last day, and what a dive trip usually
   needs that isn't saved. Each suit is checked against the water you type in, from how it felt on

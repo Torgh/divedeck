@@ -565,6 +565,9 @@ export const es: Messages = {
     },
     suitType: { wetsuit: "Traje húmedo", semidry: "Semiseco", drysuit: "Traje seco" },
     card: {
+      rented: "alquilado",
+      serviceDue: "Revisión antes del {date}",
+      serviceOverdue: "Revisión pendiente desde el {date}",
       split: "{torso} mm torso · {limbs} mm brazos y piernas",
       size: "talla {size}",
       age: plural({ one: "{n} año", other: "{n} años" }),
@@ -646,6 +649,9 @@ export const es: Messages = {
     remove: "Quitar equipo",
   },
   itemEditor: {
+    lastService: "Última revisión",
+    serviceMonths: "Revisión cada (meses)",
+    rented: "Se alquila allí, no se lleva (fuera de la lista de equipaje)",
     confirmRemove: "¿Quitar «{name}»? También sale de los equipos en los que está.",
     namePlaceholder: "p. ej. Traje húmedo 5 mm",
     kind: "Tipo",
@@ -829,6 +835,12 @@ export const es: Messages = {
     },
   },
   before: {
+    service: {
+      title: "Revisión antes del viaje",
+      overdue: "pendiente",
+      dueBy: "vence antes del fin del viaje",
+      soon: "vence en 30 días",
+    },
     title: "Listo para el viaje",
     documents: "Documentos",
     documentsHelp: "El certificado médico, el seguro y la tarjeta de nitrox, con su caducidad, se guardan en el",
@@ -877,6 +889,7 @@ export const es: Messages = {
       insurance: "Número de póliza del seguro",
     },
     why: {
+      rent: "alquilar allí",
       boat: "inmersiones desde barco",
       night: "hay una nocturna planificada",
       nitrox: "hay nitrox planificado",

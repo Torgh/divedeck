@@ -6,6 +6,8 @@ import type { DocumentKind, DocumentStatus, PackingLine, SuitAdvice, TravelDocum
 import { formatDate } from "@/lib/format";
 import type { Key } from "@/lib/i18n";
 import { useLang, useT } from "@/lib/i18n/useLang";
+import type { ServiceStatus } from "@/lib/gearService";
+import type { GearItem } from "@/lib/kit";
 import { useLive } from "./useLive";
 
 interface Ready {
@@ -17,6 +19,7 @@ interface Ready {
   waterC: number | null;
   suits: SuitAdvice[];
   emergency: TripEmergency | null;
+  service: { item: GearItem; due: string; status: ServiceStatus }[];
 }
 
 /** Documents, suit, packing list and the emergency card for a trip. */
@@ -61,6 +64,26 @@ export function TripReady({ tripId }: { tripId: string }) {
       <p className="muted">
         {t("before.documentsHelp")} <Link href="/logbook#documents">{t("nav.logbook")}</Link>
       </p>
+
+      {data.service.length > 0 && (
+        <>
+          <h3>{t("before.service.title")}</h3>
+          <ul className="bin-list">
+            {data.service.map(({ item, due, status }) => (
+              <li key={item.id}>
+                <span>
+                  <strong>{item.name}</strong>
+                  <span className="muted"> · {formatDate(due, false, lang)}</span>
+                </span>
+                <span className="badge warning">{t(`before.service.${status as Exclude<ServiceStatus, "ok">}`)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="muted">
+            <Link href="/gear">{t("nav.gear")}</Link>
+          </p>
+        </>
+      )}
 
       <h3>{t("before.suit")}</h3>
       <label className="row" style={{ gap: "0.5rem" }}>
