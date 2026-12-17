@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // scripts/screenshots.ts runs a second dev server beside yours, on a build folder of its own.
+  ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   // `bun run dev` is how the app is used: the route indicator in a corner sat on the phone's tab bar.
   // Compile and runtime errors still show.
   devIndicators: false,

@@ -19,5 +19,5 @@ export default defineConfig([
     files: ["mobile/**"],
     rules: { "@next/next/no-img-element": "off" },
   },
-  globalIgnores([".next/**", "out/**", "build/**", "coverage/**", "next-env.d.ts", "public/**", ".venv/**", "mobile/dist/**", "mobile/android/**"]),
+  globalIgnores([".next/**", ".next-screenshots/**", ".screenshots/**", "out/**", "build/**", "coverage/**", "next-env.d.ts", "public/**", ".venv/**", "mobile/dist/**", "mobile/android/**"]),
 ]);

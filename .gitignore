@@ -1,5 +1,8 @@
 node_modules/
 .next/
+.next-screenshots/
+# The fictional demo log scripts/screenshots.ts builds
+.screenshots/
 out/
 coverage/
 *.tsbuildinfo
