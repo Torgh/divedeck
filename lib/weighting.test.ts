@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { emptyKit, type Kit, updateKit } from "./kit";
 import type { DiveRecord } from "./record";
-import { bodySurface, confidenceOf, estimateWeighting, withRentalTank } from "./weighting";
+import { bodySurface, confidenceOf, correctionAsBuoyancy, estimateWeighting, leadAsBuoyancy, withRentalTank } from "./weighting";
 
 const kit = (): Kit =>
   updateKit(
@@ -134,6 +134,18 @@ describe("estimateWeighting", () => {
     expect(says("veryHeavy")).toBeCloseTo(3, 1);
     expect(says("heavy")).toBeCloseTo(4.5, 1);
     expect(says("veryLight")).toBeCloseTo(9, 1);
+  });
+
+  it("shows the correction as buoyancy, so the parts and it float as much as the lead sinks", () => {
+    const k = kit();
+    const model = estimateWeighting(k, [], set(k, "Lake"), "fresh").modelKg!;
+    // The diver needed 3 kg more than the model: the kit floats more than it thinks.
+    const e = estimateWeighting(k, [dive({ gearSetId: "lake", ballastKg: model + 3, weighting: "ok" })], set(k, "Lake"), "fresh");
+    const correction = correctionAsBuoyancy(e)!;
+    expect(correction).toBeGreaterThan(0);
+    const floats = e.parts.reduce((s, p) => s + p.kg, 0) + correction;
+    expect(floats).toBeCloseTo(leadAsBuoyancy(model + 3, e.density), 0);
+    expect(correctionAsBuoyancy(estimateWeighting(k, [], set(k, "Lake"), "fresh"))).toBeNull();
   });
 
   it("leaves out a dive the diver unticked, but still lists it", () => {
