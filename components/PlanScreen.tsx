@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ASCENT_RATE_M_MIN, median, planGas } from "@/lib/gasPlan";
+import { ASCENT_RATE_M_MIN, planGas, rmvFromLog } from "@/lib/gasPlan";
 import { gasLabel } from "@/lib/dive";
 import { formatNumber } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n/useLang";
@@ -48,9 +48,9 @@ export function PlanScreen({ records, kit, now }: { records: DiveRecord[]; kit: 
   const t = useT();
   const lang = useLang();
   const log = useMemo(() => chronological(records).map((r) => ({ record: r, dive: effectiveDive(r), metrics: analyzeRecord(r).metrics })), [records]);
-  const recent = log.filter((d) => d.metrics.rmvLMin !== null).slice(-10);
-  const rmvLog = median(recent.map((d) => d.metrics.rmvLMin!));
-  const bottomLog = median(log.flatMap((d) => (d.metrics.bottomRmvLMin === null ? [] : [d.metrics.bottomRmvLMin])).slice(-10));
+  const fromLog = rmvFromLog(log.map((d) => ({ leftOut: !!d.record.details.leaveOut, maxDepthM: d.metrics.maxDepthM, rmvLMin: d.metrics.rmvLMin, bottomRmvLMin: d.metrics.bottomRmvLMin })));
+  const rmvLog = fromLog.rmv;
+  const bottomLog = fromLog.bottom;
   const last = log.at(-1);
   const sites = [...new Set(log.flatMap((d) => (d.dive.site ? [d.dive.site] : [])))];
 
@@ -149,7 +149,7 @@ export function PlanScreen({ records, kit, now }: { records: DiveRecord[]; kit: 
         <label>
           {t("plan.rmv")}
           <input value={useBottom && bottomLog !== null ? n(bottomLog) : rmvText} onChange={(e) => setRmvText(e.target.value)} inputMode="decimal" disabled={useBottom} />
-          <span className="muted">{rmvLog !== null ? t("plan.rmvFrom", { n: recent.length }) : t("plan.rmvNone")}</span>
+          <span className="muted">{rmvLog !== null ? t("plan.rmvFrom", { n: fromLog.dives }) : t("plan.rmvNone")}</span>
         </label>
         {bottomLog !== null && (
           <label className="wide check">

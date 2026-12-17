@@ -4,7 +4,7 @@
  * problems keep coming back. Numbers only; the coach turns them into advice. Not a dive planner.
  */
 
-import { planGas } from "./gasPlan";
+import { planGas, rmvFromLog } from "./gasPlan";
 import { ambientBar, PPO2_DECO_LIMIT, PPO2_WORK_LIMIT, type Severity, SEVERITY_ORDER, SURFACE_BAR } from "./analysis";
 import { type Key, type Lang, type Params, translate } from "./i18n";
 import { pyRound } from "./py";
@@ -194,7 +194,7 @@ export function prepareDive(records: DiveRecord[], plan: PlannedDive, today = ne
       score: metrics.score,
       issues: findings.filter(isProblem).map((f) => f.title),
     };
-    return { row, metrics, findings };
+    return { row, metrics, findings, leftOut: !!record.details.leaveOut };
   });
   const log = all.filter((d) => d.row.date === null || d.row.date < on);
 
@@ -218,8 +218,7 @@ export function prepareDive(records: DiveRecord[], plan: PlannedDive, today = ne
     )
     .slice(0, 5);
 
-  const withRmv = log.filter((d) => d.metrics.rmvLMin !== null).slice(-10);
-  const rmv = median(withRmv.map((d) => d.metrics.rmvLMin!));
+  const { rmv, dives: rmvDives } = rmvFromLog(log.map((d) => ({ leftOut: d.leftOut, maxDepthM: d.metrics.maxDepthM, rmvLMin: d.metrics.rmvLMin, bottomRmvLMin: d.metrics.bottomRmvLMin })));
   const bar = depth === null ? null : ambientBar(depth);
   const rawPpo2 = bar !== null && gas?.o2 != null ? gas.o2 * bar : null;
   const ppo2 = rawPpo2 === null ? null : pyRound(rawPpo2, 2);
@@ -296,7 +295,7 @@ export function prepareDive(records: DiveRecord[], plan: PlannedDive, today = ne
     comparable: comparable.map((d) => d.row),
     gasPlan: {
       rmvLMin: rmv === null ? null : pyRound(rmv, 1),
-      rmvDives: withRmv.length,
+      rmvDives,
       consumptionAtMaxDepthLMin: rmv !== null && bar !== null ? pyRound((rmv * bar) / SURFACE_BAR, 1) : null,
       ppo2AtMaxDepth: ppo2,
       modM: mod,
