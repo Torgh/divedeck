@@ -5,7 +5,7 @@ import { ResultCard } from "@/components/gear/ResultCard";
 import { GROUPS, type TankChoice } from "@/components/gear/shared";
 import { YouStrip } from "@/components/gear/YouStrip";
 import { useLang, useT } from "@/lib/i18n/useLang";
-import type { Kit, Water } from "@/lib/kit";
+import { type Kit, type Water, WATERS } from "@/lib/kit";
 import { type DiveRecord } from "@/lib/record";
 import { estimateWeighting } from "@/lib/weighting";
 
@@ -18,10 +18,12 @@ export function GearScreen({ kit, records }: { kit: Kit; records: DiveRecord[] }
   const [tank, setTank] = useState<TankChoice>("own");
   const set = kit.sets.find((s) => s.id === setId) ?? kit.sets[0] ?? null;
   const water = waterChoice ?? set?.water ?? "salt";
-  const estimate = useMemo(
-    () => (set ? estimateWeighting(kit, records, set, water, undefined, tank === "own" ? null : tank, lang) : undefined),
-    [kit, records, set, water, tank, lang],
+  // Every water at once, so the result can show the difference between them.
+  const byWater = useMemo(
+    () => (set ? Object.fromEntries(WATERS.map((w) => [w, estimateWeighting(kit, records, set, w, undefined, tank === "own" ? null : tank, lang)])) : {}),
+    [kit, records, set, tank, lang],
   );
+  const estimate = byWater[water];
   const ownTank = set ? kit.items.find((i) => i.kind === "tank" && set.itemIds.includes(i.id)) : undefined;
   const hasTank = tank !== "own" || !!ownTank;
   const inSet = set ? kit.items.filter((i) => set.itemIds.includes(i.id)) : kit.items;
@@ -72,7 +74,7 @@ export function GearScreen({ kit, records }: { kit: Kit; records: DiveRecord[] }
 
       {set && estimate && (
         <div className="balance-grid">
-          <ResultCard estimate={estimate} hasTank={hasTank} />
+          <ResultCard estimate={estimate} hasTank={hasTank} set={set} byWater={byWater} />
           <BalanceCard estimate={estimate} hasTank={hasTank} water={water} setWater={setWaterChoice} tank={tank} setTank={setTank} ownTank={ownTank} />
         </div>
       )}

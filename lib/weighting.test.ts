@@ -106,6 +106,41 @@ describe("estimateWeighting", () => {
     expect(salt.leadKg!).toBeGreaterThan(e.leadKg!);
     expect(e.missing.some((m) => m.includes("a few dives"))).toBe(false);
   });
+
+  it("lists the dives behind the correction, newest first, with what each says here", () => {
+    const k = kit();
+    const model = estimateWeighting(k, [], set(k, "Lake"), "fresh").modelKg!;
+    const at = (id: string, start: string, details: DiveRecord["details"]) => ({ id, details, dive: { site: "Koparki", start } }) as unknown as DiveRecord;
+    const records = [
+      at("old", "2026-09-25T10:00:00", { gearSetId: "lake", ballastKg: model + 6, weighting: "heavy" }),
+      at("new", "2026-11-21T10:00:00", { gearSetId: "lake", ballastKg: model + 3, weighting: "ok" }),
+    ];
+    const e = estimateWeighting(k, records, set(k, "Lake"), "fresh");
+    expect(e.calibrationDives.map((d) => d.id)).toEqual(["new", "old"]);
+    expect(e.calibrationDives[0]).toMatchObject({ sameSet: true, water: "fresh", weighting: "ok", ignored: false });
+    // Each says the model plus its own offset: 3 kg, and 6 − 1.5 for too heavy.
+    expect(e.calibrationDives[0].suggestsKg).toBeCloseTo(model + 3, 0);
+    expect(e.calibrationDives[1].suggestsKg).toBeCloseTo(model + 4.5, 0);
+    // In salt water each dive says more, as the estimate does.
+    const salt = estimateWeighting(k, records, set(k, "Lake"), "salt");
+    expect(salt.calibrationDives[0].suggestsKg).toBeGreaterThan(e.calibrationDives[0].suggestsKg);
+  });
+
+  it("leaves out a dive the diver unticked, but still lists it", () => {
+    const k = kit();
+    const model = estimateWeighting(k, [], set(k, "Lake"), "fresh").modelKg!;
+    const records = [
+      { ...dive({ gearSetId: "lake", ballastKg: model + 6, weighting: "ok", weightingIgnored: true }), id: "odd" },
+      dive({ gearSetId: "lake", ballastKg: model + 3, weighting: "ok" }),
+    ];
+    const e = estimateWeighting(k, records, set(k, "Lake"), "fresh");
+    expect(e.calibration).toEqual({ dives: 1, offsetKg: 3 });
+    expect(e.calibrationDives.find((d) => d.id === "odd")).toMatchObject({ ignored: true });
+    // All left out: the model alone, the dives still there to tick again.
+    const none = estimateWeighting(k, [records[0]], set(k, "Lake"), "fresh");
+    expect(none.calibration).toBeNull();
+    expect(none.calibrationDives).toHaveLength(1);
+  });
 });
 
 describe("parts and how sure", () => {

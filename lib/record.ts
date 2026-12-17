@@ -38,6 +38,8 @@ export interface DiveDetails {
   water?: Water;
   /** How the weighting felt: too light, right, too heavy. */
   weighting?: Weighting;
+  /** Not used to correct the lead estimate (an odd dive: borrowed kit, a camera that floated…). */
+  weightingIgnored?: boolean;
   /** Left out of the trends and progress charts (a course, a pool session, borrowed kit). */
   leaveOut?: boolean;
   /** The weather and sea at the dive's place and hour, from Open-Meteo (conditions.ts). */

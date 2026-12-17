@@ -43,6 +43,7 @@ const detailsPatch = z.object({
   ballastKg: z.number().min(0).max(40).nullable().optional(),
   water: z.enum(["fresh", "brackish", "salt"]).nullable().optional(),
   weighting: z.enum(["light", "ok", "heavy"]).nullable().optional(),
+  weightingIgnored: z.boolean().nullable().optional(),
   leaveOut: z.boolean().nullable().optional(),
   feltTemp: z.enum(["cold", "ok", "warm"]).nullable().optional(),
   visibilityM: z.number().min(0).max(100).nullable().optional(),

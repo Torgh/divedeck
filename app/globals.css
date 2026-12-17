@@ -2143,6 +2143,11 @@ ul.balance-rows .value {
   background: repeating-linear-gradient(135deg, var(--sinks) 0 6px, var(--sinks-wash) 6px 10px);
 }
 
+.bar.correction {
+  background: repeating-linear-gradient(135deg, var(--accent) 0 6px, transparent 6px 10px);
+  border: 1px solid var(--accent);
+}
+
 .bar.total {
   top: 3px;
   bottom: 3px;
@@ -2154,6 +2159,19 @@ ul.balance-rows .value {
   flex-direction: column;
   gap: 0.75rem;
   border: 2px solid var(--accent);
+}
+
+.result .by-water {
+  margin: -0.4rem 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+table.log.calib tr.ignored td {
+  opacity: 0.55;
+}
+
+table.log.calib tr.ignored td:last-child {
+  opacity: 1;
 }
 
 .result .lead {
