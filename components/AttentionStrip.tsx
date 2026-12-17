@@ -10,6 +10,8 @@ export function AttentionStrip({ items, href }: { items: AttentionItem[]; href: 
   if (!items.length) return null;
   const text = (i: AttentionItem): string => {
     switch (i.kind) {
+      case "safety":
+        return t("attention.safety", { n: i.seqs.length, of: i.of, dives: i.seqs.map((s) => `#${s}`).join(", ") });
       case "clock":
         return t("attention.clock", { n: i.dives });
       case "service":

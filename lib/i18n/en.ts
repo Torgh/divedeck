@@ -803,6 +803,10 @@ export const en = {
   },
   attention: {
     title: "Needs attention",
+    safety: plural({
+      one: "A safety problem on {dives}, one of your last {of} dives: read what went wrong before the next one",
+      other: "Safety problems on {n} of your last {of} dives ({dives}): read what went wrong before the next one",
+    }),
     clock: plural({ one: "{n} dive time can't be right: check the computer's clock", other: "{n} dive times can't be right: check the computer's clock" }),
     serviceLate: "{name}: service overdue since {date}",
     serviceSoon: "{name}: service due {date}",

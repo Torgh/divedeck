@@ -57,9 +57,11 @@ seconds on Google Drive).
   OpenStreetMap map, from positions the companion researched (`update_kit` `site_positions`) or a
   trip's site of the same name, and shows what was seen and the photos at each site.
 - **Needs attention:** the dashboard opens with one line per thing to sort out, the most urgent
-  first: dive times that can't be right, gear service and documents (late, then soon), a refresher
-  after a long break, dives missing details, skills not practised. Each line leads to where it is
-  sorted out; the phone's home screen has the same strip for gear, documents and the refresher.
+  first: a safety problem on one of your last 3 real dives (a nearly empty tank, a fast ascent, a
+  missed stop), dive times that can't be right, gear service and documents (late, then soon), a
+  refresher after a long break, dives missing details, skills not practised. Each line leads to where
+  it is sorted out; the phone's home screen has the same strip for safety, gear, documents and the
+  refresher.
 - **Gear service:** each piece can have its last service and how often it needs one (regulators and
   BCDs usually yearly). The gear card shows when it is due, and *Ready to go* lists what is overdue
   or due before the trip ends. Gear marked as rented at the dive centre is left out of service and
