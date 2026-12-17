@@ -408,3 +408,27 @@ export function setCardSite(plan: TripPlan, itemId: string, siteId: string | nul
   if (siteId) card.siteId = siteId;
   else delete card.siteId;
 }
+
+/** A dive card of a trip still to come, for planning it. */
+export interface UpcomingTripDive {
+  tripId: string;
+  trip: string;
+  itemId: string;
+  date: string;
+  site?: string;
+  maxDepthM?: number;
+  gas?: string;
+}
+
+/** The dive cards dated today or later on the saved trips, the soonest first (by date and start time). */
+export function upcomingTripDives(trips: TripPlan[], today: string, max = 6): UpcomingTripDive[] {
+  return trips
+    .flatMap((trip) =>
+      trip.dives
+        .filter((d) => d.date && d.date >= today && (d.site || d.maxDepthM))
+        .map((d) => ({ tripId: trip.id, trip: trip.name, itemId: d.itemId, date: d.date!, site: d.site, maxDepthM: d.maxDepthM, gas: d.gas, time: d.startTime ?? "" })),
+    )
+    .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time))
+    .slice(0, max)
+    .map(({ time: _time, ...d }) => d);
+}

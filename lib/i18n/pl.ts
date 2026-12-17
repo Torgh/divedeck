@@ -1629,6 +1629,9 @@ export const pl: Messages = {
   },
   plan: {
     title: "Zaplanuj nurkowanie",
+    fromTrip: "Z Twoich wyjazdów:",
+    waterAssumed: "Woda nieznana: balast liczony dla wody słonej, która wymaga go najwięcej. Wybierz miejsce albo ustaw wodę na stronie Sprzęt.",
+    waterAssumedSite: "Nie wiadomo, jaka woda jest w {site}: balast liczony dla wody słonej, która wymaga go najwięcej. Ustaw ją na stronie Sprzęt.",
     intro: "Gaz na następne nurkowanie, wyliczony z Twojego logu bez AI, na telefonie także offline. Metry, bary i litry.",
     site: "Miejsce (opcjonalnie)",
     depth: "Maks. głębokość (m)",
@@ -1674,7 +1677,7 @@ export const pl: Messages = {
     progress: "{done} z {n}",
     reset: "Od nowa",
     gearIn: "Sprzęt: {set}",
-    lead: "Balast: {kg} kg (szacunek, sprawdź w wodzie)",
+    lead: "Balast: {kg} kg, {water} (szacunek, sprawdź w wodzie)",
     gasSet: "Gaz zmierzony, komputer ustawiony na {gas}",
     pressure: "Butla ma {bar} bar lub więcej, zawór otwarty",
     plan: "Rock bottom {rb} bar i zawrót {turn} bar uzgodnione z partnerem",
