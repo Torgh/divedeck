@@ -40,7 +40,7 @@ export function DiveLead({ id, details: d, site, kit, onChanged }: { id: string;
       </div>
       <div className="went-grid">
         <span className="muted">{t("details.gearSet")}</span>
-        <select className="small-input" value={d.gearSetId ?? ""} onChange={(e) => void save({ gearSetId: e.target.value || null })} aria-label={t("details.gearSet")}>
+        <select className="small-input" style={{ width: "auto", maxWidth: "100%" }} value={d.gearSetId ?? ""} onChange={(e) => void save({ gearSetId: e.target.value || null })} aria-label={t("details.gearSet")}>
           <option value="">{kit?.sets.length ? t("details.noSet") : t("details.noSetsYet")}</option>
           {kit?.sets.map((s) => (
             <option key={s.id} value={s.id}>

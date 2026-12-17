@@ -2,7 +2,7 @@ import { useUnits } from "@/components/Units";
 import { type GearItem, type Water, WATERS } from "@/lib/kit";
 import type { T } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useLang";
-import { leadAsBuoyancy, RENTAL_TANK_IDS, type WeightingEstimate } from "@/lib/weighting";
+import { correctionAsBuoyancy, RENTAL_TANK_IDS, type WeightingEstimate } from "@/lib/weighting";
 import type { TankChoice } from "./shared";
 
 /** "Your Tank (steel 15 L)", or that the set has none. */
@@ -36,7 +36,7 @@ export function BalanceCard({
   const parts = estimate.parts;
   const gear = parts.reduce((s, p) => s + p.kg, 0);
   // Your dives' correction, as buoyancy beside the parts, so the sum matches the lead in the result.
-  const correction = estimate.calibration ? -leadAsBuoyancy(estimate.calibration.offsetKg, estimate.density) : null;
+  const correction = correctionAsBuoyancy(estimate);
   const total = gear + (correction ?? 0);
   // The diver is the one part without a piece of gear.
   const isYou = (p: (typeof parts)[number]) => !p.itemId;

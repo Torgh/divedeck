@@ -247,8 +247,14 @@ function calibrate(kit: Kit, records: DiveRecord[], forSet: GearSet | null): { c
   return { calibration, dives, offsets };
 }
 
-/** Lead as buoyancy: how much the lead in the water sinks, kg (for showing the correction beside the parts). */
+/** Lead as buoyancy: how much the lead in the water sinks, kg. */
 export const leadAsBuoyancy = (leadKg: number, density: number) => leadKg * (1 - density / LEAD_DENSITY);
+
+/**
+ * Your dives' correction as buoyancy beside the parts, kg: more lead needed than the model says means
+ * the kit floats that much more. The parts plus this float as much as the lead sinks.
+ */
+export const correctionAsBuoyancy = (e: Pick<WeightingEstimate, "calibration" | "density">) => (e.calibration ? leadAsBuoyancy(e.calibration.offsetKg, e.density) : null);
 
 /**
  * How far to trust the number: a missing tank, typical figures (the bigger, the less), unknown ones
