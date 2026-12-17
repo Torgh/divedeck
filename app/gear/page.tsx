@@ -12,7 +12,7 @@ import { MakeItSure } from "./_parts/MakeItSure";
 import { ResultCard } from "@/components/gear/ResultCard";
 import { SetEditor } from "./_parts/SetEditor";
 import { SitesCard } from "./_parts/SitesCard";
-import type { Data, TankChoice } from "@/components/gear/shared";
+import { type Data, Failure, type TankChoice, useSave } from "@/components/gear/shared";
 import { YouStrip } from "@/components/gear/YouStrip";
 
 export default function GearPage() {
@@ -24,6 +24,7 @@ export default function GearPage() {
   const [editingItem, setEditingItem] = useState<ItemForm | null>(null);
   const [editingSet, setEditingSet] = useState<GearSet | "new" | null>(null);
   const [editYou, setEditYou] = useState(0);
+  const { save, failure } = useSave();
   if (error && !data) return <div className="error">{t("gearPage.loadFailed", { error })}</div>;
   if (!data) return <p className="muted">{t("gearPage.loading")}</p>;
 
@@ -116,9 +117,19 @@ export default function GearPage() {
       {set && estimate && (
         <div className="balance-grid">
           <BalanceCard estimate={estimate} hasTank={hasTank} water={water} setWater={setWaterChoice} tank={tank} setTank={setTank} ownTank={ownTank} />
-          <ResultCard estimate={estimate} hasTank={hasTank} set={set} byWater={byWater ?? {}} />
+          <ResultCard
+            estimate={estimate}
+            hasTank={hasTank}
+            set={set}
+            byWater={byWater ?? {}}
+            onSetUsual={async (kg, w) => {
+              if (await save({ sets: [{ id: set.id, ballastKg: kg, water: w }] })) reload();
+            }}
+          />
         </div>
       )}
+
+      <Failure text={failure} />
 
       {set && estimate && <CalibrationCard estimate={estimate} onSaved={reload} />}
 

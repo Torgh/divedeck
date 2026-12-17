@@ -551,6 +551,7 @@ export const en = {
       byWater: "By water",
       usual: "Your usual lead with this set: {kg}.",
       usualIn: "Your usual lead with this set: {kg} in {water}.",
+      setUsual: "Make {kg} in {water} your usual",
       modelOff: "The model alone is {kg} off for you, so the number comes from your dives. Measured buoyancy for the parts marked typical would shrink the gap.",
     },
     calib: {
@@ -1054,6 +1055,15 @@ export const en = {
     divemaster: "Divemaster",
     instructor: "Instructor",
     other: "Other",
+  },
+  diveLead: {
+    title: "Lead",
+    fromSite: "the site's",
+    says: "This dive says {says}; the estimate for the set in {water} is {estimate}.",
+    estimate: "The estimate for the set in {water} is {estimate}.",
+    gearPage: "On the Gear page",
+    count: "Corrects the lead estimate",
+    countHelp: "Untick an odd dive (borrowed kit, a camera that floated) so it doesn't.",
   },
   went: {
     title: "How it went",

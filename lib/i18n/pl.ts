@@ -685,6 +685,7 @@ export const pl: Messages = {
       byWater: "Według wody",
       usual: "Twój zwykły balast z tym zestawem: {kg}.",
       usualIn: "Twój zwykły balast z tym zestawem: {kg} ({water}).",
+      setUsual: "Ustaw {kg} ({water}) jako zwykły",
       modelOff: "Sam model myli się u Ciebie o {kg}, więc wynik pochodzi z Twoich nurkowań. Zmierzona pływalność części oznaczonych „typowo” zmniejszy tę różnicę.",
     },
     calib: {
@@ -1198,6 +1199,15 @@ export const pl: Messages = {
     divemaster: "Divemaster",
     instructor: "Instruktor",
     other: "Inne",
+  },
+  diveLead: {
+    title: "Balast",
+    fromSite: "jak miejsce",
+    says: "To nurkowanie wskazuje {says}; szacunek dla zestawu ({water}) to {estimate}.",
+    estimate: "Szacunek dla zestawu ({water}) to {estimate}.",
+    gearPage: "Na stronie Sprzęt",
+    count: "Koryguje szacunek balastu",
+    countHelp: "Odznacz nietypowe nurkowanie (pożyczony sprzęt, kamera, która wypierała), żeby go nie zmieniało.",
   },
   went: {
     title: "Jak poszło",

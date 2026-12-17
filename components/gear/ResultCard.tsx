@@ -11,18 +11,24 @@ export function ResultCard({
   hasTank,
   set,
   byWater,
+  onSetUsual,
 }: {
   estimate: WeightingEstimate;
   hasTank: boolean;
   set: GearSet;
   /** The same set (and tank) in each water, to show the difference at a glance. */
   byWater: Partial<Record<Water, WeightingEstimate>>;
+  /** Saves the estimate as the set's usual lead in its water; none where the kit can't be changed (the phone). */
+  onSetUsual?: (kg: number, water: Water) => void;
 }) {
   const { show } = useUnits();
   const t = useT();
   const total = estimate.parts.reduce((s, p) => s + p.kg, 0);
   const c = estimate.confidence;
   const offset = estimate.calibration?.offsetKg ?? 0;
+  // Only for the set's own tank: a rental is for one trip, not what the set usually takes.
+  const canSetUsual =
+    !!onSetUsual && estimate.leadKg !== null && !estimate.rentalTank && (set.ballastKg !== estimate.leadKg || (set.water !== undefined && set.water !== estimate.water));
   const waters = WATERS.filter((w) => byWater[w]?.leadKg !== null && byWater[w]?.leadKg !== undefined);
   return (
     <section className="card result" aria-labelledby="lead-h">
@@ -48,12 +54,21 @@ export function ResultCard({
           ))}
         </p>
       )}
-      {set.ballastKg !== undefined && (
-        <p style={{ margin: 0 }}>
-          {set.water
-            ? t("gear.result.usualIn", { kg: show("weight", set.ballastKg), water: t(`water.long.${set.water}`) })
-            : t("gear.result.usual", { kg: show("weight", set.ballastKg) })}
-        </p>
+      {(set.ballastKg !== undefined || canSetUsual) && (
+        <div className="row" style={{ gap: "0.5rem", justifyContent: "space-between" }}>
+          {set.ballastKg !== undefined && (
+            <span>
+              {set.water
+                ? t("gear.result.usualIn", { kg: show("weight", set.ballastKg), water: t(`water.long.${set.water}`) })
+                : t("gear.result.usual", { kg: show("weight", set.ballastKg) })}
+            </span>
+          )}
+          {canSetUsual && (
+            <button className="button small" type="button" onClick={() => onSetUsual!(estimate.leadKg!, estimate.water)}>
+              {t("gear.result.setUsual", { kg: show("weight", estimate.leadKg!), water: t(`water.long.${estimate.water}`) })}
+            </button>
+          )}
+        </div>
       )}
       <p style={{ margin: 0 }}>
         {estimate.leadKg === null
