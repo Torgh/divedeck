@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { median, planGas } from "./gasPlan";
+import { median, planGas, rmvFromLog } from "./gasPlan";
 
 describe("planGas", () => {
   it("works out the rock bottom two divers need from depth", () => {
@@ -46,5 +46,21 @@ describe("median", () => {
     expect(median([])).toBeNull();
     expect(median([3, 1, 2])).toBe(2);
     expect(median([4, 1, 2, 3])).toBe(2.5);
+  });
+});
+
+describe("rmvFromLog", () => {
+  const dive = (rmvLMin: number | null, maxDepthM = 20, leftOut = false, bottomRmvLMin: number | null = null) => ({ leftOut, maxDepthM, rmvLMin, bottomRmvLMin });
+
+  it("leaves out a pool or shallow session and the dives left out of the stats", () => {
+    // A pool session at 2.4 m breathes little; counting it made the plan too hopeful.
+    const log = [dive(21.4, 2.4), dive(27.4, 39.2, false, 34.9), dive(32.1, 34.5, false, 39.6), dive(23.9, 19.4, false, 24.4), dive(10, 18, true)];
+    expect(rmvFromLog(log)).toEqual({ rmv: 27.4, bottom: 34.9, dives: 3 });
+  });
+
+  it("takes the latest dives only, and nothing without any", () => {
+    const many = Array.from({ length: 14 }, (_, i) => dive(i < 4 ? 100 : 20));
+    expect(rmvFromLog(many)).toMatchObject({ rmv: 20, dives: 10 });
+    expect(rmvFromLog([dive(null), dive(15, 3)])).toEqual({ rmv: null, bottom: null, dives: 0 });
   });
 });

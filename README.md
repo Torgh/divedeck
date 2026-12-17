@@ -398,10 +398,12 @@ so a dive looks the same on both. It needs Android 8.0 or newer.
   the PC's Import page and the dives are in your log, the same as if you had imported the UDDF there.
   The phone keeps them until an export from the PC holds them.
 - **Without AI, on the phone:**
-  - *Plan*: the gas for the next dive from your own RMV (or your RMV at the bottom): rock bottom
-    (two divers sharing air from the deepest point, never under 50 bar), the turn pressure by the
-    rule of thirds, how long the gas lasts at depth, ppO2, MOD and END, and what your log says about
-    the dive (deeper than ever, a long break, narcosis on air, problems that keep coming back).
+  - *Plan*: the gas for the next dive from your own RMV (or your RMV at the bottom), the median of
+    your last 10 real dives (not pool or skills sessions under 5 m, nor dives left out of the stats):
+    rock bottom (two divers sharing air from the deepest point, never under 50 bar), the turn
+    pressure by the rule of thirds, how long the gas lasts at depth, ppO2, MOD and END, and what your
+    log says about the dive (deeper than ever, a long break, narcosis on air, problems that keep
+    coming back).
   - *Before the dive*: a checklist with the gear of the chosen set, the lead estimate, the gas, the
     agreed rock bottom and turn, the buddy check and the weight check. The ticks stay on the phone.
   - *A dive's details*: site, buddy, tank, gas, gear set, lead, water, how the weighting felt and notes,

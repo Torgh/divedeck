@@ -5,7 +5,7 @@
  * figures for recreational dives; the dive computer and the plan agreed with the buddy decide.
  */
 
-import { ambientBar, PPO2_DECO_LIMIT, PPO2_WORK_LIMIT, RESERVE_WARN_BAR, SURFACE_BAR } from "./analysis";
+import { ambientBar, PPO2_DECO_LIMIT, PPO2_WORK_LIMIT, RESERVE_WARN_BAR, SURFACE_BAR, TREND_MIN_DEPTH_M } from "./analysis";
 import { pyRound } from "./py";
 
 /** What a stressed diver breathes, L/min at the surface, at the least (a common planning figure). */
@@ -107,4 +107,19 @@ export function median(values: number[]): number | null {
   const s = [...values].sort((a, b) => a - b);
   const mid = Math.floor(s.length / 2);
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+}
+
+/** How many of the latest dives the planning gas use is taken from. */
+export const RMV_DIVES = 10;
+
+/**
+ * Your gas use for planning: the median over your latest real dives, overall and at the bottom. A dive
+ * left out of the stats (a course, borrowed kit) and a pool or shallow skills session don't count, as
+ * in the trends: breathing in 2 m of water says little about breathing at 30 m.
+ */
+export function rmvFromLog(log: { leftOut: boolean; maxDepthM: number; rmvLMin: number | null; bottomRmvLMin: number | null }[]) {
+  const real = log.filter((d) => !d.leftOut && d.maxDepthM >= TREND_MIN_DEPTH_M);
+  const overall = real.flatMap((d) => (d.rmvLMin === null ? [] : [d.rmvLMin])).slice(-RMV_DIVES);
+  const bottom = real.flatMap((d) => (d.bottomRmvLMin === null ? [] : [d.bottomRmvLMin])).slice(-RMV_DIVES);
+  return { rmv: median(overall), bottom: median(bottom), dives: overall.length };
 }
