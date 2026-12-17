@@ -126,6 +126,16 @@ describe("estimateWeighting", () => {
     expect(salt.calibrationDives[0].suggestsKg).toBeGreaterThan(e.calibrationDives[0].suggestsKg);
   });
 
+  it("counts how strongly the weighting felt off: a bit 1.5 kg, clearly 3 kg", () => {
+    const k = kit();
+    const model = estimateWeighting(k, [], set(k, "Lake"), "fresh").modelKg!;
+    const says = (weighting: DiveRecord["details"]["weighting"]) =>
+      estimateWeighting(k, [dive({ gearSetId: "lake", ballastKg: model + 6, weighting })], set(k, "Lake"), "fresh").calibration!.offsetKg;
+    expect(says("veryHeavy")).toBeCloseTo(3, 1);
+    expect(says("heavy")).toBeCloseTo(4.5, 1);
+    expect(says("veryLight")).toBeCloseTo(9, 1);
+  });
+
   it("leaves out a dive the diver unticked, but still lists it", () => {
     const k = kit();
     const model = estimateWeighting(k, [], set(k, "Lake"), "fresh").modelKg!;

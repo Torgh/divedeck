@@ -3,7 +3,7 @@ import { lifeSuggestions } from "@/lib/siteCatalogue";
 import { z } from "zod";
 import { pastLimit } from "@/lib/certs";
 import { siteSuggestions } from "@/lib/diveDefaults";
-import { DIVE_TAGS, parseGas } from "@/lib/record";
+import { DIVE_TAGS, parseGas, WEIGHTINGS } from "@/lib/record";
 import { TripStore } from "@/lib/server/tripStore";
 import { BIN_DAYS, DiveStore } from "@/lib/server/diveStore";
 import { KitStore } from "@/lib/server/kitStore";
@@ -42,7 +42,7 @@ const detailsPatch = z.object({
   gearSetId: z.string().max(60).nullable().optional(),
   ballastKg: z.number().min(0).max(40).nullable().optional(),
   water: z.enum(["fresh", "brackish", "salt"]).nullable().optional(),
-  weighting: z.enum(["light", "ok", "heavy"]).nullable().optional(),
+  weighting: z.enum(WEIGHTINGS).nullable().optional(),
   weightingIgnored: z.boolean().nullable().optional(),
   leaveOut: z.boolean().nullable().optional(),
   feltTemp: z.enum(["cold", "ok", "warm"]).nullable().optional(),

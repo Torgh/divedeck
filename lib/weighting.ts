@@ -29,7 +29,7 @@ const DEFAULT_HEIGHT_CM = 175;
 /** Body fat when it isn't known, flagged as assumed. */
 const DEFAULT_BODY_FAT = 0.2;
 /** How much a dive's feeling moves the lead it should have had, kg. */
-const FEEL_KG = { light: 1.5, ok: 0, heavy: -1.5 } as const;
+const FEEL_KG: Record<Weighting, number> = { veryLight: 3, light: 1.5, ok: 0, heavy: -1.5, veryHeavy: -3 };
 
 /** A full suit's 80 %: the torso's share, and the arms' and legs'. */
 const TORSO = 0.35;

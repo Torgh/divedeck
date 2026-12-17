@@ -523,7 +523,7 @@ export const pl: Messages = {
     name: { fresh: "Słodka", brackish: "Słonawa", salt: "Słona" },
     long: { fresh: "woda słodka", brackish: "woda słonawa", salt: "woda słona" },
   },
-  feel: { light: "Za lekko", ok: "W sam raz", heavy: "Za ciężko" },
+  feel: { veryLight: "Wyraźnie za lekko", light: "Trochę za lekko", ok: "W sam raz", heavy: "Trochę za ciężko", veryHeavy: "Wyraźnie za ciężko" },
   details: {
     fromTrip: "Zaplanowane: {site} ({trip}), użyj",
     badVolume: "Pojemność butli to liczba litrów, np. 12.",
@@ -689,7 +689,7 @@ export const pl: Messages = {
     },
     calib: {
       title: "Nurkowania, które korygują balast",
-      help: "Każde nurkowanie mówi, ile balastu było potrzeba: tyle, ile miałeś, plus lub minus 1,5 kg za „za lekko” albo „za ciężko”. Wynik to ich średnia. Odznacz nietypowe nurkowanie (pożyczony sprzęt, kamera, która wypierała), a przestanie się liczyć.",
+      help: "Każde nurkowanie mówi, ile balastu było potrzeba: tyle, ile miałeś, plus lub minus 1,5 kg za „trochę za lekko/ciężko” i 3 kg za „wyraźnie”. Wynik to ich średnia. Odznacz nietypowe nurkowanie (pożyczony sprzęt, kamera, która wypierała), a przestanie się liczyć.",
       dive: "Nurkowanie",
       lead: "Balast",
       felt: "Odczucie",

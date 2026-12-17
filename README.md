@@ -141,7 +141,8 @@ packing ticked there goes to the PC with the other changes. The companion's `tri
   and the water (fresh, brackish, salt) at each dive site. Kept with the log, so every device and your
   companion see the same.
 - **On each dive:** the set you dived with, the lead you carried, the water (from its site unless the
-  dive says otherwise) and how the weighting felt: too light, right or too heavy.
+  dive says otherwise) and how the weighting felt: clearly or a bit too light, right, a bit or
+  clearly too heavy (about 3 or 1.5 kg off, as the estimate counts it).
 - **How much lead:** for each set in fresh, brackish and salt water, neutral at the safety stop with an
   empty BCD and 50 bar left. It adds up your own buoyancy (body mass, body fat, the air in your lungs),
   the neoprene squeezed at 5 m (thickness, area, age), the tank with the gas still in it, the plate and
