@@ -2,7 +2,7 @@ import { useUnits } from "@/components/Units";
 import { type GearItem, type Water, WATERS } from "@/lib/kit";
 import type { T } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useLang";
-import { RENTAL_TANK_IDS, type WeightingEstimate } from "@/lib/weighting";
+import { leadAsBuoyancy, RENTAL_TANK_IDS, type WeightingEstimate } from "@/lib/weighting";
 import type { TankChoice } from "./shared";
 
 /** "Your Tank (steel 15 L)", or that the set has none. */
@@ -34,16 +34,20 @@ export function BalanceCard({
   const { show } = useUnits();
   const t = useT();
   const parts = estimate.parts;
-  const total = parts.reduce((s, p) => s + p.kg, 0);
+  const gear = parts.reduce((s, p) => s + p.kg, 0);
+  // Your dives' correction, as buoyancy beside the parts, so the sum matches the lead in the result.
+  const correction = estimate.calibration ? -leadAsBuoyancy(estimate.calibration.offsetKg, estimate.density) : null;
+  const total = gear + (correction ?? 0);
   // The diver is the one part without a piece of gear.
   const isYou = (p: (typeof parts)[number]) => !p.itemId;
   const shown = parts.filter((p) => isYou(p) || p.kg !== 0 || p.status === "unknown");
   const zero = parts.filter((p) => !shown.includes(p));
-  const half = Math.max(3, Math.ceil(Math.max(...parts.map((p) => Math.abs(p.kg)), Math.abs(total))));
+  const half = Math.max(3, Math.ceil(Math.max(...parts.map((p) => Math.abs(p.kg)), Math.abs(total), Math.abs(gear), Math.abs(correction ?? 0))));
   const signed = (kg: number) => `${kg > 0 ? "+" : kg < 0 ? "−" : ""}${show("weight", Math.abs(kg))}`;
-  const bar = (kg: number, typical: boolean, strong = false) => {
+  const bar = (kg: number, typical: boolean, kind: "part" | "total" | "correction" = "part") => {
     const width = Math.max(0.8, (Math.min(Math.abs(kg), half) / half) * 50);
-    return <span className={`bar ${strong ? "total" : kg >= 0 ? "floats" : "sinks"} ${typical ? "typical" : ""}`} style={{ left: `${kg >= 0 ? 50 : 50 - width}%`, width: `${width}%` }} />;
+    const tone = kind === "part" ? (kg >= 0 ? "floats" : "sinks") : kind;
+    return <span className={`bar ${tone} ${typical ? "typical" : ""}`} style={{ left: `${kg >= 0 ? 50 : 50 - width}%`, width: `${width}%` }} />;
   };
   return (
     <section className="card balance" aria-labelledby="bal-h">
@@ -115,11 +119,25 @@ export function BalanceCard({
             </details>
           </li>
         )}
+        {correction !== null && (
+          <>
+            <li className="sum">
+              <span className="label">{t("gear.balance.together")}</span>
+              <span className="track">{bar(gear, false, "total")}</span>
+              <span className="value">{signed(gear)}</span>
+            </li>
+            <li>
+              <span className="label">{t("gear.balance.correction")}</span>
+              <span className="track">{bar(correction, false, "correction")}</span>
+              <span className="value">{signed(correction)}</span>
+            </li>
+          </>
+        )}
         <li className="sum">
           <span className="label">
-            <strong>{t("gear.balance.together")}</strong>
+            <strong>{t(correction !== null ? "gear.balance.withCorrection" : "gear.balance.together")}</strong>
           </span>
-          <span className="track">{bar(total, false, true)}</span>
+          <span className="track">{bar(total, false, "total")}</span>
           <span className="value">{signed(total)}</span>
         </li>
       </ul>

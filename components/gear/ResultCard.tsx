@@ -1,30 +1,77 @@
 import { useUnits } from "@/components/Units";
+import { type GearSet, type Water, WATERS } from "@/lib/kit";
 import { useT } from "@/lib/i18n/useLang";
 import type { WeightingEstimate } from "@/lib/weighting";
 
-export function ResultCard({ estimate, hasTank }: { estimate: WeightingEstimate; hasTank: boolean }) {
+/** From this far off on average, the model alone is not worth much: say so, and what would help. */
+const MODEL_OFF_KG = 3;
+
+export function ResultCard({
+  estimate,
+  hasTank,
+  set,
+  byWater,
+}: {
+  estimate: WeightingEstimate;
+  hasTank: boolean;
+  set: GearSet;
+  /** The same set (and tank) in each water, to show the difference at a glance. */
+  byWater: Partial<Record<Water, WeightingEstimate>>;
+}) {
   const { show } = useUnits();
   const t = useT();
   const total = estimate.parts.reduce((s, p) => s + p.kg, 0);
   const c = estimate.confidence;
+  const offset = estimate.calibration?.offsetKg ?? 0;
+  const waters = WATERS.filter((w) => byWater[w]?.leadKg !== null && byWater[w]?.leadKg !== undefined);
   return (
     <section className="card result" aria-labelledby="lead-h">
       <h2 id="lead-h" className="eyebrow" style={{ margin: 0 }}>
         {[t("gear.result.lead"), t(`water.long.${estimate.water}`), estimate.rentalTank ? t(`weighting.rental.${estimate.rentalTank}.short`) : null].filter(Boolean).join(" · ")}
       </h2>
       <div className="lead">{estimate.leadKg === null ? "–" : show("weight", estimate.leadKg)}</div>
+      {waters.length > 1 && (
+        <p className="by-water" aria-label={t("gear.result.byWater")}>
+          {waters.map((w, i) => (
+            <span key={w}>
+              {i > 0 && <span className="muted"> · </span>}
+              {w === estimate.water ? (
+                <strong>
+                  {t(`water.name.${w}`)} {show("weight", byWater[w]!.leadKg!)}
+                </strong>
+              ) : (
+                <span className="secondary">
+                  {t(`water.name.${w}`)} {show("weight", byWater[w]!.leadKg!)}
+                </span>
+              )}
+            </span>
+          ))}
+        </p>
+      )}
+      {set.ballastKg !== undefined && (
+        <p style={{ margin: 0 }}>
+          {set.water
+            ? t("gear.result.usualIn", { kg: show("weight", set.ballastKg), water: t(`water.long.${set.water}`) })
+            : t("gear.result.usual", { kg: show("weight", set.ballastKg) })}
+        </p>
+      )}
       <p style={{ margin: 0 }}>
         {estimate.leadKg === null
           ? t("gear.result.massFirst")
           : estimate.calibration
             ? t("gear.result.corrected", {
                 n: estimate.calibration.dives,
-                offset: `${estimate.calibration.offsetKg > 0 ? "+" : ""}${show("weight", estimate.calibration.offsetKg)}`,
+                offset: `${offset > 0 ? "+" : ""}${show("weight", offset)}`,
               })
             : total < 0
               ? `${t("gear.result.sinks", { kg: show("weight", -total) })}${hasTank ? "" : ` ${t("gear.result.tankDecides")}`}`
               : t("gear.result.floats", { kg: show("weight", total) })}
       </p>
+      {Math.abs(offset) >= MODEL_OFF_KG && (
+        <p className="secondary" style={{ margin: 0, fontSize: "0.9rem" }}>
+          {t("gear.result.modelOff", { kg: show("weight", Math.abs(offset)) })}
+        </p>
+      )}
       <div className="stack" style={{ gap: "0.35rem" }}>
         <div className="row" style={{ justifyContent: "space-between", fontSize: "0.85rem" }}>
           <strong>{t("gear.result.howSure")}</strong>

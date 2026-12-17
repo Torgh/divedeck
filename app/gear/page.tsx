@@ -5,6 +5,7 @@ import { useLive } from "@/components/useLive";
 import { useT } from "@/lib/i18n/useLang";
 import type { GearKind, GearSet, Water } from "@/lib/kit";
 import { BalanceCard } from "@/components/gear/BalanceCard";
+import { CalibrationCard } from "@/components/gear/CalibrationCard";
 import { EMPTY_ITEM, type ItemForm } from "./_parts/ItemEditor";
 import { ItemsSection } from "./_parts/ItemsSection";
 import { MakeItSure } from "./_parts/MakeItSure";
@@ -28,7 +29,8 @@ export default function GearPage() {
 
   const set = data.sets.find((s) => s.id === setId) ?? data.sets[0] ?? null;
   const water = waterChoice ?? set?.water ?? "salt";
-  const estimate = set ? (tank === "own" ? data.estimates[set.id]?.[water] : data.rentalEstimates?.[set.id]?.[tank]?.[water]) : undefined;
+  const byWater = set ? (tank === "own" ? data.estimates[set.id] : data.rentalEstimates?.[set.id]?.[tank]) : undefined;
+  const estimate = byWater?.[water];
   const ownTank = set ? data.items.find((i) => i.kind === "tank" && set.itemIds.includes(i.id)) : undefined;
   const hasTank = tank !== "own" || !!ownTank;
   const you = estimate?.parts.find((p) => !p.itemId);
@@ -114,9 +116,11 @@ export default function GearPage() {
       {set && estimate && (
         <div className="balance-grid">
           <BalanceCard estimate={estimate} hasTank={hasTank} water={water} setWater={setWaterChoice} tank={tank} setTank={setTank} ownTank={ownTank} />
-          <ResultCard estimate={estimate} hasTank={hasTank} />
+          <ResultCard estimate={estimate} hasTank={hasTank} set={set} byWater={byWater ?? {}} />
         </div>
       )}
+
+      {set && estimate && <CalibrationCard estimate={estimate} onSaved={reload} />}
 
       {set && estimate && (
         <MakeItSure

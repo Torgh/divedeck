@@ -6,7 +6,7 @@
  */
 
 import { type Lang, type T, translate, translator } from "./i18n";
-import type { DiveRecord } from "./record";
+import type { DiveRecord, Weighting } from "./record";
 import { effectiveDive } from "./record";
 import { type GearItem, type GearSet, type Kit, WATER_DENSITY, type Water, waterOf } from "./kit";
 
@@ -73,6 +73,22 @@ export function withRentalTank(kit: Kit, set: GearSet, tank: RentalTank, lang: L
   return { kit: { ...kit, items: [...kit.items, item] }, set: { ...set, itemIds: [...others, item.id] } };
 }
 
+/** One logged dive as the correction reads it. */
+export interface CalibrationDive {
+  id: string;
+  start: string | null;
+  set: { id: string; name: string };
+  /** Dived with the set asked about (not only its suit). */
+  sameSet: boolean;
+  water: Water;
+  ballastKg: number;
+  weighting: Weighting;
+  /** The lead this dive says the asked-about set needs in the asked-about water, kg. */
+  suggestsKg: number;
+  /** Left out of the correction by the diver. */
+  ignored: boolean;
+}
+
 export interface WeightingEstimate {
   set: { id: string; name: string } | null;
   /** The rental tank counted instead of the set's own, if one. */
@@ -86,6 +102,8 @@ export interface WeightingEstimate {
   parts: Part[];
   /** From the diver's dives with this kind of kit: how far the model was off, on average. */
   calibration: { dives: number; offsetKg: number } | null;
+  /** Each dive that could correct the estimate, newest first, the ones the diver left out included. */
+  calibrationDives: CalibrationDive[];
   /** What would make the estimate better, most useful first. */
   missing: string[];
   confidence: Confidence;
@@ -206,24 +224,31 @@ export function estimateParts(kit: Kit, set: GearSet | null, density: number, la
 const leadFor = (buoyancy: number, density: number) => buoyancy / (1 - density / LEAD_DENSITY);
 
 /** What each logged dive says the lead should have been, against what the model says for it. */
-function calibrate(kit: Kit, records: DiveRecord[], forSet: GearSet | null): WeightingEstimate["calibration"] {
+function calibrate(kit: Kit, records: DiveRecord[], forSet: GearSet | null): { calibration: WeightingEstimate["calibration"]; dives: Omit<CalibrationDive, "suggestsKg">[]; offsets: number[] } {
+  const dives: Omit<CalibrationDive, "suggestsKg">[] = [];
   const offsets: number[] = [];
+  // The same set counts; another set counts too when it shares the suit (the biggest part).
+  const suitOf = (s: GearSet) => s.itemIds.find((id) => kit.items.find((i) => i.id === id)?.kind === "suit");
   for (const r of records) {
-    const { gearSetId, ballastKg, weighting } = r.details;
+    const { gearSetId, ballastKg, weighting, weightingIgnored } = r.details;
     if (!gearSetId || ballastKg === undefined || !weighting) continue;
     const set = kit.sets.find((s) => s.id === gearSetId);
     const water = waterOf(kit, r.details, effectiveDive(r).site);
     if (!set || !water) continue;
-    // The same set counts; another set counts too when it shares the suit (the biggest part).
-    const suitOf = (s: GearSet) => s.itemIds.find((id) => kit.items.find((i) => i.id === id)?.kind === "suit");
     if (forSet && set.id !== forSet.id && suitOf(set) !== suitOf(forSet)) continue;
     const { parts } = estimateParts(kit, set, water.density);
     const model = leadFor(parts.reduce((s, p) => s + p.kg, 0), water.density);
-    offsets.push(ballastKg + FEEL_KG[weighting] - model);
+    const offset = ballastKg + FEEL_KG[weighting] - model;
+    dives.push({ id: r.id, start: effectiveDive(r).start ?? null, set: { id: set.id, name: set.name }, sameSet: !forSet || set.id === forSet.id, water: water.water, ballastKg, weighting, ignored: !!weightingIgnored });
+    offsets.push(offset);
   }
-  if (!offsets.length) return null;
-  return { dives: offsets.length, offsetKg: r1(offsets.reduce((a, b) => a + b, 0) / offsets.length) };
+  const counted = offsets.filter((_, i) => !dives[i].ignored);
+  const calibration = counted.length ? { dives: counted.length, offsetKg: r1(counted.reduce((a, b) => a + b, 0) / counted.length) } : null;
+  return { calibration, dives, offsets };
 }
+
+/** Lead as buoyancy: how much the lead in the water sinks, kg (for showing the correction beside the parts). */
+export const leadAsBuoyancy = (leadKg: number, density: number) => leadKg * (1 - density / LEAD_DENSITY);
 
 /**
  * How far to trust the number: a missing tank, typical figures (the bigger, the less), unknown ones
@@ -281,9 +306,12 @@ export function estimateWeighting(
         ...found.filter((m) => !m.startsWith(`${t(`weighting.rental.${rental}.name`)}:`)),
       ]
     : found;
-  const calibration = calibrate(kit, records, setRef);
+  const { calibration, dives, offsets } = calibrate(kit, records, setRef);
   if (!calibration) missing.push(t("weighting.missing.dives"));
   const model = kit.diver.massKg ? leadFor(parts.reduce((s, p) => s + p.kg, 0), density) : null;
+  const calibrationDives = dives
+    .map((d, i) => ({ ...d, suggestsKg: model === null ? d.ballastKg + FEEL_KG[d.weighting] : r1(Math.max(0, model + offsets[i])) }))
+    .sort((a, b) => (b.start ?? "").localeCompare(a.start ?? ""));
   return {
     set: setRef ? { id: setRef.id, name: setRef.name } : null,
     rentalTank: swapped ? rentalTank : null,
@@ -293,6 +321,7 @@ export function estimateWeighting(
     modelKg: model === null ? null : r1(model),
     parts: parts.map((p) => ({ ...p, kg: r1(p.kg) })),
     calibration,
+    calibrationDives,
     missing,
     confidence: confidenceOf(parts, !!swapped || !!setRef?.itemIds.some((id) => kit.items.find((i) => i.id === id)?.kind === "tank"), calibration, lang),
   };

@@ -145,8 +145,11 @@ packing ticked there goes to the PC with the other changes. The companion's `tri
   the neoprene squeezed at 5 m (thickness, area, age), the tank with the gas still in it, the plate and
   the rest, then corrects it by your dives with the set: the lead you carried and how it felt. The
   Gear page shows it per set as a balance (what floats, what sinks, which figures are typical or
-  unknown), the lead with how sure it is, and the few steps that would make it surer (a tank, a
-  camera's buoyancy, dives with the lead logged). For a trip where you rent the tank, switch to a
+  unknown, and your dives' correction, so the sum matches the lead), the lead with how sure it is,
+  the lead in each water side by side next to your usual lead, and the few steps that would make it
+  surer (a tank, a camera's buoyancy, dives with the lead logged). It lists the dives behind the
+  correction, each with the lead it says you need; untick an odd one (borrowed kit, a floating
+  camera) and it stops counting. For a trip where you rent the tank, switch to a
   rental aluminium 11 L (AL80) or steel 12 L: an aluminium tank floats when nearly empty, so it takes
   more lead. Your companion explains it and ends with a weight check in the water.
 
@@ -296,7 +299,7 @@ Settings can also install a shorter `/dive-review` command for all Claude Code s
 | `get_dive_profile` | Downsampled depth, pressure and temperature profile |
 | `get_progress_trend` | Early vs recent comparison for a metric |
 | `import_uddf` | Import a `.uddf` file or a folder of them |
-| `update_dive` | Fill in the site, location, buddy, notes, the main tank's size and gas (`air`, `EAN32`, `Tx 18/45`…), the gear set, the lead carried, the water and how the weighting felt |
+| `update_dive` | Fill in the site, location, buddy, notes, the main tank's size and gas (`air`, `EAN32`, `Tx 18/45`…), the gear set, the lead carried, the water and how the weighting felt, and whether the dive corrects the lead estimate |
 | `get_kit` | You, your gear, your sets (with how many dives each was used on) and the water at your dive sites |
 | `update_kit` | Add or change your body data, gear, sets and the water at dive sites; remove gear or sets |
 | `estimate_weighting` | The lead for a set in a water (or at a site), part by part, corrected by your dives, with what is missing and how to check it |
