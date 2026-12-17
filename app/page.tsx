@@ -512,6 +512,7 @@ export default function Dashboard() {
       <GetStarted dives={dives.length} onImported={reload} />
       <AttentionStrip
         items={attentionItems({
+          dives,
           clock: data.clock,
           reminders: data.reminders,
           todoDives: new Set(data.todos.flatMap((todo) => todo.dives)).size,
@@ -519,7 +520,7 @@ export default function Dashboard() {
           refresherDays: REFRESHER_DAYS,
           drills: data.drills,
         })}
-        href={(i) => (i.kind === "clock" ? "#clock-h" : i.kind === "service" ? "/gear" : i.kind === "document" ? "/logbook#documents" : i.kind === "todos" ? "#todo-h" : "#goals-h")}
+        href={(i) => (i.kind === "safety" ? `/dives/${i.id}` : i.kind === "clock" ? "#clock-h" : i.kind === "service" ? "/gear" : i.kind === "document" ? "/logbook#documents" : i.kind === "todos" ? "#todo-h" : "#goals-h")}
       />
       <TripNow />
       <DiveDay />

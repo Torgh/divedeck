@@ -928,6 +928,10 @@ export const pl: Messages = {
   },
   attention: {
     title: "Wymaga uwagi",
+    safety: plural({
+      one: "Problem z bezpieczeństwem na nurkowaniu {dives} (z ostatnich {of}): przeczytaj, co poszło nie tak, przed następnym",
+      other: "Problemy z bezpieczeństwem na {n} z ostatnich {of} nurkowań ({dives}): przeczytaj, co poszło nie tak, przed następnym",
+    }),
     clock: plural({ one: "Czas {n} nurkowania jest podejrzany: sprawdź zegar komputera", few: "Czasy {n} nurkowań są podejrzane: sprawdź zegar komputera", many: "Czasy {n} nurkowań są podejrzane: sprawdź zegar komputera", other: "Czasy {n} nurkowania są podejrzane: sprawdź zegar komputera" }),
     serviceLate: "{name}: serwis zaległy od {date}",
     serviceSoon: "{name}: serwis do {date}",

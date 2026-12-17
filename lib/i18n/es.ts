@@ -834,6 +834,10 @@ export const es: Messages = {
   },
   attention: {
     title: "Requiere atención",
+    safety: plural({
+      one: "Un problema de seguridad en {dives}, una de tus últimas {of} inmersiones: lee qué falló antes de la próxima",
+      other: "Problemas de seguridad en {n} de tus últimas {of} inmersiones ({dives}): lee qué falló antes de la próxima",
+    }),
     clock: plural({ one: "La hora de {n} inmersión no puede ser correcta: revisa el reloj del ordenador", other: "Las horas de {n} inmersiones no pueden ser correctas: revisa el reloj del ordenador" }),
     serviceLate: "{name}: revisión pendiente desde el {date}",
     serviceSoon: "{name}: revisión antes del {date}",

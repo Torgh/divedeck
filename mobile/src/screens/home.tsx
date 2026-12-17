@@ -102,11 +102,12 @@ export function Home({
       {diveDay && <TodayDives trip={diveDay} now={now} />}
       <AttentionStrip
         items={attentionItems({
+          dives: log.dives,
           reminders: kitReminders(kit, localNow(now).slice(0, 10)),
           daysSinceLastDive: daysSince(latest?.start ?? null, localNow(now).slice(0, 10)),
           refresherDays: REFRESHER_DAYS,
         })}
-        href={(i) => (i.kind === "refresher" ? "#/plan" : "#/gear")}
+        href={(i) => (i.kind === "safety" ? `#/dives/${i.id}` : i.kind === "refresher" ? "#/plan" : "#/gear")}
       />
       {next && <TripCard trip={next} />}
       {latest ? (
