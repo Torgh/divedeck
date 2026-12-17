@@ -29,5 +29,5 @@ export default function PlanPage() {
 
   if (error && !log) return <div className="error">{t("log.loadFailed", { error })}</div>;
   if (!log) return <p className="muted">{t("log.loading")}</p>;
-  return <PlanScreen records={log.dives} kit={log.kit} now={now} />;
+  return <PlanScreen records={log.dives} kit={log.kit} now={now} trips={log.trips} />;
 }

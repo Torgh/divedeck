@@ -285,7 +285,7 @@ export function App() {
     );
   }
   else if (path === "/dives") screen = <LogScreen log={views.log} />;
-  else if (path === "/plan") screen = <PlanScreen records={merged.dives} kit={log.kit} now={now} />;
+  else if (path === "/plan") screen = <PlanScreen records={merged.dives} kit={log.kit} now={now} trips={trips} />;
   else if (path.startsWith("/trips/")) {
     const tripId = decodeURIComponent(path.slice("/trips/".length));
     screen = (

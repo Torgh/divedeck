@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addTodo, chooseSites, mergeTripPlan, proposeSites, removeTodo, saveSiteProfile, setCardSite, setTodoDone, siteForCard, siteSlug, TripInputError, tripFileName, type TripPlanInput } from "./trip";
+import { addTodo, chooseSites, mergeTripPlan, proposeSites, removeTodo, saveSiteProfile, setCardSite, setTodoDone, siteForCard, siteSlug, TripInputError, tripFileName, type TripPlanInput, upcomingTripDives } from "./trip";
 
 const input = (over: Partial<TripPlanInput> = {}): TripPlanInput => ({
   id: "malta-27",
@@ -282,5 +282,18 @@ describe("to-dos", () => {
     expect(() => addTodo(p, "x", "zz", "T")).toThrow("no dive card zz");
     expect(() => mergeTripPlan(undefined, input({ todos: [{ text: "" }] }), "T")).toThrow("needs a text");
     expect(() => mergeTripPlan(undefined, input({ todos: [{ text: "x".repeat(301) }] }), "T")).toThrow("one line");
+  });
+});
+
+describe("upcomingTripDives", () => {
+  it("gives the dive cards still to come, the soonest first, for the plan", () => {
+    const malta = mergeTripPlan(undefined, input(), "T1");
+    const later = mergeTripPlan(undefined, input({ id: "egypt", name: "Egypt", dives: [{ itemId: "e", title: "Thistlegorm", date: "2027-05-09", startTime: "07:00", site: "SS Thistlegorm", maxDepthM: 30 }] }), "T1");
+    const dives = upcomingTripDives([malta, later], "2027-05-09");
+    expect(dives.map((d) => d.itemId)).toEqual(["e", "a", "b"]);
+    expect(dives[2]).toEqual({ tripId: "malta-27", trip: "Malta 2027", itemId: "b", date: "2027-05-10", site: "Um El Faroud", maxDepthM: 36, gas: "EAN28" });
+    // Past dives and cards without a date, a site or a depth don't count.
+    expect(upcomingTripDives([malta], "2027-05-10").map((d) => d.itemId)).toEqual(["b"]);
+    expect(upcomingTripDives([malta], "2027-05-09", 1)).toHaveLength(1);
   });
 });

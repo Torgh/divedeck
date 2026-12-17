@@ -1508,6 +1508,9 @@ export const es: Messages = {
   },
   plan: {
     title: "Planifica la inmersión",
+    fromTrip: "De tus viajes:",
+    waterAssumed: "Agua desconocida: el lastre es para agua salada, la que más necesita. Elige un sitio o indica el agua en la página Equipo.",
+    waterAssumedSite: "No se sabe el agua de {site}: el lastre es para agua salada, la que más necesita. Indícala en la página Equipo.",
     intro: "El gas para tu próxima inmersión, calculado a partir de tu bitácora sin IA, también sin conexión en el teléfono. Metros, bar y litros.",
     site: "Sitio (opcional)",
     depth: "Profundidad máx. (m)",
@@ -1548,7 +1551,7 @@ export const es: Messages = {
     progress: "{done} de {n}",
     reset: "Empezar de nuevo",
     gearIn: "Equipo: {set}",
-    lead: "Lastre: {kg} kg (estimación, compruébalo en el agua)",
+    lead: "Lastre: {kg} kg en {water} (estimación, compruébalo en el agua)",
     gasSet: "Gas analizado y el ordenador configurado con {gas}",
     pressure: "Botella a {bar} bar o más, grifo abierto",
     plan: "Rock bottom de {rb} bar y retorno a {turn} bar acordados con el compañero",

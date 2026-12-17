@@ -1454,6 +1454,9 @@ export const en = {
   },
   plan: {
     title: "Plan the dive",
+    fromTrip: "From your trips:",
+    waterAssumed: "No water known: the lead is for salt water, which takes the most. Pick a site, or set the water on the Gear page.",
+    waterAssumedSite: "The water at {site} isn't known: the lead is for salt water, which takes the most. Set it on the Gear page.",
     intro: "Gas for your next dive, worked out from your log without AI, also offline on the phone. Metres, bar and litres.",
     site: "Site (optional)",
     depth: "Max depth (m)",
@@ -1494,7 +1497,7 @@ export const en = {
     progress: "{done} of {n}",
     reset: "Start again",
     gearIn: "Gear: {set}",
-    lead: "Lead: {kg} kg (estimate, check it in the water)",
+    lead: "Lead: {kg} kg in {water} (estimate, check it in the water)",
     gasSet: "Gas analysed, the computer set to {gas}",
     pressure: "Tank at {bar} bar or more, valve open",
     plan: "Rock bottom {rb} bar and turn {turn} bar agreed with the buddy",

@@ -408,8 +408,10 @@ so a dive looks the same on both. It needs Android 8.0 or newer.
     rock bottom (two divers sharing air from the deepest point, never under 50 bar), the turn
     pressure by the rule of thirds, how long the gas lasts at depth, ppO2, MOD and END, and what your
     log says about the dive (deeper than ever, a long break, narcosis on air, problems that keep
-    coming back).
-  - *Before the dive*: a checklist with the gear of the chosen set, the lead estimate, the gas, the
+    coming back). With a trip coming, it starts from its next dive card (site, depth, gas) and offers
+    the next few to pick from.
+  - *Before the dive*: a checklist with the gear of the chosen set, the lead estimate in the site's
+    water (said so when the water isn't known and salt water is taken), the gas, the
     agreed rock bottom and turn, the buddy check and the weight check. The ticks stay on the phone.
   - *A dive's details*: site, buddy, tank, gas, gear set, lead, water, how the weighting felt and notes,
     filled in straight after the dive.

@@ -2913,3 +2913,13 @@ summary:focus-visible,
   min-height: 32px;
   margin-left: auto;
 }
+
+.trip-dives {
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.trip-dives .button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}

@@ -3,9 +3,11 @@
 import { useMemo, useState } from "react";
 import { ASCENT_RATE_M_MIN, planGas, rmvFromLog } from "@/lib/gasPlan";
 import { gasLabel } from "@/lib/dive";
-import { formatNumber } from "@/lib/format";
+import { formatDate, formatNumber } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import { type Kit, waterOf } from "@/lib/kit";
+import { type TripPlan, type UpcomingTripDive, upcomingTripDives } from "@/lib/trip";
+import { localDay } from "@/lib/tripViews";
 import { prepareDive } from "@/lib/prep";
 import { analyzeRecord, chronological, type DiveRecord, effectiveDive, parseGas } from "@/lib/record";
 import { estimateWeighting } from "@/lib/weighting";
@@ -44,7 +46,7 @@ const num = (text: string) => {
 };
 
 /** Plan the next dive, on the phone or the PC: gas (rock bottom, turn, MOD), what the log says, and a checklist. */
-export function PlanScreen({ records, kit, now }: { records: DiveRecord[]; kit: Kit; now: Date }) {
+export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRecord[]; kit: Kit; now: Date; trips?: TripPlan[] }) {
   const t = useT();
   const lang = useLang();
   const log = useMemo(() => chronological(records).map((r) => ({ record: r, dive: effectiveDive(r), metrics: analyzeRecord(r).metrics })), [records]);
@@ -54,9 +56,18 @@ export function PlanScreen({ records, kit, now }: { records: DiveRecord[]; kit: 
   const last = log.at(-1);
   const sites = [...new Set(log.flatMap((d) => (d.dive.site ? [d.dive.site] : [])))];
 
-  const [site, setSite] = useState(last?.dive.site ?? "");
-  const [depth, setDepth] = useState(last ? String(Math.round(last.metrics.maxDepthM)) : "18");
-  const [gas, setGas] = useState("air");
+  // A trip coming up gives the next dive to plan; without one, the last dive logged.
+  const tripDives = useMemo(() => upcomingTripDives(trips, localDay(now)), [trips, now]);
+  const next = tripDives[0];
+  const manyTrips = new Set(tripDives.map((d) => d.tripId)).size > 1;
+  const [site, setSite] = useState(next?.site ?? last?.dive.site ?? "");
+  const [depth, setDepth] = useState(next?.maxDepthM ? String(next.maxDepthM) : last ? String(Math.round(last.metrics.maxDepthM)) : "18");
+  const [gas, setGas] = useState(next?.gas && parseGas(next.gas) ? next.gas : "air");
+  const pick = (d: UpcomingTripDive) => {
+    if (d.site) setSite(d.site);
+    if (d.maxDepthM) setDepth(String(d.maxDepthM));
+    if (d.gas && parseGas(d.gas)) setGas(d.gas);
+  };
   const [setId, setSetId] = useState(last?.record.details.gearSetId ?? kit.sets[0]?.id ?? "");
   const set = kit.sets.find((s) => s.id === setId) ?? null;
   const setTank = set ? kit.items.find((i) => i.kind === "tank" && set.itemIds.includes(i.id))?.volumeL : undefined;
@@ -73,7 +84,10 @@ export function PlanScreen({ records, kit, now }: { records: DiveRecord[]; kit: 
   const plan = mix && depthM && tankL && startBar && rmv ? planGas({ depthM, tankL, startBar, rmvLMin: rmv, o2: mix.o2, he: mix.he }) : null;
   // The React Compiler keeps these from being worked out again on every keystroke elsewhere.
   const prep = prepareDive(records, { site: site.trim() || undefined, maxDepthM: depthM ?? undefined, gas }, now, lang);
-  const water = waterOf(kit, {}, site)?.water ?? set?.water ?? "salt";
+  const siteWater = waterOf(kit, {}, site)?.water;
+  const water = siteWater ?? set?.water ?? "salt";
+  // Neither the site nor the set says: salt water is taken, which needs the most lead.
+  const waterAssumed = !siteWater && !set?.water;
   const estimate = set ? estimateWeighting(kit, records, set, water, undefined, null, lang) : null;
   const [ticks, toggle, reset] = useTicks();
   const n = (x: number, digits = 1) => formatNumber(x, digits, "", lang);
@@ -83,7 +97,7 @@ export function PlanScreen({ records, kit, now }: { records: DiveRecord[]; kit: 
 
   const checks: { id: string; text: string }[] = [
     ...(set ? kit.items.filter((i) => set.itemIds.includes(i.id)).map((i) => ({ id: `item:${i.id}`, text: i.name })) : []),
-    ...(estimate?.leadKg !== null && estimate?.leadKg !== undefined ? [{ id: "lead", text: t("checklist.lead", { kg: n(estimate.leadKg) }) }] : []),
+    ...(estimate?.leadKg !== null && estimate?.leadKg !== undefined ? [{ id: "lead", text: t("checklist.lead", { kg: n(estimate.leadKg), water: t(`water.long.${water}`) }) }] : []),
     { id: "gas", text: t("checklist.gasSet", { gas: gasName }) },
     { id: "pressure", text: t("checklist.pressure", { bar: startBar ?? 200 }) },
     ...(plan ? [{ id: "plan", text: t("checklist.plan", { rb: plan.rockBottomBar, turn: plan.thirdsTurnBar }) }] : []),
@@ -100,6 +114,23 @@ export function PlanScreen({ records, kit, now }: { records: DiveRecord[]; kit: 
       <p className="secondary" style={{ margin: 0 }}>
         {t("plan.intro")}
       </p>
+
+      {tripDives.length > 0 && (
+        <div className="row trip-dives" role="group" aria-label={t("plan.fromTrip")}>
+          <span className="muted">{t("plan.fromTrip")}</span>
+          {tripDives.map((d) => (
+            <button
+              key={`${d.tripId}:${d.itemId}`}
+              type="button"
+              className="button small"
+              aria-pressed={(d.site ?? site) === site && (!d.maxDepthM || String(d.maxDepthM) === depth)}
+              onClick={() => pick(d)}
+            >
+              {[manyTrips ? d.trip : null, formatDate(d.date, false, lang), d.site, d.maxDepthM ? `${d.maxDepthM} m` : null].filter(Boolean).join(" · ")}
+            </button>
+          ))}
+        </div>
+      )}
 
       <form className="form card" onSubmit={(e) => e.preventDefault()}>
         <label className="wide">
@@ -157,6 +188,11 @@ export function PlanScreen({ records, kit, now }: { records: DiveRecord[]; kit: 
           </label>
         )}
         {!mix && gas.trim() && <p className="wide error">{t("plan.badGas")}</p>}
+        {set && waterAssumed && (
+          <p className="wide muted" style={{ margin: 0 }}>
+            {site.trim() ? t("plan.waterAssumedSite", { site: site.trim() }) : t("plan.waterAssumed")}
+          </p>
+        )}
       </form>
 
       {plan && depthM ? (
