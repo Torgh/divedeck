@@ -203,7 +203,11 @@ async function devtools(exe: string, profile: string) {
   const waiting = new Map<number, (result: Record<string, unknown>) => void>();
   ws.onmessage = (e) => {
     const msg = JSON.parse(String(e.data)) as { id?: number; result?: Record<string, unknown> };
-    if (msg.id !== undefined) waiting.get(msg.id)?.(msg.result ?? {});
+    // Only an answer to a call of ours: a numeric id we sent, with its callback still waiting.
+    if (typeof msg.id !== "number" || !waiting.has(msg.id)) return;
+    const done = waiting.get(msg.id);
+    waiting.delete(msg.id);
+    if (typeof done === "function") done(msg.result ?? {});
   };
   const send = (method: string, params: Record<string, unknown> = {}) =>
     new Promise<Record<string, unknown>>((ok) => {
