@@ -36,7 +36,7 @@ export interface DiveDetails {
   ballastKg?: number;
   /** The water, when it differs from the site's (or the site has none). */
   water?: Water;
-  /** How the weighting felt: too light, right, too heavy. */
+  /** How the weighting felt, from clearly too light to clearly too heavy. */
   weighting?: Weighting;
   /** Not used to correct the lead estimate (an odd dive: borrowed kit, a camera that floated…). */
   weightingIgnored?: boolean;
@@ -90,7 +90,9 @@ export function cleanLife(names: string[]): string[] {
   });
 }
 
-export type Weighting = "light" | "ok" | "heavy";
+/** How the weighting felt, from much too light to much too heavy (light and heavy mean "a bit"). */
+export const WEIGHTINGS = ["veryLight", "light", "ok", "heavy", "veryHeavy"] as const;
+export type Weighting = (typeof WEIGHTINGS)[number];
 export type FeltTemp = "cold" | "ok" | "warm";
 export type Current = "none" | "light" | "strong";
 export const DIVE_TAGS = ["boat", "shore", "night", "wreck", "drift", "reef", "wall", "cave", "deep", "training"] as const;

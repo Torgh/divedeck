@@ -419,7 +419,7 @@ export const en = {
     name: { fresh: "Fresh", brackish: "Brackish", salt: "Salt" },
     long: { fresh: "fresh water", brackish: "brackish water", salt: "salt water" },
   },
-  feel: { light: "Too light", ok: "Just right", heavy: "Too heavy" },
+  feel: { veryLight: "Clearly too light", light: "A bit too light", ok: "Just right", heavy: "A bit too heavy", veryHeavy: "Clearly too heavy" },
   details: {
     fromTrip: "Planned: {site} ({trip}), use it",
     badVolume: "The tank volume is a number of litres, e.g. 12.",
@@ -555,7 +555,7 @@ export const en = {
     },
     calib: {
       title: "Dives that correct the lead",
-      help: "Each dive says how much lead you needed: what you carried, plus or minus 1.5 kg for too light or too heavy. The estimate takes their average. Untick an odd dive (borrowed kit, a camera that floated) and it stops counting.",
+      help: "Each dive says how much lead you needed: what you carried, plus or minus 1.5 kg for a bit too light or heavy, 3 kg for clearly. The estimate takes their average. Untick an odd dive (borrowed kit, a camera that floated) and it stops counting.",
       dive: "Dive",
       lead: "Lead",
       felt: "Felt",

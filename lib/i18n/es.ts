@@ -454,7 +454,7 @@ export const es: Messages = {
     name: { fresh: "Dulce", brackish: "Salobre", salt: "Salada" },
     long: { fresh: "agua dulce", brackish: "agua salobre", salt: "agua salada" },
   },
-  feel: { light: "Demasiado ligero", ok: "Justo", heavy: "Demasiado pesado" },
+  feel: { veryLight: "Claramente ligero", light: "Algo ligero", ok: "Justo", heavy: "Algo pesado", veryHeavy: "Claramente pesado" },
   details: {
     fromTrip: "Planificado: {site} ({trip}), usarlo",
     badVolume: "El volumen de la botella es un número de litros, p. ej. 12.",
@@ -605,7 +605,7 @@ export const es: Messages = {
     },
     calib: {
       title: "Inmersiones que corrigen el lastre",
-      help: "Cada inmersión dice cuánto lastre hacía falta: el que llevabas, más o menos 1,5 kg si ibas ligero o pesado. La estimación es su media. Desmarca una inmersión rara (equipo prestado, una cámara que flotaba) y deja de contar.",
+      help: "Cada inmersión dice cuánto lastre hacía falta: el que llevabas, más o menos 1,5 kg si ibas algo ligero o pesado, 3 kg si claramente. La estimación es su media. Desmarca una inmersión rara (equipo prestado, una cámara que flotaba) y deja de contar.",
       dive: "Inmersión",
       lead: "Lastre",
       felt: "Sensación",

@@ -6,7 +6,7 @@ import { useT } from "@/lib/i18n/useLang";
 import { type Kit, type Water, waterOf } from "@/lib/kit";
 import type { WeightingEstimate } from "@/lib/weighting";
 import type { DetailsChange } from "@/lib/phoneEdits";
-import type { DiveDetails, Weighting } from "@/lib/record";
+import { type DiveDetails, type Weighting, WEIGHTINGS } from "@/lib/record";
 import type { SiteSuggestion } from "@/lib/diveDefaults";
 import { api } from "./useLive";
 
@@ -176,9 +176,11 @@ export function DetailsForm({
         {t("details.felt")}
         <select value={form.weighting} onChange={set("weighting")}>
           <option value="">{t("details.notNoted")}</option>
-          <option value="light">{t("feel.light")}</option>
-          <option value="ok">{t("feel.ok")}</option>
-          <option value="heavy">{t("feel.heavy")}</option>
+          {WEIGHTINGS.map((w) => (
+            <option key={w} value={w}>
+              {t(`feel.${w}`)}
+            </option>
+          ))}
         </select>
       </label>
       <label className="wide">

@@ -13,7 +13,7 @@ import { siteCatalogue } from "../../lib/siteCatalogue";
 import { renameSite } from "../../lib/server/siteRename";
 import { fillInNewDives } from "../../lib/server/newDives";
 import { fillConditions } from "../../lib/server/conditionsSource";
-import { analyzeRecord, DIVE_TAGS, type DiveTag, parseGas } from "../../lib/record";
+import { analyzeRecord, DIVE_TAGS, type DiveTag, parseGas, type Weighting, WEIGHTINGS } from "../../lib/record";
 import { findSet, KitInputError } from "../../lib/kit";
 import { migrateFromPython } from "../../lib/server/migrate";
 import { pythonDbPath } from "../../lib/server/paths";
@@ -138,7 +138,7 @@ export function registerDiveTools(server: McpServer) {
         gear_set: z.string().max(100).nullable().optional().describe("The gear set dived with, by id or name (get_kit lists them). null removes it."),
         ballast_kg: z.number().min(0).max(40).nullable().optional().describe("The lead actually carried, kg. null removes it."),
         water: z.enum(["fresh", "brackish", "salt"]).nullable().optional().describe("Only when it differs from the site's water (set that with update_kit). null removes it."),
-        weighting: z.enum(["light", "ok", "heavy"]).nullable().optional().describe("How the weighting felt at the safety stop with a nearly empty tank."),
+        weighting: z.enum(WEIGHTINGS).nullable().optional().describe("How the weighting felt at the safety stop with a nearly empty tank: veryLight / veryHeavy when clearly off (about 3 kg), light / heavy when a bit (about 1.5 kg), ok."),
         ignore_for_weighting: z.boolean().nullable().optional().describe("true: the dive no longer corrects the lead estimate (an odd dive: borrowed kit, a floating camera, badly overweighted on purpose); false or null counts it again."),
         leave_out: z.boolean().nullable().optional().describe("true leaves the dive out of the trends and progress (a course, a pool session, borrowed kit); false or null counts it again."),
         felt_temp: z.enum(["cold", "ok", "warm"]).nullable().optional().describe("How warm the diver was in the suit worn."),
@@ -172,7 +172,7 @@ export function registerDiveTools(server: McpServer) {
       gear_set?: string | null;
       ballast_kg?: number | null;
       water?: "fresh" | "brackish" | "salt" | null;
-      weighting?: "light" | "ok" | "heavy" | null;
+      weighting?: Weighting | null;
       ignore_for_weighting?: boolean | null;
       leave_out?: boolean | null;
       felt_temp?: "cold" | "ok" | "warm" | null;
