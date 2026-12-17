@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { DetailsForm } from "@/components/DetailsForm";
+import { DiveLead } from "@/components/DiveLead";
 import { headline, MetricCards, ScoreRing } from "@/components/DiveSummary";
 import { FindingBadge, Findings } from "@/components/Findings";
 import { FoldedMarkdown } from "@/components/FoldedMarkdown";
@@ -560,7 +561,7 @@ export default function DivePage() {
         label={t("dive.tabs")}
         tabs={[
           { id: "analysis", label: t("dive.tab.analysis") },
-          { id: "went", label: t("dive.tab.went"), dot: !data.details.feltTemp },
+          { id: "went", label: t("dive.tab.went"), dot: !data.details.feltTemp || data.details.ballastKg === undefined || !data.details.weighting },
           { id: "memories", label: t("dive.tab.memories") },
           { id: "details", label: t("dive.tab.details"), dot: !data.details.site && !data.dive.site },
         ]}
@@ -593,6 +594,7 @@ export default function DivePage() {
           ) : tab === "went" ? (
             <>
               <HowItWent key={JSON.stringify(data.details)} data={data} onChanged={reload} />
+              <DiveLead key={`lead:${data.details.ballastKg ?? ""}`} id={data.id} details={data.details} site={data.dive.site} kit={kit ?? null} onChanged={reload} />
               <Conditions data={data} onChanged={reload} />
             </>
           ) : tab === "memories" ? (
@@ -602,7 +604,7 @@ export default function DivePage() {
               <section className="card" id="details" aria-labelledby="details-h">
                 <h2 id="details-h">{t("dive.details")}</h2>
                 <p className="muted">{t("dive.detailsHelp")}</p>
-                <DetailsForm key={JSON.stringify(data.details) + (kit ? "k" : "")} id={data.id} details={data.details} site={data.dive.site} kit={kit} onSaved={reload} siteSuggestions={data.siteSuggestions} />
+                <DetailsForm key={JSON.stringify(data.details) + (kit ? "k" : "")} withLead={false} id={data.id} details={data.details} site={data.dive.site} kit={kit} onSaved={reload} siteSuggestions={data.siteSuggestions} />
                 {data.tanks.length > 0 && (
                   <p className="muted">
                     {t("dive.tanks", {

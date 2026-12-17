@@ -72,7 +72,7 @@ function UpcomingTrips() {
 function TripNow() {
   const [now] = useState(() => localNow());
   const { data } = useLive<{ version: string; noFly: NoFly | null; streak: ReturnType<typeof diveStreak>; toFill: ReturnType<typeof stillToFill> }>(`/api/dives/today?now=${now}`);
-  return data ? <OnTripNow noFly={data.noFly} streak={data.streak} toFill={data.toFill} diveHref={(id) => `/dives/${id}#details`} /> : null;
+  return data ? <OnTripNow noFly={data.noFly} streak={data.streak} toFill={data.toFill} diveHref={(id) => `/dives/${id}#went`} /> : null;
 }
 
 function DiveDay() {

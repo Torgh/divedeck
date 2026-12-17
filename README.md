@@ -96,6 +96,9 @@ packing ticked there goes to the PC with the other changes. The companion's `tri
   training), the site's stars, the dive centre and whether you'd go back. The dive log filters by the
   kinds you use, the Sites page shows each site's stars, centres and "go back" count, and the
   companion sees it all in `list_dives` to spot patterns (ears on boat dives, cold in one suit).
+  Below it, the *Lead* card: the set, the lead carried, how it felt and the water, what this dive
+  says against the set's estimate, and whether it corrects the estimate. The tab shows a dot until
+  the warmth, the lead and the feel are filled in.
 - **Conditions:** *Get the weather for this dive* on a dive's page looks up the air, wind and gusts,
   cloud, rain, waves and water temperature at the dive's place and hour on Open-Meteo (free, no key),
   and saves them on the dive. The place is the trip card planned that day, a trip site, or the dive's
@@ -150,7 +153,8 @@ packing ticked there goes to the PC with the other changes. The companion's `tri
   Gear page shows it per set as a balance (what floats, what sinks, which figures are typical or
   unknown, and your dives' correction, so the sum matches the lead), the lead with how sure it is,
   the lead in each water side by side next to your usual lead, and the few steps that would make it
-  surer (a tank, a camera's buoyancy, dives with the lead logged). It lists the dives behind the
+  surer (a tank, a camera's buoyancy, dives with the lead logged). One click makes the estimate the
+  set's usual lead. It lists the dives behind the
   correction, each with the lead it says you need; untick an odd one (borrowed kit, a floating
   camera) and it stops counting. For a trip where you rent the tank, switch to a
   rental aluminium 11 L (AL80) or steel 12 L: an aluminium tank floats when nearly empty, so it takes

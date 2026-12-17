@@ -601,6 +601,7 @@ export const es: Messages = {
       byWater: "Según el agua",
       usual: "Tu lastre habitual con este equipo: {kg}.",
       usualIn: "Tu lastre habitual con este equipo: {kg} en {water}.",
+      setUsual: "Usar {kg} en {water} como habitual",
       modelOff: "El modelo por sí solo se desvía {kg} en tu caso, así que la cifra sale de tus inmersiones. La flotabilidad medida de las piezas marcadas como típicas reduciría la diferencia.",
     },
     calib: {
@@ -1104,6 +1105,15 @@ export const es: Messages = {
     divemaster: "Divemaster",
     instructor: "Instructor",
     other: "Otra",
+  },
+  diveLead: {
+    title: "Lastre",
+    fromSite: "la del sitio",
+    says: "Esta inmersión indica {says}; la estimación del equipo en {water} es {estimate}.",
+    estimate: "La estimación del equipo en {water} es {estimate}.",
+    gearPage: "En la página Equipo",
+    count: "Corrige la estimación del lastre",
+    countHelp: "Desmárcala si fue rara (equipo prestado, una cámara que flotaba) para que no cuente.",
   },
   went: {
     title: "Cómo fue",

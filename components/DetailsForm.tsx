@@ -23,6 +23,7 @@ export function DetailsForm({
   save: keep,
   savedText,
   siteSuggestions = [],
+  withLead = true,
 }: {
   id: string;
   details: DiveDetails;
@@ -33,6 +34,8 @@ export function DetailsForm({
   savedText?: string;
   /** Sites to pick from: the trip's cards on the dive's day first, then the diver's sites. */
   siteSuggestions?: SiteSuggestion[];
+  /** The set, lead, feel and water too; the PC asks them in their own card instead. */
+  withLead?: boolean;
 }) {
   const initial = {
     site: details.site ?? "",
@@ -78,10 +81,14 @@ export function DetailsForm({
         notes: form.notes,
         tankVolumeL: volume ? Number(volume) : null,
         gas: form.gas.trim() || null,
-        gearSetId: form.gearSetId || null,
-        ballastKg: lead ? Number(lead) : null,
-        water: (form.water || null) as Water | null,
-        weighting: (form.weighting || null) as Weighting | null,
+        ...(withLead
+          ? {
+              gearSetId: form.gearSetId || null,
+              ballastKg: lead ? Number(lead) : null,
+              water: (form.water || null) as Water | null,
+              weighting: (form.weighting || null) as Weighting | null,
+            }
+          : {}),
       };
       if (keep) await keep(change);
       else await api(`/api/dives/${id}`, "PATCH", change);
@@ -134,55 +141,59 @@ export function DetailsForm({
         {t("details.gas")}
         <input value={form.gas} onChange={set("gas")} placeholder="air, EAN32, Tx 18/45" />
       </label>
-      <label>
-        {t("details.gearSet")}
-        <select value={form.gearSetId} onChange={set("gearSetId")}>
-          <option value="">{kit?.sets.length ? t("details.noSet") : t("details.noSetsYet")}</option>
-          {kit?.sets.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        {t("details.lead")}
-        <input
-          value={form.ballastKg}
-          onChange={set("ballastKg")}
-          inputMode="decimal"
-          placeholder={(() => {
-            const usual = kit?.sets.find((s) => s.id === form.gearSetId)?.ballastKg;
-            return usual !== undefined ? t("details.usually", { kg: usual }) : t("details.leadPlaceholder");
-          })()}
-        />
-      </label>
-      {estimate && (
-        <p className="wide muted" style={{ margin: "-0.3rem 0 0" }}>
-          {t("details.estimated", { water: t(`water.long.${estimate.water}`) })} <strong>{estimate.leadKg === null ? "–" : `${estimate.leadKg} kg`}</strong>
-          {estimate.calibration ? `, ${t("weighting.confidence.corrected", { n: estimate.calibration.dives })}` : ""} {t("details.onGearPage")}
-        </p>
+      {withLead && (
+        <>
+          <label>
+            {t("details.gearSet")}
+            <select value={form.gearSetId} onChange={set("gearSetId")}>
+              <option value="">{kit?.sets.length ? t("details.noSet") : t("details.noSetsYet")}</option>
+              {kit?.sets.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {t("details.lead")}
+            <input
+              value={form.ballastKg}
+              onChange={set("ballastKg")}
+              inputMode="decimal"
+              placeholder={(() => {
+                const usual = kit?.sets.find((s) => s.id === form.gearSetId)?.ballastKg;
+                return usual !== undefined ? t("details.usually", { kg: usual }) : t("details.leadPlaceholder");
+              })()}
+            />
+          </label>
+          <label>
+            {t("details.felt")}
+            <select value={form.weighting} onChange={set("weighting")}>
+              <option value="">{t("details.notNoted")}</option>
+              {WEIGHTINGS.map((w) => (
+                <option key={w} value={w}>
+                  {t(`feel.${w}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {estimate && (
+            <p className="wide muted" style={{ margin: "-0.3rem 0 0" }}>
+              {t("details.estimated", { water: t(`water.long.${estimate.water}`) })} <strong>{estimate.leadKg === null ? "–" : `${estimate.leadKg} kg`}</strong>
+              {estimate.calibration ? `, ${t("weighting.confidence.corrected", { n: estimate.calibration.dives })}` : ""} {t("details.onGearPage")}
+            </p>
+          )}
+          <label>
+            {t("details.water")}
+            <select value={form.water} onChange={set("water")}>
+              <option value="">{siteWater ? t("details.asSite", { water: t(`water.name.${siteWater}`) }) : t("details.waterNotSet")}</option>
+              <option value="fresh">{t("water.name.fresh")}</option>
+              <option value="brackish">{t("water.name.brackish")}</option>
+              <option value="salt">{t("water.name.salt")}</option>
+            </select>
+          </label>
+        </>
       )}
-      <label>
-        {t("details.water")}
-        <select value={form.water} onChange={set("water")}>
-          <option value="">{siteWater ? t("details.asSite", { water: t(`water.name.${siteWater}`) }) : t("details.waterNotSet")}</option>
-          <option value="fresh">{t("water.name.fresh")}</option>
-          <option value="brackish">{t("water.name.brackish")}</option>
-          <option value="salt">{t("water.name.salt")}</option>
-        </select>
-      </label>
-      <label>
-        {t("details.felt")}
-        <select value={form.weighting} onChange={set("weighting")}>
-          <option value="">{t("details.notNoted")}</option>
-          {WEIGHTINGS.map((w) => (
-            <option key={w} value={w}>
-              {t(`feel.${w}`)}
-            </option>
-          ))}
-        </select>
-      </label>
       <label className="wide">
         {t("details.notes")}
         <textarea value={form.notes} onChange={set("notes")} rows={3} />
