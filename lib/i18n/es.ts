@@ -1451,6 +1451,8 @@ export const es: Messages = {
     driveUpdated: "Actualizado desde Google Drive: {dives}, {trips}",
     driveUpToDate: "Ya es el archivo más reciente de Google Drive.",
     driveNone: "Aún no hay DiveDeck.divedeck.json en Google Drive: abre DiveDeck en el PC, Ajustes → En tu móvil → Escribirlo ahora.",
+    screenError: "No se pudo abrir esta pantalla. El error de abajo dice por qué: envíalo para que lo arreglen.",
+    screenRetry: "Reintentar",
     driveFailed: "No se pudo conectar con Google Drive. Comprueba la conexión e inténtalo de nuevo.",
     welcomeDrive: "Esta versión descarga sola tu bitácora de Google Drive.",
     fetching: "Descargando tu bitácora de Google Drive…",
