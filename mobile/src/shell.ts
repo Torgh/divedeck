@@ -57,7 +57,12 @@ export function useBackButton(path: string, onResume: () => void) {
 /** A new screen starts at its top, or at the place its address names. */
 export function useScrollToPlace(path: string, anchor: string | null) {
   useEffect(() => {
-    if (!anchor) return window.scrollTo(0, 0);
+    // Not `return window.scrollTo(…)`: newer WebViews (Chrome 159) answer it with a Promise, which React
+    // then calls as the effect's cleanup on the next screen change, taking the whole app down.
+    if (!anchor) {
+      window.scrollTo(0, 0);
+      return;
+    }
     // After the screen has laid out (its charts take a moment).
     const timer = setTimeout(() => document.getElementById(anchor)?.scrollIntoView({ block: "start" }), 250);
     return () => clearTimeout(timer);

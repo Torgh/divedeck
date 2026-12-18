@@ -1572,6 +1572,8 @@ export const pl: Messages = {
     driveUpdated: "Zaktualizowano z Dysku Google: {dives}, {trips}",
     driveUpToDate: "To już najnowszy plik z Dysku Google.",
     driveNone: "Na Dysku Google nie ma jeszcze DiveDeck.divedeck.json: otwórz DiveDeck na komputerze, Ustawienia → Na telefonie → Zapisz teraz.",
+    screenError: "Nie udało się otworzyć tego ekranu. Błąd poniżej mówi dlaczego: prześlij go dalej, żeby to naprawić.",
+    screenRetry: "Spróbuj ponownie",
     driveFailed: "Nie udało się połączyć z Dyskiem Google. Sprawdź internet i spróbuj ponownie.",
     welcomeDrive: "Ta wersja sama pobiera dziennik z Dysku Google.",
     fetching: "Pobieram dziennik z Dysku Google…",

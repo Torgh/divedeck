@@ -35,6 +35,7 @@ const TripsScreen = lazy(() => import("./screens/trips").then((m) => ({ default:
 const TripScreen = lazy(() => import("./screens/trips").then((m) => ({ default: m.TripScreen })));
 const GearScreen = lazy(() => import("./screens/gear").then((m) => ({ default: m.GearScreen })));
 const FileScreen = lazy(() => import("./screens/file").then((m) => ({ default: m.FileScreen })));
+import { ScreenError } from "./ScreenError";
 import { shareFile } from "./share";
 import { forgetLog, loadEdits, loadLog, loadPhoneFiles, saveEdits, saveLog, savePhoneFiles } from "./storage";
 import { go, useHashPath } from "./useHashPath";
@@ -385,7 +386,9 @@ export function App() {
               <span className={pull >= PULL_PX ? "ready" : ""}>{pull >= PULL_PX ? t("phone.pullRelease") : t("phone.pullDown")}</span>
             </div>
           )}
-          <Suspense fallback={null}>{screen}</Suspense>
+          <ScreenError key={path} title={t("phone.screenError")} retry={t("phone.screenRetry")}>
+            <Suspense fallback={null}>{screen}</Suspense>
+          </ScreenError>
         </main>
       </div>
       {/* No `accept`: cloud apps often hand over .divedeck.json files without a JSON type. */}

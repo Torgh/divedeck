@@ -176,3 +176,15 @@ html[data-boat] .nav > a.link {
   min-height: 68px;
   font-size: 0.8rem;
 }
+
+/* A screen that failed: its error, small and wrapped, to read out or copy. */
+.screen-error {
+  margin: 0;
+  padding: 0.75rem;
+  border-radius: 8px;
+  background: var(--surface-2, var(--bg));
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}

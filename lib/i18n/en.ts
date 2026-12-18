@@ -1397,6 +1397,8 @@ export const en = {
     driveUpdated: "Updated from Google Drive: {dives}, {trips}",
     driveUpToDate: "Already the latest file from Google Drive.",
     driveNone: "No DiveDeck.divedeck.json on Google Drive yet: open DiveDeck on the PC, Settings → On your phone → Write it now.",
+    screenError: "This screen couldn't open. The error below says why: send it on to get it fixed.",
+    screenRetry: "Try again",
     driveFailed: "Couldn't reach Google Drive. Check the connection and try again.",
     welcomeDrive: "This build fetches your log from Google Drive by itself.",
     fetching: "Fetching your log from Google Drive…",
