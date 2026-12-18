@@ -2,9 +2,13 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "@/app/globals.css";
 import { App } from "./App";
+import { showCrash, watchForCrash } from "./crash";
 import "./app.css";
 
-createRoot(document.getElementById("root")!).render(
+const root = document.getElementById("root")!;
+watchForCrash(root);
+// An error no screen caught takes the whole app down: say what it was instead of an empty page.
+createRoot(root, { onUncaughtError: (error) => showCrash(error) }).render(
   <StrictMode>
     <App />
   </StrictMode>,
