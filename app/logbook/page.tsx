@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
 import { useUnits } from "@/components/Units";
+import { onPhone } from "@/components/phone";
 import { api, useLive } from "@/components/useLive";
 import { type Cert, certDepth, CERT_LEVEL_IDS, type CertLevel } from "@/lib/certs";
 import type { Experience } from "@/lib/experience";
@@ -234,9 +235,11 @@ export default function LogbookPage() {
           {t("logbook.title")}
           {data.name ? `: ${data.name}` : ""}
         </h1>
-        <button className="button primary no-print" type="button" onClick={() => window.print()}>
-          {t("logbook.print")}
-        </button>
+        {!onPhone() && (
+          <button className="button primary no-print" type="button" onClick={() => window.print()}>
+            {t("logbook.print")}
+          </button>
+        )}
       </div>
       <p className="secondary no-print">{t("logbook.help")}</p>
 

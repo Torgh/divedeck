@@ -12,7 +12,8 @@ import type { LogView } from "@/lib/views";
 /** One file's line: dives added, or the changes the phone sent. */
 function resultText(r: Result, t: ReturnType<typeof useT>): string {
   if (r.dives !== undefined || r.todos !== undefined) {
-    const saved = t("import.phoneChanges", { dives: r.dives ?? 0, todos: r.todos ?? 0 });
+    const parts = [r.dives && t("import.phoneDives", { n: r.dives }), r.trips && t("import.phoneTrips", { n: r.trips }), r.todos && t("import.phoneTodos", { n: r.todos }), r.kit && t("import.phoneKit")];
+    const saved = t("import.phoneChanges", { list: parts.filter(Boolean).join(", ") || t("common.none") });
     return r.skipped?.length ? `${saved}; ${t("import.phoneSkipped", { list: r.skipped.join(", ") })}` : saved;
   }
   return t("import.fileResult", { added: r.added ?? 0, n: r.duplicates ?? 0 });

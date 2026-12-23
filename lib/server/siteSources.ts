@@ -23,7 +23,9 @@ export function clearSiteCache(): void {
 }
 
 export async function getJson(url: string, init: RequestInit = {}): Promise<unknown> {
-  const res = await fetch(url, { ...init, headers: { "User-Agent": USER_AGENT, ...init.headers }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  // A browser (the phone app) names itself; a header of ours would only make it ask for permission first.
+  const caller: Record<string, string> = typeof window === "undefined" ? { "User-Agent": USER_AGENT } : {};
+  const res = await fetch(url, { ...init, headers: { ...caller, ...init.headers }, signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!res.ok) throw new Error(`${new URL(url).hostname} answered ${res.status}${res.status === 429 ? " (too many requests: try again in a minute)" : ""}.`);
   return res.json();
 }

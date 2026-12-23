@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../sha256";
 import { activeBackend, type Backend } from "./backends";
 
 /**
@@ -15,5 +15,5 @@ export async function logVersion(backend: Backend = activeBackend()): Promise<st
   ]
     .map((f) => `${f.name}:${f.version}`)
     .sort();
-  return createHash("sha256").update(`${backend.kind}|${backend.location}\n${lines.join("\n")}`).digest("hex").slice(0, 16);
+  return sha256Hex(`${backend.kind}|${backend.location}\n${lines.join("\n")}`).slice(0, 16);
 }

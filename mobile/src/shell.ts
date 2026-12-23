@@ -1,5 +1,8 @@
 import { App as NativeApp } from "@capacitor/app";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { UnitSystem } from "@/lib/measure";
+import { hashOf } from "@/components/phone";
+import { go } from "./useHashPath";
 
 /**
  * The phone app's frame around the screens: boat mode, the Android back button, scrolling to a place
@@ -31,6 +34,29 @@ export function useBoatMode(): [boolean, (on: boolean) => void] {
     setBoatRaw(on);
   };
   return [boat, setBoat];
+}
+
+const UNITS = "divedeck.units";
+
+/** The units chosen on this phone; null while the PC's choice holds. */
+export function usePhoneUnits(): [UnitSystem | null, (units: UnitSystem) => void] {
+  const [units, setUnitsRaw] = useState<UnitSystem | null>(() => {
+    try {
+      const kept = localStorage.getItem(UNITS);
+      return kept === "metric" || kept === "imperial" ? kept : null;
+    } catch {
+      return null;
+    }
+  });
+  const setUnits = useCallback((next: UnitSystem) => {
+    try {
+      localStorage.setItem(UNITS, next);
+    } catch {
+      // not kept: until the app closes
+    }
+    setUnitsRaw(next);
+  }, []);
+  return [units, setUnits];
 }
 
 /** Android back button: back through the screens opened, out of the app from the dashboard. */
@@ -69,14 +95,25 @@ export function useScrollToPlace(path: string, anchor: string | null) {
   }, [path, anchor]);
 }
 
-/** Links within a screen ("#card-…", "#todos") scroll to it instead of changing the screen. */
+/**
+ * Links as the web app writes them: one to a place on the screen ("#card-…", "#details") opens its tab
+ * and scrolls there, one to a page ("/dives/x") opens that screen.
+ */
 export function useInScreenLinks() {
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       const href = (e.target as Element).closest?.("a")?.getAttribute("href");
-      if (!href?.startsWith("#") || href.startsWith("#/")) return;
+      if (!href || href.startsWith("#/") || !/^[#/]/.test(href)) return;
       e.preventDefault();
-      document.getElementById(decodeURIComponent(href.slice(1)))?.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (href.startsWith("/")) {
+        go(href);
+        return;
+      }
+      const id = decodeURIComponent(href.slice(1));
+      history.replaceState(null, "", hashOf(id));
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+      // Once more when it is already the address's place, which then changes nothing.
+      document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
     };
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);

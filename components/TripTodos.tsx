@@ -9,18 +9,16 @@ import type { TripTodo } from "@/lib/trip";
 /**
  * What is still to sort out before the trip: your companion's list (questions for the dive centre,
  * gear, a course) and your own. Tick them off here; the next preparation sees what you did. Without
- * `edit` (the phone) to-dos are only ticked off, through `onTick`, or only shown.
+ * `edit` they are only shown.
  */
 export function TripTodos({
   todos,
   cards,
   edit,
-  onTick,
 }: {
   todos: TripTodo[];
   cards: { itemId: string; title: string }[];
   edit?: TripEdit;
-  onTick?: (id: string, done: boolean) => void;
 }) {
   const t = useT();
   const [busy, setBusy] = useState(false);
@@ -61,8 +59,8 @@ export function TripTodos({
         <input
           type="checkbox"
           checked={todo.done}
-          disabled={busy || (!edit && !onTick)}
-          onChange={(e) => (onTick ? onTick(todo.id, e.target.checked) : void call("PATCH", { id: todo.id, done: e.target.checked }))}
+          disabled={busy || !edit}
+          onChange={(e) => void call("PATCH", { id: todo.id, done: e.target.checked })}
         />
         <span>{todo.text}</span>
       </label>

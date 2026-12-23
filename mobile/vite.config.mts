@@ -1,21 +1,45 @@
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, normalizePath, type Plugin } from "vite";
 
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
+
+/**
+ * The phone runs the web app's API handlers and stores itself (src/server): what they need of a PC is
+ * swapped for the phone's own.
+ */
+const SWAPS: Record<string, string> = {
+  [normalizePath(here("../lib/server/backends.ts"))]: here("./src/server/backends.ts"),
+  [normalizePath(here("../lib/server/files.ts"))]: here("./src/server/files.ts"),
+};
+const phoneServer: Plugin = {
+  name: "divedeck-phone-server",
+  enforce: "pre",
+  async resolveId(source, importer, options) {
+    if (!importer || !/(^|\/)(backends|files)$/.test(source)) return null;
+    const found = await this.resolve(source, importer, { ...options, skipSelf: true });
+    return (found && SWAPS[normalizePath(found.id)]) || found;
+  },
+};
 
 // The phone app: a static React build that Capacitor wraps into an Android app (see capacitor.config.ts).
 export default defineConfig({
   root: here("./"),
   base: "./",
-  plugins: [react()],
+  plugins: [phoneServer, react()],
   // The diver's own build ("for me", mobile/scripts/personal.ts) passes their Google Drive sign-in
   // here; every other build gets an empty string, so no credential ever reaches it.
-  define: { __DIVEDECK_PERSONAL__: JSON.stringify(process.env.DIVEDECK_PERSONAL_BUILD ?? "") },
+  define: {
+    __DIVEDECK_PERSONAL__: JSON.stringify(process.env.DIVEDECK_PERSONAL_BUILD ?? ""),
+    // Read by the trip page for its link to TripDeck on the PC, which the phone doesn't show.
+    "process.env.NEXT_PUBLIC_TRIPDECK_URL": "undefined",
+  },
   resolve: {
     alias: [
       // The shared components link with next/link; on the phone a plain link to the screen after "#".
       { find: /^next\/link$/, replacement: here("./src/Link.tsx") },
+      { find: /^next\/navigation$/, replacement: here("./src/server/navigation.ts") },
+      { find: /^next\/server$/, replacement: here("./src/server/next.ts") },
       // Shares lib/, the components and the styles with the desktop app, under the same "@/..." imports.
       { find: "@", replacement: here("../") },
     ],

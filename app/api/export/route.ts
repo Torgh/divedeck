@@ -4,15 +4,17 @@ import { DiveStore } from "@/lib/server/diveStore";
 import { activeBackend } from "@/lib/server/backends";
 import { assertLocal, assertSameOrigin, handle } from "@/lib/server/http";
 import { KitStore } from "@/lib/server/kitStore";
+import { takenFromPhone } from "@/lib/server/phoneChanges";
 import { phoneFileLocation, writePhoneFile } from "@/lib/server/phoneFile";
 import { TripStore } from "@/lib/server/tripStore";
 
 /** The whole log as one `.divedeck.json` file to download, for the phone app. */
 export const GET = handle(async (req) => {
   assertLocal(req);
+  const fromPhoneAt = await takenFromPhone(activeBackend());
   const [dives, trips, kit] = await Promise.all([new DiveStore().list(), new TripStore().list(), new KitStore().get()]);
   const now = new Date().toISOString();
-  return new Response(JSON.stringify(buildExport({ dives, trips, kit, units: units() }, now)), {
+  return new Response(JSON.stringify(buildExport({ dives, trips, kit, units: units(), fromPhoneAt }, now)), {
     headers: {
       "content-type": "application/json; charset=utf-8",
       "content-disposition": `attachment; filename="${exportFileName(now)}"`,

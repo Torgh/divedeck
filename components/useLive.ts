@@ -3,15 +3,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang } from "@/lib/i18n/useLang";
 import { noteAnswer, showingKeptCopy } from "./Offline";
+import { onPhone, request as send } from "./phone";
 
 type Answer<T> = { data: T } | { error: string };
 type VersionListener = (version: string) => void;
 
 const versionListeners = new Set<VersionListener>();
 let source: EventSource | null = null;
+let phoneChanges = 0;
 
 /** One connection to /api/events for the page, however many parts of it are live. */
 function onVersion(listener: VersionListener): () => void {
+  // The phone has no server to listen to: every change there is a new version.
+  const phone = onPhone();
+  if (phone) return phone.subscribe(() => listener(`phone-${++phoneChanges}`));
   versionListeners.add(listener);
   if (!source) {
     source = new EventSource("/api/events");
@@ -30,7 +35,7 @@ function onVersion(listener: VersionListener): () => void {
 
 async function request<T>(url: string): Promise<Answer<T>> {
   try {
-    const res = await fetch(url, { cache: "no-store" });
+    const res = await send(url, { cache: "no-store" });
     noteAnswer(res);
     const body = await res.json();
     return res.ok ? { data: body as T } : { error: body.error ?? `HTTP ${res.status}` };
@@ -103,7 +108,7 @@ export function useLive<T extends { version: string }>(path: string) {
 
 /** JSON request to the app's API; throws the server's error message. */
 export async function api<T>(url: string, method: string, body?: unknown): Promise<T> {
-  const res = await fetch(url, {
+  const res = await send(url, {
     method,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body ?? {}),

@@ -21,8 +21,8 @@ interface UnitsContext {
 
 const Context = createContext<UnitsContext | null>(null);
 
-/** Reads the units from Settings, or uses `fixed` ones (the phone app, from its export file). */
-export function UnitsProvider({ children, fixed }: { children: React.ReactNode; fixed?: UnitSystem }) {
+/** Reads the units from Settings, or uses `fixed` ones (the phone app, which keeps a choice with `onChoose`). */
+export function UnitsProvider({ children, fixed, onChoose }: { children: React.ReactNode; fixed?: UnitSystem; onChoose?: (system: UnitSystem) => void }) {
   const [saved, setLocal] = useState<UnitSystem>("metric");
   const system = fixed ?? saved;
   const lang = useLang();
@@ -36,9 +36,10 @@ export function UnitsProvider({ children, fixed }: { children: React.ReactNode; 
   }, [fixed]);
 
   const setSystem = useCallback(async (next: UnitSystem) => {
+    if (onChoose) return onChoose(next);
     await api("/api/settings", "PUT", { units: next });
     setLocal(next);
-  }, []);
+  }, [onChoose]);
 
   const context = useMemo<UnitsContext>(
     () => ({

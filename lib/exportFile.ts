@@ -21,12 +21,14 @@ export interface DiveDeckExport {
   dives: DiveRecord[];
   trips: TripPlan[];
   kit: Kit;
+  /** The last file from the phone the log holds (its `exportedAt`): the phone stops sending those changes. */
+  fromPhoneAt?: string;
 }
 
 export class ExportFileError extends Error {}
 
-export function buildExport(content: { dives: DiveRecord[]; trips: TripPlan[]; kit: Kit; units: UnitSystem }, now: string): DiveDeckExport {
-  return { format: EXPORT_FORMAT, version: EXPORT_VERSION, exportedAt: now, units: content.units, dives: chronological(content.dives), trips: content.trips, kit: content.kit };
+export function buildExport(content: { dives: DiveRecord[]; trips: TripPlan[]; kit: Kit; units: UnitSystem; fromPhoneAt?: string }, now: string): DiveDeckExport {
+  return { format: EXPORT_FORMAT, version: EXPORT_VERSION, exportedAt: now, units: content.units, dives: chronological(content.dives), trips: content.trips, kit: content.kit, ...(content.fromPhoneAt ? { fromPhoneAt: content.fromPhoneAt } : {}) };
 }
 
 /** "DiveDeck 2026-10-26.divedeck.json": the day of the export, so a newer file is easy to pick. */
@@ -55,5 +57,6 @@ export function readExport(json: unknown): DiveDeckExport {
     dives: chronological(dives),
     trips,
     kit: readKit(json.kit),
+    ...(typeof json.fromPhoneAt === "string" ? { fromPhoneAt: json.fromPhoneAt } : {}),
   };
 }

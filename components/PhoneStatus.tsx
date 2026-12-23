@@ -74,7 +74,7 @@ export function syncProblem(s: PhoneStatus | null): "expired" | "failed" | null 
 /** "2 new dives, 1 change" from what the phone sent. */
 export function fromPhoneSummary(lines: ImportLine[], t: ReturnType<typeof useT>): string {
   const added = lines.reduce((n, l) => n + (l.added ?? 0), 0);
-  const changes = lines.reduce((n, l) => n + (l.dives ?? 0) + (l.todos ?? 0), 0);
+  const changes = lines.reduce((n, l) => n + (l.dives ?? 0) + (l.todos ?? 0) + (l.trips ?? 0) + (l.kit ? 1 : 0), 0);
   const failed = lines.filter((l) => l.error).length;
   return [t("import.newDives", { n: added }), t("sync.changes", { n: changes }), failed ? t("import.failed", { n: failed }) : null].filter(Boolean).join(" · ");
 }

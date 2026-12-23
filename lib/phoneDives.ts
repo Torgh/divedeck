@@ -2,19 +2,21 @@
  * Dives imported on the phone, on their way to the PC. The phone keeps the original UDDF files it was
  * given and shows their dives next to the exported log until a newer export already holds them. "Send
  * to PC" puts the files in one `.divedeck.json` file, and the PC imports the originals as if they had
- * been dropped on its Import page, so a dive gets the same record on both. Since version 2 the file
- * also carries what the diver changed on the phone (lib/phoneEdits.ts), which the PC then saves.
+ * been dropped on its Import page, so a dive gets the same record on both. The file also carries what
+ * the diver changed on the phone: since version 3 as changes the PC merges into its log
+ * (phoneChanges.ts); version 2 had only details and ticks (phoneEdits.ts), still read here.
  */
 
 import { parseDiveFile } from "./diveFile";
 import { fingerprint } from "./dive";
 import { ExportFileError } from "./exportFile";
-import { countEdits, type PhoneEdits, readEdits } from "./phoneEdits";
+import { type PhoneChange, readChanges } from "./phoneChanges";
+import { type PhoneEdits, readEdits } from "./phoneEdits";
 import { chronological, type DiveRecord, newRecord } from "./record";
 import { sha256Bytes } from "./sha256";
 
 export const PHONE_DIVES_FORMAT = "divedeck/phone-dives";
-export const PHONE_DIVES_VERSION = 2;
+export const PHONE_DIVES_VERSION = 3;
 
 /** An original UDDF file imported on the phone. */
 export interface PhoneFile {
@@ -30,8 +32,9 @@ export interface PhoneDives {
   version: number;
   exportedAt: string;
   files: PhoneFile[];
-  /** What was changed on the phone (version 2). */
-  edits?: PhoneEdits;
+  /** When the export the changes were made on was written. */
+  baseAt: string;
+  changes: PhoneChange[];
 }
 
 // btoa/atob work on "binary strings"; in chunks, so a large file doesn't overflow the call stack.
@@ -92,11 +95,18 @@ export function stillOnPhone(files: PhoneFile[], exported: DiveRecord[]): PhoneF
   });
 }
 
-export function buildPhoneDives(files: PhoneFile[], now: string, edits?: PhoneEdits): PhoneDives {
-  return { format: PHONE_DIVES_FORMAT, version: PHONE_DIVES_VERSION, exportedAt: now, files, ...(edits && countEdits(edits) ? { edits } : {}) };
+export function buildPhoneDives(files: PhoneFile[], now: string, changes: PhoneChange[] = [], baseAt = ""): PhoneDives {
+  return { format: PHONE_DIVES_FORMAT, version: PHONE_DIVES_VERSION, exportedAt: now, files, baseAt, changes };
 }
 
-/** The changes made on the phone that the file carries (none in a version 1 file). */
+/** What was changed on the phone, with the times the PC needs to merge it (none before version 3). */
+export function readPhoneChanges(json: unknown): { changes: PhoneChange[]; sentAt: string; baseAt: string } {
+  const file = (isPhoneDives(json) ? json : {}) as Partial<PhoneDives>;
+  const text = (v: unknown) => (typeof v === "string" ? v : "");
+  return { changes: readChanges(file.changes), sentAt: text(file.exportedAt), baseAt: text(file.baseAt) };
+}
+
+/** The changes a version 2 file carries. */
 export function readPhoneEdits(json: unknown): PhoneEdits {
   return readEdits(isPhoneDives(json) ? (json as { edits?: unknown }).edits : undefined);
 }

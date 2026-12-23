@@ -392,22 +392,26 @@ so a dive looks the same on both. It needs Android 8.0 or newer.
   phone, tap **Import your DiveDeck file** (later *Your file → Import a newer file*) and open it from
   the Drive or OneDrive app. *Settings → On your phone* shows where the file is, writes it at once, or
   downloads a copy to send another way.
-- **What it shows:** the dashboard with what needs attention, the next trip and your totals; the dive
-  log; each dive with its score, findings, charts, metrics, debrief and details; each trip with what
-  is left to sort out, the checks before you go, the dive sites, every dive day's preparation and
-  *Ready to go* (documents with the insurer's phone, packing list, emergency card); your gear with the
-  lead each set needs; and *Plan*.
-- **Without AI, on the phone:** the dive plan and checklist, a dive's details (site, buddy, tank,
-  gas, set, lead, feel, water, notes) filled in straight after the dive, an automatic debrief written
-  from the numbers, and trip to-dos and packing ticked off.
+- **What it does:** the same as the web app, with the same pages: the dashboard, the dive log with
+  its bin, dives logged by hand, a dive's analysis, how it went, memories, details and earlier
+  versions, *Plan*, trips (to-dos, sites, packing, dive cards), gear and sets, dive sites, the
+  logbook with cards and documents, and the year. All of it can be changed on the phone, offline;
+  only the weather and sea conditions and the site map need the internet. *Your file* also exports
+  the log (CSV, UDDF) and sets the language, the units and boat mode.
+- **Without AI, on the phone:** an automatic debrief written from the numbers stands in until your
+  companion's comes from the PC. **Ask Claude** shares a question with a dive's figures (or the
+  log's) as text to the Claude app; the buddy and your notes only when you tick them.
 - **Dives on the road:** import a `.uddf` file from your dive computer's app in *Your file*; its dives
-  show at once. **Send to PC** shares one `.divedeck.json` file (Google Drive, Gmail, Quick Share…)
-  with the original files and your changes: drop it on the PC's Import page and they are in your log.
-  The phone forgets each change once an export from the PC holds it.
-- **Keep the app and the file in step:** an export from a newer DiveDeck asks for the newer app.
+  show at once.
+- **Back to the PC:** **Send to PC** shares one `.divedeck.json` file (Google Drive, Gmail, Quick
+  Share…) with the original files and your changes: drop it on the PC's Import page. Changes made on
+  both sides are merged field by field, and where both changed the same thing the later one stays.
+  The phone forgets each change once an export from the PC says it holds it.
+- **Keep the app and the PC in step:** a file from a newer DiveDeck asks for the newer app, and the
+  other way round.
 
-You still talk to your companion, choose dive sites, link logged dives to a trip and change your gear
-on the PC.
+What stays on the PC: your companion (debriefs, trip preparation, looking for dive sites), storage
+and settings.
 
 To build it you need JDK 21 and Android Studio (SDK with Android 17, API 37, and an emulator). Start an
 emulator or connect a phone with USB debugging, then:
@@ -439,8 +443,8 @@ The app's version is DiveDeck's, from `package.json`.
 credential at all. `bun run android:me` builds the same signed release for your own phone with the
 Google Drive sign-in of DiveDeck on this PC (its OAuth client and refresh token, `drive.file` scope:
 only the files DiveDeck created). That phone then fetches `DiveDeck.divedeck.json` from Drive by
-itself, on start and whenever it comes back to the front, and *Your file* has **Refresh from Google
-Drive**. The APK is named `DiveDeck-<version>-dla-mnie.apk` (`-- --out <folder>` puts it there);
+itself, on start and whenever it comes back to the front, and sends your changes back a few seconds
+after you make them; *Your file* has **Refresh from Google Drive**. The APK is named `DiveDeck-<version>-dla-mnie.apk` (`-- --out <folder>` puts it there);
 afterwards the build folders are rebuilt without the credentials. Never share that APK or build it
 in CI; if a phone with it is lost, disconnect Google Drive in DiveDeck's Settings and connect it
 again, which revokes the old token.
@@ -523,6 +527,7 @@ lib/
   views.ts       what the pages show: the log, totals, trends, to-do list, profile thumbnails; one dive
   providers.ts   how the companion runs: Claude Code, Codex, or a Claude or ChatGPT API key
   exportFile.ts, phoneDives.ts, phoneEdits.ts   the phone's file; dives and changes made on the phone
+  phoneLog.ts, phoneChanges.ts, phoneSync.ts, merge3.ts   the log on the phone, and merging it with the PC's
   logExport.ts   the log as CSV or one UDDF file
   format.ts, units.ts, measure.ts, py.ts, sha256.ts   formatting; SI units; metric or imperial;
                  Python-compatible rounding; SHA-256

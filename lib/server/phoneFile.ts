@@ -5,6 +5,7 @@ import { units } from "./config";
 import { DiveStore } from "./diveStore";
 import { readJson, writeFileAtomic } from "./files";
 import { KitStore } from "./kitStore";
+import { MERGED_FILE_NAME, takenFromPhone } from "./phoneChanges";
 import { dataDir, envVar } from "./paths";
 import { type ImportLine, importUpload } from "./phoneImport";
 import { TripStore } from "./tripStore";
@@ -57,8 +58,10 @@ async function noteStatus(change: Partial<PhoneFileStatus>, drop: (keyof PhoneFi
 /** Writes the phone's file now, from the log as it is in `backend`; the outcome is noted for the pages. */
 export async function writePhoneFile(backend: Backend, now = new Date()): Promise<void> {
   try {
+    // First, so the file never says it holds more of the phone's changes than it does.
+    const fromPhoneAt = await takenFromPhone(backend);
     const [dives, trips, kit] = await Promise.all([new DiveStore(backend).list(), new TripStore(backend).list(), new KitStore(backend).get()]);
-    const file = buildExport({ dives, trips, kit, units: units() }, now.toISOString());
+    const file = buildExport({ dives, trips, kit, units: units(), fromPhoneAt }, now.toISOString());
     await backend.write(PHONE_AREA, PHONE_FILE_NAME, JSON.stringify(file));
   } catch (err) {
     await noteStatus({ failed: { at: new Date().toISOString(), message: (err as Error).message } });
@@ -116,8 +119,8 @@ export function schedulePhoneFile(backend: Backend): void {
 
 /** The backend, telling the phone's file about every change to the dives, trips or kit. */
 export function withPhoneFile(backend: Backend): Backend {
-  const changed = (area: string) => {
-    if (area === "dives" || area === "trips" || area === "kit") schedulePhoneFile(backend);
+  const changed = (area: string, name: string) => {
+    if (area === "dives" || area === "trips" || area === "kit" || name === MERGED_FILE_NAME) schedulePhoneFile(backend);
   };
   return {
     kind: backend.kind,
@@ -126,11 +129,11 @@ export function withPhoneFile(backend: Backend): Backend {
     read: (area, name) => backend.read(area, name),
     async write(area, name, data) {
       await backend.write(area, name, data);
-      changed(area);
+      changed(area, name);
     },
     async remove(area, name) {
       await backend.remove(area, name);
-      changed(area);
+      changed(area, name);
     },
   };
 }
