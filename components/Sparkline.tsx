@@ -9,8 +9,8 @@ export function Sparkline({ depths, width = 120, height = 40 }: { depths: number
   return (
     // Stretched to the width CSS gives it (the latest-dive card), with the line kept thin.
     <svg className="sparkline" width={width} height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true">
-      <path d={`${line} L${width} ${pad} L0 ${pad} Z`} fill="var(--accent)" opacity="0.12" />
-      <path d={line} fill="none" stroke="var(--accent)" strokeWidth="1.6" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      <path d={`${line} L${width} ${pad} L0 ${pad} Z`} fill="var(--series-1)" opacity="0.12" />
+      <path d={line} fill="none" stroke="var(--series-1)" strokeWidth="1.6" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }

@@ -1,6 +1,11 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
 /**
  * The diver's dive sites on an OpenStreetMap map: a few tiles drawn in an SVG, zoomed to fit the
- * sites, one pin per site. No map library: the tiles are plain images.
+ * sites, one pin per site. As many map pixels as the screen gives it, so the names keep their size on a
+ * phone. No map library: the tiles are plain images.
  */
 
 const TILE = 256;
@@ -25,18 +30,18 @@ export function project(lat: number, lng: number, z: number): [number, number] {
 }
 
 /** The closest zoom (2–13) that shows every pin, with some room around them. */
-export function fitZoom(pins: { lat: number; lng: number }[]): number {
+export function fitZoom(pins: { lat: number; lng: number }[], w = W, h = H): number {
   for (let z = 13; z > 2; z--) {
     const xy = pins.map((p) => project(p.lat, p.lng, z));
     const xs = xy.map(([x]) => x);
     const ys = xy.map(([, y]) => y);
-    if (Math.max(...xs) - Math.min(...xs) <= W - 2 * PAD && Math.max(...ys) - Math.min(...ys) <= H - 2 * PAD) return z;
+    if (Math.max(...xs) - Math.min(...xs) <= w - 2 * PAD && Math.max(...ys) - Math.min(...ys) <= h - 2 * PAD) return z;
   }
   return 2;
 }
 
 /** About how wide a name is written beside a pin, in map pixels. */
-const textWidth = (name: string) => name.length * 6.6;
+const textWidth = (name: string) => name.length * 7;
 
 export interface PinLabel {
   x: number;
@@ -48,11 +53,11 @@ export interface PinLabel {
  * Where each pin's name goes: to its right, or to its left near the right edge; null when it would
  * cover a name already placed (the pin keeps its tooltip and its card below).
  */
-export function placeLabels(points: [number, number][], names: string[]): (PinLabel | null)[] {
+export function placeLabels(points: [number, number][], names: string[], width = W): (PinLabel | null)[] {
   const taken: { x0: number; x1: number; y0: number; y1: number }[] = [];
   return points.map(([px, py], i) => {
     const w = textWidth(names[i]);
-    const right = px + 11 + w <= W - 4;
+    const right = px + 11 + w <= width - 4;
     const x0 = right ? px + 11 : px - 11 - w;
     const box = { x0, x1: x0 + w, y0: py - 8, y1: py + 8 };
     if (box.x0 < 4 || taken.some((b) => box.x0 < b.x1 && b.x0 < box.x1 && box.y0 < b.y1 && b.y0 < box.y1)) return null;
@@ -62,31 +67,47 @@ export function placeLabels(points: [number, number][], names: string[]): (PinLa
 }
 
 export function SiteMap({ pins, label, small }: { pins: MapPin[]; label: string; small?: boolean }) {
+  const box = useRef<HTMLElement>(null);
+  const [w, setW] = useState(W);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => setW(Math.max(240, Math.round(entry.contentRect.width))));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   if (!pins.length) return null;
-  const z = fitZoom(pins);
+  // Half as high as wide, but never a strip on a phone or a wall on a wide screen.
+  const h = Math.min(420, Math.max(240, Math.round(w / 2)));
+  const z = fitZoom(pins, w, h);
   const xy = pins.map((p) => project(p.lat, p.lng, z));
   const xs = xy.map(([x]) => x);
   const ys = xy.map(([, y]) => y);
-  const left = (Math.min(...xs) + Math.max(...xs)) / 2 - W / 2;
-  const top = (Math.min(...ys) + Math.max(...ys)) / 2 - H / 2;
+  const left = (Math.min(...xs) + Math.max(...xs)) / 2 - w / 2;
+  const top = (Math.min(...ys) + Math.max(...ys)) / 2 - h / 2;
   const n = 2 ** z;
   const tiles: { x: number; y: number; href: string }[] = [];
-  for (let tx = Math.floor(left / TILE); tx <= Math.floor((left + W) / TILE); tx++)
-    for (let ty = Math.max(0, Math.floor(top / TILE)); ty <= Math.min(n - 1, Math.floor((top + H) / TILE)); ty++)
+  for (let tx = Math.floor(left / TILE); tx <= Math.floor((left + w) / TILE); tx++)
+    for (let ty = Math.max(0, Math.floor(top / TILE)); ty <= Math.min(n - 1, Math.floor((top + h) / TILE)); ty++)
       tiles.push({ x: tx * TILE - left, y: ty * TILE - top, href: `https://tile.openstreetmap.org/${z}/${((tx % n) + n) % n}/${ty}.png` });
   const labels = placeLabels(
     xy.map(([x, y]) => [x - left, y - top]),
     pins.map((p) => p.name),
+    w,
   );
   return (
-    <figure className={`site-map ${small ? "small" : ""}`}>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
-        {tiles.map((t) => (
-          <image key={`${t.x},${t.y}`} href={t.href} x={t.x} y={t.y} width={TILE} height={TILE} />
-        ))}
+    <figure ref={box} className={`site-map ${small ? "small" : ""}`}>
+      <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label}>
+        <g className="site-tiles">
+          {tiles.map((t) => (
+            <image key={`${t.x},${t.y}`} href={t.href} x={t.x} y={t.y} width={TILE} height={TILE} />
+          ))}
+        </g>
         {pins.map((p, i) => (
           <a key={p.key} href={p.href}>
             <title>{p.name}</title>
+            {/* Room for a finger around the pin. */}
+            <circle cx={xy[i][0] - left} cy={xy[i][1] - top} r={16} fill="transparent" />
             <circle cx={xy[i][0] - left} cy={xy[i][1] - top} r={7} className="site-pin" />
             {labels[i] && (
               <text x={labels[i].x} y={labels[i].y} textAnchor={labels[i].anchor} className="site-pin-label">

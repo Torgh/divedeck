@@ -74,7 +74,7 @@ export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRec
   const [tank, setTank_] = useState(String(setTank ?? last?.dive.tanks[0]?.volumeL ?? 12));
   const [start, setStart] = useState("200");
   const [useBottom, setUseBottom] = useState(false);
-  const [rmvText, setRmvText] = useState(rmvLog !== null ? String(Math.round(rmvLog * 10) / 10) : "");
+  const [rmvText, setRmvText] = useState(rmvLog !== null ? formatNumber(rmvLog, 1, "", lang) : "");
   const rmv = useBottom && bottomLog !== null ? bottomLog : num(rmvText);
 
   const mix = parseGas(gas);
@@ -82,8 +82,9 @@ export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRec
   const tankL = num(tank);
   const startBar = num(start);
   const plan = mix && depthM && tankL && startBar && rmv ? planGas({ depthM, tankL, startBar, rmvLMin: rmv, o2: mix.o2, he: mix.he }) : null;
+  // The gas is worked out above from the fields here: a second plan from the log's last tank would contradict it.
   // The React Compiler keeps these from being worked out again on every keystroke elsewhere.
-  const prep = prepareDive(records, { site: site.trim() || undefined, maxDepthM: depthM ?? undefined, gas }, now, lang);
+  const prep = prepareDive(records, { site: site.trim() || undefined, maxDepthM: depthM ?? undefined, gas }, now, lang, { gasNote: false });
   const siteWater = waterOf(kit, {}, site)?.water;
   const water = siteWater ?? set?.water ?? "salt";
   // Neither the site nor the set says: salt water is taken, which needs the most lead.
@@ -142,11 +143,11 @@ export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRec
             ))}
           </datalist>
         </label>
-        <label>
+        <label className="short">
           {t("plan.depth")}
           <input value={depth} onChange={(e) => setDepth(e.target.value)} inputMode="decimal" />
         </label>
-        <label>
+        <label className="short">
           {t("plan.gas")}
           <input value={gas} onChange={(e) => setGas(e.target.value)} placeholder="air, EAN32" />
         </label>
@@ -169,11 +170,11 @@ export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRec
             ))}
           </select>
         </label>
-        <label>
+        <label className="short">
           {t("plan.tank")}
           <input value={tank} onChange={(e) => setTank_(e.target.value)} inputMode="decimal" />
         </label>
-        <label>
+        <label className="short">
           {t("plan.start")}
           <input value={start} onChange={(e) => setStart(e.target.value)} inputMode="numeric" />
         </label>
@@ -209,7 +210,11 @@ export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRec
             </div>
             <div className="kv">
               <span>{t("plan.atDepth", { depth: n(depthM) })}</span>
-              <strong>{t("plan.atDepthValue", { lmin: n(plan.atDepthLMin), min: plan.minutesAtDepth })}</strong>
+              <strong>{t("plan.atDepthValue", { lmin: n(plan.atDepthLMin) })}</strong>
+            </div>
+            <div className="kv">
+              <span>{t("plan.gasLasts")}</span>
+              <strong>{t("plan.gasLastsValue", { min: plan.minutesAtDepth })}</strong>
             </div>
             <span className="foot">
               {t("plan.rockBottomHelp", { depth: n(depthM), litres: plan.rockBottomL, shared: n(plan.sharedRmvLMin, 0), rate: ASCENT_RATE_M_MIN })} {t("plan.turnHelp")}

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { fingerprint } from "./dive";
+import { prepareDive } from "./prep";
 import { type DiveRecord, RECORD_FORMAT } from "./record";
 import { parseUddf } from "./uddf";
 import { diveView, logView, sparkline } from "./views";
@@ -80,6 +81,19 @@ describe("diveView", () => {
       // A stop of three minutes or more always shows; the bands never add up to more than was counted.
       if (view.metrics.safetyStopS >= 180) expect(view.safetyStops.length).toBeGreaterThan(0);
       expect(stopped).toBeLessThanOrEqual(view.metrics.safetyStopS + 60);
+    }
+  });
+});
+
+describe("problems that come back", () => {
+  it("are counted alike on the dashboard and in the plan", () => {
+    const recurring = prepareDive(sample, {}, new Date("2027-01-01T00:00:00Z")).recurringIssues;
+    const notes = logView(sample).insights.filter((f) => f.title.startsWith("Recurring issue: "));
+    expect(notes.length).toBeGreaterThan(0);
+    for (const note of notes) {
+      const same = recurring.find((r) => note.title === `Recurring issue: ${r.title}`);
+      expect(same).toBeDefined();
+      expect(note.detail).toContain(`Appeared in ${same!.dives} of your last ${same!.of} dives.`);
     }
   });
 });

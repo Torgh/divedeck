@@ -5,6 +5,7 @@ import { formatNumber } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import type { DiveView } from "@/lib/views";
 import { LineChart } from "./LineChart";
+import { useOpenTabInView } from "./Tabs";
 import { useUnits } from "./Units";
 
 /** A phone's width, where the charts become tabs (the same breakpoint as the tab bar). */
@@ -31,6 +32,7 @@ export function ProfileCharts({ view }: { view: DiveView }) {
   // A stretch of the dive chosen by dragging across a chart (indexes into the profile).
   const [range, setRange] = useState<[number, number] | null>(null);
   const narrow = useNarrow();
+  const chartTabs = useOpenTabInView(tab);
   const { show, value, unit } = useUnits();
   const t = useT();
   const lang = useLang();
@@ -40,7 +42,7 @@ export function ProfileCharts({ view }: { view: DiveView }) {
   const { profile } = view;
   const x = profile.map((p) => p.tMin);
   const has = (key: "tankBar" | "ppo2" | "tempC" | "ceilingM") => profile.some((p) => p[key] !== null);
-  const shared = { x, formatX: minutes, xUnit: t("charts.time"), hover, onHover: setHover, labelMargin: true, selection: range, onSelect: setRange };
+  const shared = { x, formatX: minutes, xUnit: t("charts.time"), hover, onHover: setHover, labelMargin: !narrow, selection: range, onSelect: setRange };
   const ascent = (i: number) => [{ label: t("charts.ascentRate"), value: show("speed", Math.max(0, profile[i].ascentMMin)) }];
 
   if (!profile.length) return <p className="muted">{t("charts.noProfile")}</p>;
@@ -49,7 +51,7 @@ export function ProfileCharts({ view }: { view: DiveView }) {
   return (
     <div className="stack">
       {narrow && charts.length > 1 && (
-        <div className="tabs chart-tabs" role="tablist" aria-label={t("charts.charts")}>
+        <div className="tabs chart-tabs" role="tablist" ref={chartTabs} aria-label={t("charts.charts")}>
           {charts.map((key) => (
             <button key={key} type="button" role="tab" aria-selected={showing(key)} onClick={() => setTab(key)}>
               {t(`charts.tab.${key}`)}
@@ -74,7 +76,7 @@ export function ProfileCharts({ view }: { view: DiveView }) {
             ]}
             bands={[
               ...view.fastAscents.map((a) => ({ from: a.fromMin, to: a.toMin, label: t("charts.fastAscent"), color: "var(--serious)" })),
-              ...view.safetyStops.map((a) => ({ from: a.fromMin, to: a.toMin, label: t("charts.safetyStop"), color: "var(--good)" })),
+              ...view.safetyStops.map((a) => ({ from: a.fromMin, to: a.toMin, label: t(narrow ? "charts.safetyStopShort" : "charts.safetyStop"), color: "var(--good)" })),
             ].sort((a, b) => a.from - b.from)}
             markers={view.gasSwitches.map((g) => ({ x: g.tMin, label: `→ ${g.gas}` }))}
             extraRows={ascent}

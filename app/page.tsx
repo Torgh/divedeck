@@ -329,7 +329,7 @@ function ProgressChart({ p }: { p: ProgressSeries }) {
   const limit = to(10);
   return (
     <div className="card">
-      <div className="chart-head">
+      <div className="chart-head stacked">
         <h3>{title}</h3>
         <TrendNote p={p} />
       </div>

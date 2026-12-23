@@ -4,7 +4,7 @@ import { Icon } from "@/components/Icons";
 import { Glyph } from "@/components/NavIcons";
 import { UnitsProvider } from "@/components/Units";
 import { readExport } from "@/lib/exportFile";
-import { formatDate, localTime } from "@/lib/format";
+import { formatShortDate, localTime } from "@/lib/format";
 import type { Key } from "@/lib/i18n";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import { exportName, logCsv, logUddf } from "@/lib/logExport";
@@ -16,7 +16,7 @@ import { ScreenError } from "./ScreenError";
 import { Home } from "./screens/home";
 import { Welcome } from "./screens/welcome";
 import { shareFile } from "./share";
-import { PULL_PX, useBackButton, useBoatMode, useInScreenLinks, usePhoneUnits, usePullToRefresh, useScrollToPlace } from "./shell";
+import { PULL_PX, useBackButton, useBoatMode, useInScreenLinks, usePhoneUnits, usePullToRefresh, useScrollToPlace, useSystemBars } from "./shell";
 import { go, useHashPath } from "./useHashPath";
 
 // The home screen comes with the app; the others load when first opened, so the app starts on less
@@ -101,6 +101,7 @@ export function App() {
   useBackButton(path, () => setNow(new Date()));
   useScrollToPlace(path, anchor);
   useInScreenLinks();
+  useSystemBars();
 
   useEffect(() => {
     if (!notice) return;
@@ -344,7 +345,7 @@ export function App() {
                     <span className="dot good" />
                     <strong>{t("nav.offline")}</strong>
                   </span>
-                  <span>{t("phone.exported", { date: formatDate(localTime(log.pc.exportedAt), false, lang) })}</span>
+                  <span>{t("phone.exported", { date: formatShortDate(localTime(log.pc.exportedAt), undefined, lang) })}</span>
                 </>
               )}
               <span className="chevron" aria-hidden="true">

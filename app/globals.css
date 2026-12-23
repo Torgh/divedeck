@@ -1,14 +1,16 @@
 :root {
   color-scheme: light;
-  --bg: #f9f9f7;
-  --surface: #fcfcfb;
+  --bg: #f1f5f8;
+  --surface: #ffffff;
   --raised: #ffffff;
-  --fg: #0b0b0b;
-  --fg-2: #52514e;
-  --muted: #6f6d68;
-  --border: rgba(11, 11, 11, 0.1);
-  --grid: #e1e0d9;
-  --axis: #c3c2b7;
+  --fg: #0b1419;
+  --fg-2: #46535c;
+  --muted: #5c6972;
+  --border: rgba(11, 20, 25, 0.12);
+  --grid: #dde4e9;
+  --axis: #bccad3;
+  /* The edge of a field to fill in: stands out 3:1 from the card (WCAG 1.4.11). */
+  --field: #7d8a94;
   --accent: #0e7490;
   --accent-wash: rgba(14, 116, 144, 0.08);
   --on-accent: #ffffff;
@@ -26,75 +28,90 @@
   --radius-m: 10px;
   --radius-l: 14px;
   --shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
-  /* Chart series (validated: scripts/validate_palette.js, light surface #fcfcfb). */
-  --series-1: #2a78d6;
+  /* Chart series (validated: scripts/validate_palette.js, against each
+     theme's surface). The profile is this colour in lists and charts alike. */
+  --series-1: #0b7fa0;
   --series-2: #eb6834;
-  --series-muted: #898781;
+  --series-muted: #84919a;
   /* Status: never used for a series; always shown with an icon and a label. */
   --good: #0ca30c;
   --good-text: #006300;
   --warning: #fab219;
   --serious: #ec835a;
-  --critical: #d03b3b;
-  --info: #2a78d6;
+  --critical: #c93434;
+  --info: #2368c4;
   --warning-text: #7a4a00;
   --warning-wash: #fef3c7;
   --good-wash: #dcfce7;
   --good-line: #86efac;
+  --map-filter: none;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) {
     color-scheme: dark;
-    --bg: #0d0d0d;
-    --surface: #1a1a19;
-    --raised: #222220;
-    --fg: #f0efec;
-    --fg-2: #c3c2b7;
-    --muted: #9a9890;
-    --border: rgba(255, 255, 255, 0.1);
-    --grid: #2c2c2a;
-    --axis: #383835;
+    --bg: #0a1218;
+    --surface: #121c24;
+    --raised: #1a2731;
+    --fg: #e8eef2;
+    --fg-2: #b9c6cf;
+    --muted: #8fa1ad;
+    --border: rgba(200, 225, 240, 0.13);
+    --grid: #22303a;
+    --axis: #3b4d59;
+    --field: #667b89;
     --accent: #2bb8cc;
     --accent-wash: rgba(43, 184, 204, 0.12);
     --on-accent: #062433;
     --accent-2: #fb923c;
     --shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
-    --series-1: #3987e5;
+    --series-1: #1a9fb3;
     --series-2: #d95926;
-    --good-text: #0ca30c;
-    --info: #3987e5;
+    --good: #22b455;
+    --good-text: #4ade80;
+    --critical: #f27a7a;
+    --info: #6aaaf5;
     --warning-text: #fab219;
     --warning-wash: rgba(250, 178, 25, 0.12);
-    --good-wash: rgba(12, 163, 12, 0.14);
-    --good-line: rgba(12, 163, 12, 0.5);
+    --good-wash: rgba(74, 222, 128, 0.12);
+    --good-line: rgba(74, 222, 128, 0.4);
+    /* The map's tiles are light: turned dark, with the water still blue. */
+    --map-filter: grayscale(1) invert(1) contrast(0.85) brightness(0.8) sepia(1) hue-rotate(168deg) saturate(1.3);
   }
 }
 
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #0d0d0d;
-  --surface: #1a1a19;
-  --raised: #222220;
-  --fg: #f0efec;
-  --fg-2: #c3c2b7;
-  --muted: #9a9890;
-  --border: rgba(255, 255, 255, 0.1);
-  --grid: #2c2c2a;
-  --axis: #383835;
-  --accent: #2bb8cc;
-  --accent-wash: rgba(43, 184, 204, 0.12);
-  --on-accent: #062433;
-  --accent-2: #fb923c;
-  --shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
-  --series-1: #3987e5;
-  --series-2: #d95926;
-  --good-text: #0ca30c;
-  --info: #3987e5;
-  --warning-text: #fab219;
-  --warning-wash: rgba(250, 178, 25, 0.12);
-  --good-wash: rgba(12, 163, 12, 0.14);
-  --good-line: rgba(12, 163, 12, 0.5);
+/* The same, for dark chosen in Settings (lib/theme.test.ts keeps the two alike). Paper stays light. */
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0a1218;
+    --surface: #121c24;
+    --raised: #1a2731;
+    --fg: #e8eef2;
+    --fg-2: #b9c6cf;
+    --muted: #8fa1ad;
+    --border: rgba(200, 225, 240, 0.13);
+    --grid: #22303a;
+    --axis: #3b4d59;
+    --field: #667b89;
+    --accent: #2bb8cc;
+    --accent-wash: rgba(43, 184, 204, 0.12);
+    --on-accent: #062433;
+    --accent-2: #fb923c;
+    --shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+    --series-1: #1a9fb3;
+    --series-2: #d95926;
+    --good: #22b455;
+    --good-text: #4ade80;
+    --critical: #f27a7a;
+    --info: #6aaaf5;
+    --warning-text: #fab219;
+    --warning-wash: rgba(250, 178, 25, 0.12);
+    --good-wash: rgba(74, 222, 128, 0.12);
+    --good-line: rgba(74, 222, 128, 0.4);
+    /* The map's tiles are light: turned dark, with the water still blue. */
+    --map-filter: grayscale(1) invert(1) contrast(0.85) brightness(0.8) sepia(1) hue-rotate(168deg) saturate(1.3);
+  }
 }
 
 * {
@@ -142,6 +159,21 @@ textarea,
 select {
   font: inherit;
   color: inherit;
+}
+
+/* Every field looks like DiveDeck's, not the browser's; :where() lets any rule below change it. */
+:root {
+  accent-color: var(--accent);
+}
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), textarea, select) {
+  border: 1px solid var(--field);
+  border-radius: var(--radius-s);
+  background: var(--raised);
+  padding: 0.4rem 0.65rem;
+}
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
 }
 
 .app {
@@ -242,7 +274,7 @@ main.page {
 }
 .nav .nav-group-label {
   padding: 0.9rem 0.75rem 0.2rem;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -319,7 +351,7 @@ main.page {
     gap: 0.15rem;
     min-height: 60px;
     padding: var(--space-1) 0.1rem;
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     text-align: center;
     white-space: nowrap;
   }
@@ -328,7 +360,9 @@ main.page {
     background: none;
     color: var(--accent);
   }
-  .nav > a.link[aria-current="page"] svg {
+  .nav > a.link[aria-current="page"] svg,
+  .nav .more[aria-current="page"] svg,
+  .nav .more[aria-expanded="true"] svg {
     box-sizing: content-box;
     padding: 3px 16px;
     border-radius: 999px;
@@ -344,14 +378,13 @@ main.page {
     background: none;
     color: var(--fg-2);
     font: inherit;
-    font-size: 0.72rem;
+    font-size: 0.8rem;
     border-radius: 8px;
     cursor: pointer;
   }
   .nav .more[aria-current="page"],
   .nav .more[aria-expanded="true"] {
-    background: var(--accent-wash);
-    color: var(--fg);
+    color: var(--accent);
   }
   /* More: the other pages, in a panel over the tab bar. */
   .nav .more-links {
@@ -592,7 +625,7 @@ table.log tbody tr:hover {
 
 .form input,
 .form textarea {
-  border: 1px solid var(--axis);
+  border: 1px solid var(--field);
   background: var(--raised);
   border-radius: 8px;
   padding: 0.4rem 0.65rem;
@@ -637,7 +670,7 @@ table.log tbody tr:hover {
   border-color: color-mix(in srgb, var(--critical) 45%, transparent);
 }
 .button.danger:hover {
-  background: rgba(208, 59, 59, 0.08);
+  background: color-mix(in srgb, var(--critical) 10%, transparent);
 }
 
 /* A checkbox with its label and a note, outside a form. */
@@ -737,12 +770,12 @@ table.log tbody tr:hover {
   list-style: none;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--border, #e2e1dc);
+  border: 1px solid var(--border);
   border-radius: var(--radius-m);
   background: var(--surface);
 }
 .attention li + li {
-  border-top: 1px solid var(--border, #e2e1dc);
+  border-top: 1px solid var(--border);
 }
 .attention a {
   display: block;
@@ -802,11 +835,14 @@ table.log tbody tr:hover {
   stroke: #fff;
   stroke-width: 2.5;
 }
+.site-tiles {
+  filter: var(--map-filter);
+}
 .site-map.small {
   max-width: 22rem;
 }
 .site-pin-label {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   fill: var(--fg);
   stroke: var(--surface);
@@ -882,7 +918,7 @@ table.log tbody tr:hover {
 }
 .small-input {
   max-width: 14rem;
-  border: 1px solid var(--axis);
+  border: 1px solid var(--field);
   background: var(--raised);
   border-radius: 8px;
   padding: 0.3rem 0.6rem;
@@ -968,7 +1004,7 @@ table.log tbody tr:hover {
 .field-row input {
   min-width: min(18rem, 100%);
   min-height: 44px;
-  border: 1px solid var(--axis);
+  border: 1px solid var(--field);
   background: var(--raised);
   border-radius: 8px;
   padding: 0.4rem 0.65rem;
@@ -988,7 +1024,7 @@ table.log tbody tr:hover {
 .error {
   border-left: 3px solid var(--critical);
   padding: 0.6rem 0.8rem;
-  background: rgba(208, 59, 59, 0.08);
+  background: color-mix(in srgb, var(--critical) 10%, transparent);
   border-radius: 0 8px 8px 0;
 }
 
@@ -1038,6 +1074,12 @@ table.log tbody tr:hover {
 .chart .marker-label {
   fill: var(--fg-2);
   font-size: 11px;
+}
+.chart .band-label {
+  stroke: var(--surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  paint-order: stroke;
 }
 
 .chart-head {
@@ -1168,6 +1210,23 @@ details.table-view .table-scroll {
   }
 }
 
+/* A phone: a page's buttons share one line, long labels on two. */
+@media (max-width: 560px) {
+  .page-actions {
+    flex-wrap: nowrap;
+    width: 100%;
+    gap: var(--space-2);
+  }
+  .page-actions .button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: var(--space-1) var(--space-2);
+    font-size: 0.9rem;
+    line-height: 1.25;
+    text-align: center;
+  }
+}
+
 /* Dashboard */
 .trip-cards {
   display: grid;
@@ -1290,14 +1349,14 @@ details.table-view .table-scroll {
   width: 7rem;
   min-height: 44px;
   padding: 0 0.65rem;
-  border: 1px solid var(--axis);
+  border: 1px solid var(--field);
   border-radius: 8px;
   background: var(--raised);
 }
 
 .badge.critical {
   color: var(--critical);
-  background: rgba(208, 59, 59, 0.08);
+  background: color-mix(in srgb, var(--critical) 10%, transparent);
   border-color: var(--critical);
 }
 
@@ -1575,7 +1634,7 @@ details.table-view .table-scroll {
   width: 100%;
   min-height: 44px;
   padding: 0 0.8rem;
-  border: 1px solid var(--axis);
+  border: 1px solid var(--field);
   border-radius: 10px;
   background: var(--raised);
 }
@@ -1604,7 +1663,7 @@ details.table-view .table-scroll {
 }
 
 .chip .count {
-  opacity: 0.75;
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1746,7 +1805,7 @@ a.dive-row:hover {
   max-height: 12rem;
   resize: vertical;
   padding: 0.6rem 0.8rem;
-  border: 1px solid var(--axis);
+  border: 1px solid var(--field);
   border-radius: 12px;
   background: var(--raised);
 }
@@ -1898,7 +1957,7 @@ ul.parts strong {
 
 .form select {
   min-height: 44px;
-  border: 1px solid var(--axis);
+  border: 1px solid var(--field);
   background: var(--raised);
   border-radius: 8px;
   padding: 0 0.5rem;
@@ -1925,13 +1984,15 @@ ul.parts strong {
   }
 }
 
-:root[data-theme="dark"] {
-  --floats: #3987e5;
-  --floats-text: #7fb2f0;
-  --floats-wash: rgba(57, 135, 229, 0.16);
-  --sinks: #d95926;
-  --sinks-text: #f0a07c;
-  --sinks-wash: rgba(217, 89, 38, 0.16);
+@media screen {
+  :root[data-theme="dark"] {
+    --floats: #3987e5;
+    --floats-text: #7fb2f0;
+    --floats-wash: rgba(57, 135, 229, 0.16);
+    --sinks: #d95926;
+    --sinks-text: #f0a07c;
+    --sinks-wash: rgba(217, 89, 38, 0.16);
+  }
 }
 
 .button.small {
@@ -1944,7 +2005,7 @@ ul.parts strong {
   width: 6rem;
   min-height: 40px;
   padding: 0 0.6rem;
-  border: 1px solid var(--axis);
+  border: 1px solid var(--field);
   border-radius: 8px;
   background: var(--raised);
 }
@@ -1970,6 +2031,16 @@ ul.parts strong {
 .set-tabs {
   margin: 0;
   flex-wrap: wrap;
+}
+/* A phone: the sets on one line that scrolls sideways. */
+@media (max-width: 760px) {
+  .set-tabs {
+    flex-wrap: nowrap;
+  }
+  .set-tabs button {
+    flex: none;
+    white-space: nowrap;
+  }
 }
 
 .set-tabs .new-set {
@@ -2086,7 +2157,7 @@ ul.balance-rows .value {
 }
 
 .tag {
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   color: var(--muted);
   border: 1px dashed var(--series-muted);
   border-radius: 999px;
@@ -2547,6 +2618,7 @@ a.tile:hover::after {
 /* Dashboard: the next trip and the latest dive side by side on a wide screen. */
 .dash-top {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
 @media (min-width: 1100px) {
@@ -2613,7 +2685,7 @@ a.latest-dive:hover {
 .sort-select {
   display: none;
 }
-@media (max-width: 1099px) {
+@media (max-width: 1239px) {
   .sort-select {
     display: flex;
     align-items: center;
@@ -2623,17 +2695,50 @@ a.latest-dive:hover {
   }
   .sort-select select {
     min-height: 40px;
-    border: 1px solid var(--axis);
+    border: 1px solid var(--field);
     background: var(--raised);
     border-radius: var(--radius-s);
     padding: 0 var(--space-2);
   }
 }
+/* A phone: search and sort on one line, the filters on one that scrolls sideways to the screen's edge. */
+@media (max-width: 760px) {
+  .toolbar {
+    gap: var(--space-2);
+  }
+  .toolbar .search {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .toolbar .sort-select .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .toolbar .sort-select select {
+    min-height: 44px;
+    max-width: 9.5rem;
+  }
+  .toolbar .chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-inline: calc(-1 * var(--space-4));
+    flex: 0 0 calc(100% + 2 * var(--space-4));
+    padding: 4px var(--space-4);
+  }
+  .toolbar .chip {
+    flex: none;
+  }
+}
 
-/* On a wide screen the log is a table: one column per figure, sortable from the head. */
-@media (min-width: 1100px) {
+/* On a wide screen the log is a table: one column per figure, sortable from the head. Narrower, the score has no room. */
+@media (min-width: 1240px) {
   .dive-list {
-    --cols: 3rem 96px minmax(8rem, 1.4fr) 8.5rem 5rem 4.5rem minmax(5rem, 0.6fr) 13rem 3rem;
+    --cols: 2.5rem 96px minmax(7rem, 1fr) 8.5rem 4.6rem 3.6rem minmax(7.6rem, 0.6fr) 13rem 2.5rem;
     gap: 0;
     background: var(--surface);
     border: 1px solid var(--border);
@@ -2887,7 +2992,7 @@ summary:focus-visible,
   gap: var(--space-3);
   cursor: pointer;
 }
-.switch-row input {
+.switch-row input[type="checkbox"] {
   flex: none;
   width: 22px;
   height: 22px;
@@ -2927,4 +3032,180 @@ summary:focus-visible,
 .trip-dives .button[aria-pressed="true"] {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+/* Ticks and choices in the theme's colours: the browser's own are a warm grey in dark mode. */
+input[type="checkbox"],
+input[type="radio"] {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 1.5px solid var(--field);
+  border-radius: 4px;
+  background: var(--raised);
+  vertical-align: middle;
+  cursor: pointer;
+}
+input[type="radio"] {
+  border-radius: 50%;
+}
+input[type="checkbox"]:checked,
+input[type="radio"]:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+input[type="checkbox"]:checked::before {
+  content: "";
+  width: 0.32rem;
+  height: 0.62rem;
+  border: solid var(--on-accent);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+input[type="radio"]:checked::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--on-accent);
+}
+input[type="checkbox"]:disabled,
+input[type="radio"]:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+/* Paper drops backgrounds, and forced colours replace them: the browser's own there. */
+@media print {
+  input[type="checkbox"],
+  input[type="radio"] {
+    appearance: auto;
+  }
+}
+@media (forced-colors: active) {
+  input[type="checkbox"],
+  input[type="radio"] {
+    appearance: auto;
+  }
+}
+
+/* A link on the accent's wash needs a little more ink than on a card. */
+.notice a {
+  color: color-mix(in srgb, var(--accent) 80%, var(--fg));
+}
+
+/* Species seen on the dive: a list to take from, not filters switched on. */
+.chip.life {
+  border-color: transparent;
+  background: var(--accent-wash);
+  color: var(--fg);
+}
+
+/* Rows with a button at their end: it stays on the row, the text wraps beside it. */
+.row-list.with-action li {
+  flex-wrap: nowrap;
+}
+.row-list.with-action li > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.row-list.with-action li > .button {
+  flex: none;
+}
+
+/* Tiles with a longer figure ("23.4 → 16.2 L/min"). */
+.tiles.roomy {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+/* A phone: short fields two to a line, and rows to tick big enough for wet fingers. */
+@media (max-width: 560px) {
+  .form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .form > * {
+    grid-column: 1 / -1;
+  }
+  .form > label.short {
+    grid-column: auto;
+    justify-content: flex-end;
+  }
+  .form > label.short > :is(input, select) {
+    width: 100%;
+    min-width: 0;
+  }
+}
+@media (max-width: 760px) {
+  .pack-list .check-row,
+  ul.todos label {
+    align-items: center;
+    min-height: 44px;
+  }
+  .pack-list .check-row input,
+  ul.todos input[type="checkbox"] {
+    margin-block: 0;
+  }
+  ul.todos li {
+    padding: 0;
+  }
+  .ready-section > summary {
+    min-height: 44px;
+  }
+}
+
+/* A card's texts are spaced by its stack alone, not also by the browser's margins. */
+:where(.stack) > p,
+:where(.stack) > h2,
+:where(.stack) > h3 {
+  margin-block: 0;
+}
+
+/* Tabs that go on past the edge fade out there. */
+.tabs[data-more-right] {
+  mask-image: linear-gradient(to left, transparent, #000 3rem);
+}
+.tabs[data-more-left] {
+  mask-image: linear-gradient(to right, transparent, #000 3rem);
+}
+.tabs[data-more-left][data-more-right] {
+  mask-image: linear-gradient(to right, transparent, #000 3rem, #000 calc(100% - 3rem), transparent);
+}
+
+/* A reference line's label on the line itself, readable over the data. */
+.chart .ref-label.on-line {
+  stroke: var(--surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+/* Title and trend one under the other, so charts side by side start at the same height. */
+.chart-head.stacked {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+}
+
+/* Names and links need more room than a number. */
+.small-input.wide {
+  width: 100%;
+  max-width: 24rem;
+}
+.row.fields > input {
+  flex: 1 1 11rem;
+  min-width: 0;
+  max-width: 24rem;
+  min-height: 40px;
+}
+
+/* The card a to-do is about, clear of the next to-do's line. */
+@media (max-width: 760px) {
+  ul.todos li:has(.todo-card) {
+    row-gap: 0;
+    padding-bottom: 0.6rem;
+  }
 }

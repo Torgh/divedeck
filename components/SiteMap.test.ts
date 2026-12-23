@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { placeLabels, SiteMap } from "./SiteMap";
+import { fitZoom, placeLabels, SiteMap } from "./SiteMap";
 
 describe("pin labels", () => {
   it("writes a name right of its pin, left near the edge, and skips one that would cover another", () => {
@@ -28,5 +28,11 @@ describe("pin labels", () => {
     const html = renderToStaticMarkup(createElement(SiteMap, { label: "Map", small: true, pins: [{ key: "d", name: "Deepspot", lat: 51.98, lng: 20.52, href: "#d" }] }));
     expect(html).toContain('class="site-map small"');
     expect(html).toContain('class="site-pin-label">Deepspot</text>');
+  });
+
+  it("fits a phone's narrow map: zoomed out for the pins, names kept inside", () => {
+    const pins = [{ lat: 54.3, lng: 22.8 }, { lat: 28.5, lng: 34.5 }];
+    expect(fitZoom(pins, 320, 240)).toBeLessThan(fitZoom(pins, 960, 420));
+    expect(placeLabels([[300, 100]], ["Koparki"], 320)[0]?.anchor).toBe("end");
   });
 });

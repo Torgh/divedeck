@@ -1,3 +1,4 @@
+import { ThemePicker } from "@/components/ThemePicker";
 import { UnitsPicker } from "@/components/UnitsPicker";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import type { DiveDeckExport } from "@/lib/exportFile";
@@ -53,7 +54,7 @@ export function FileScreen({
               date: at(log.exportedAt),
               dives: t("log.count", { n: log.dives.length }),
               trips: t("phone.trips", { n: log.trips.length }),
-              units: log.units,
+              units: t(log.units === "imperial" ? "phone.unitsImperial" : "phone.unitsMetric"),
             }),
             { b: (s) => <strong>{s}</strong> },
           )}
@@ -123,6 +124,7 @@ export function FileScreen({
         </div>
       </section>
       <LanguagePicker phone />
+      <ThemePicker phone />
       <UnitsPicker />
       <section className="card stack" aria-labelledby="boat-h">
         <h2 id="boat-h" style={{ margin: 0 }}>

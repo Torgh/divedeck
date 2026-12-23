@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useUnits } from "@/components/Units";
+import { formatDate } from "@/lib/format";
 import { serviceDue } from "@/lib/gearService";
 import type { T } from "@/lib/i18n";
-import { useT } from "@/lib/i18n/useLang";
+import { useLang, useT } from "@/lib/i18n/useLang";
 import type { GearItem } from "@/lib/kit";
 import type { Part } from "@/lib/weighting";
 import { BuoyancyPill, KindIcon } from "./shared";
@@ -43,6 +44,7 @@ function typeLine(item: GearItem, t: T): string {
 export function GearCard({ item, part, onEdit, action }: { item: GearItem; part: Part | undefined; onEdit?: () => void; action?: React.ReactNode }) {
   const { show } = useUnits();
   const t = useT();
+  const lang = useLang();
   const list = chips(item, (kg) => show("weight", kg), t);
   const due = item.rented ? null : serviceDue(item);
   const [today] = useState(() => new Date().toISOString().slice(0, 10));
@@ -60,7 +62,7 @@ export function GearCard({ item, part, onEdit, action }: { item: GearItem; part:
       </div>
       {due && (
         <div className={due < today ? "notice warning" : "muted"} style={{ fontSize: "0.85rem" }}>
-          {t(due < today ? "gear.card.serviceOverdue" : "gear.card.serviceDue", { date: due })}
+          {t(due < today ? "gear.card.serviceOverdue" : "gear.card.serviceDue", { date: formatDate(due, false, lang) })}
         </div>
       )}
       {list.length > 0 && (

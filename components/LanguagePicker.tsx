@@ -27,7 +27,7 @@ export function LanguagePicker({ phone = false, compact = false }: { phone?: boo
       </div>
     );
   return (
-    <div className="card stack">
+    <div className="card stack" id="language">
       <h2>{t("language.title")}</h2>
       {choice}
       <p className="muted" style={{ margin: 0 }}>

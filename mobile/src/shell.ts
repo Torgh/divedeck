@@ -1,7 +1,9 @@
 import { App as NativeApp } from "@capacitor/app";
+import { SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { UnitSystem } from "@/lib/measure";
 import { hashOf } from "@/components/phone";
+import { useTheme } from "@/components/useTheme";
 import { go } from "./useHashPath";
 
 /**
@@ -34,6 +36,16 @@ export function useBoatMode(): [boolean, (on: boolean) => void] {
     setBoatRaw(on);
   };
   return [boat, setBoat];
+}
+
+/** Android's clock and battery stay readable over a theme chosen in the app, whatever the phone's own is. */
+export function useSystemBars() {
+  const theme = useTheme();
+  useEffect(() => {
+    const style = theme === "dark" ? SystemBarsStyle.Dark : theme === "light" ? SystemBarsStyle.Light : SystemBarsStyle.Default;
+    // Not there in a browser: nothing to colour.
+    SystemBars.setStyle({ style }).catch(() => undefined);
+  }, [theme]);
 }
 
 const UNITS = "divedeck.units";

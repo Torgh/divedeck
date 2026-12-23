@@ -8,6 +8,8 @@ import { useT } from "@/lib/i18n/useLang";
 
 const FIELDS = ["start", "maxDepthM", "durationMin", "avgDepthM", "tankVolumeL", "startBar", "endBar", "gas", "minTempC", "site", "location", "buddy", "notes"] as const;
 type Field = (typeof FIELDS)[number];
+/** Two to a line on a phone. */
+const SHORT: Field[] = ["maxDepthM", "durationMin", "avgDepthM", "minTempC", "tankVolumeL", "startBar", "endBar", "gas"];
 const NUMBERS: Field[] = ["maxDepthM", "durationMin", "avgDepthM", "tankVolumeL", "startBar", "endBar", "minTempC"];
 
 /** A dive logged by hand: a rented computer, a flat battery, an old paper logbook. */
@@ -43,7 +45,7 @@ export default function NewDive() {
   }
 
   const input = (f: Field, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
-    <label key={f}>
+    <label key={f} className={SHORT.includes(f) ? "short" : undefined}>
       {t(`manual.${f}`)}
       <input value={form[f]} onChange={set(f)} inputMode={NUMBERS.includes(f) ? "decimal" : undefined} {...extra} />
     </label>

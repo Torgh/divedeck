@@ -35,7 +35,7 @@ export interface ChartProps {
   refLines?: { y: number; label: string }[];
   /** Fixed x tick positions (e.g. whole dive numbers) instead of round values. */
   xTicks?: number[];
-  /** Keep the right margin for reference labels even without any, so stacked charts share one time axis. */
+  /** Reference labels in a right margin, kept also without any so stacked charts share one time axis; else they sit on their lines. */
   labelMargin?: boolean;
   /** Highlighted x ranges, e.g. fast ascents, in a status colour, always with a label. */
   bands?: { from: number; to: number; label: string; color: string }[];
@@ -70,6 +70,48 @@ export function niceTicks(min: number, max: number, count = 5): number[] {
   return ticks;
 }
 
+/** About how wide a band's label is (11px text). */
+const labelWidth = (text: string) => text.length * 6;
+
+/**
+ * Where a band's label goes: from the band's start or back from its end, along the top or the bottom,
+ * whichever first keeps clear of the lines (points in chart pixels), else the clearest of them.
+ */
+export function placeBandLabel(
+  band: { x0: number; x1: number },
+  label: string,
+  points: [number, number][],
+  plot: { left: number; right: number; top: number; bottom: number },
+  /** Vertical lines (gas switches) to keep off. */
+  upright: number[] = [],
+): { x: number; y: number; anchor: "start" | "end" } {
+  const w = labelWidth(label);
+  const spots = [plot.top + 14, plot.bottom - 6].flatMap((y) => [
+    { x: band.x0, y, anchor: "start" as const },
+    { x: band.x1, y, anchor: "end" as const },
+  ]);
+  let best = spots[0];
+  let most = -Infinity;
+  for (const s of spots) {
+    const from = s.anchor === "start" ? s.x : s.x - w;
+    if (from < plot.left || from + w > plot.right) continue;
+    // The text's middle is about 4px above its baseline. Between two points the line is anywhere from one to the other.
+    let gap = upright.some((x) => x > from - 4 && x < from + w + 4) ? 5 : Infinity;
+    for (let i = 0; i < points.length; i++) {
+      const [ax, ay] = points[i];
+      const [bx, by] = points[Math.min(i + 1, points.length - 1)];
+      // bx < ax: the next series starts here.
+      if (bx < ax || bx < from - 4 || ax > from + w + 4) continue;
+      const [lo, hi] = [Math.min(ay, by), Math.max(ay, by)];
+      const mid = s.y - 4;
+      gap = Math.min(gap, mid < lo ? lo - mid : mid > hi ? mid - hi : 0);
+    }
+    if (gap >= 10) return s;
+    if (gap > most) [best, most] = [s, gap];
+  }
+  return best;
+}
+
 /** The index of the x value nearest to `value` (x sorted ascending). */
 export function nearestIndex(x: number[], value: number): number {
   let lo = 0;
@@ -102,7 +144,7 @@ export function LineChart(props: ChartProps) {
     return () => observer.disconnect();
   }, []);
 
-  const right = PAD.right + (refLines.length || props.labelMargin ? REF_LABEL_W : 0);
+  const right = PAD.right + (props.labelMargin ? REF_LABEL_W : 0);
   const { xs, ys, yTicks, xTicks } = useMemo(() => {
     const values = series.flatMap((s) => s.values.filter((v): v is number => v !== null));
     const all = [...values, ...includeY, ...refLines.map((r) => r.y)];
@@ -118,7 +160,7 @@ export function LineChart(props: ChartProps) {
     const innerH = height - PAD.top - PAD.bottom;
     const sx = (v: number) => PAD.left + ((v - x0) / (x1 - x0 || 1)) * innerW;
     const sy = (v: number) => PAD.top + (invertY ? (v - lo) / (hi - lo) : (hi - v) / (hi - lo)) * innerH;
-    const xTicks = props.xTicks ?? niceTicks(x0, x1, Math.max(2, Math.floor(innerW / 90))).filter((t) => t >= x0 && t <= x1);
+    const xTicks = props.xTicks ?? niceTicks(x0, x1, Math.max(2, Math.floor(innerW / 80))).filter((t) => t >= x0 && t <= x1);
     return { xs: sx, ys: sy, yTicks: ticks, xTicks };
   }, [series, includeY, refLines, x, width, height, invertY, right, props.xTicks]);
 
@@ -163,6 +205,13 @@ export function LineChart(props: ChartProps) {
     });
     return d;
   });
+
+  // A band close after the one before it goes without a label. The bottom row is the markers' when there are any.
+  const linePoints = bands.length ? series.flatMap((s) => s.values.flatMap((v, i): [number, number][] => (v === null ? [] : [[xs(x[i]), ys(v)]]))) : [];
+  const plot = { left: PAD.left, right: width - right, top: PAD.top, bottom: height - PAD.bottom - (markers.length ? 14 : 0) };
+  const bandLabels = bands.flatMap((b, i) =>
+    i === 0 || xs(b.from) - xs(bands[i - 1].to) > 70 ? [{ key: i, label: b.label, ...placeBandLabel({ x0: xs(b.from), x1: xs(b.to) }, b.label, linePoints, plot, markers.map((m) => xs(m.x))) }] : [],
+  );
 
   const indexAt = (clientX: number): number | null => {
     const rect = box.current?.getBoundingClientRect();
@@ -272,26 +321,20 @@ export function LineChart(props: ChartProps) {
           <g key={`b${i}`}>
             <rect x={xs(b.from)} y={PAD.top} width={Math.max(2, xs(b.to) - xs(b.from))} height={innerBottom - PAD.top} fill={b.color} opacity={0.14} />
             <rect x={xs(b.from)} y={PAD.top} width={Math.max(2, xs(b.to) - xs(b.from))} height={3} fill={b.color} />
-            {i === 0 || xs(b.from) - xs(bands[i - 1].to) > 70 ? (
-              // Near the right edge the label ends at the band instead of running off the chart.
-              xs(b.from) + 80 > width - right ? (
-                <text className="band-label" x={xs(b.to)} y={PAD.top + 14} textAnchor="end">
-                  {b.label}
-                </text>
-              ) : (
-                <text className="band-label" x={xs(b.from)} y={PAD.top + 14}>
-                  {b.label}
-                </text>
-              )
-            ) : null}
           </g>
         ))}
         {refLines.map((r, i) => (
           <g key={`r${r.y}`}>
             <line x1={PAD.left} x2={width - right} y1={ys(r.y)} y2={ys(r.y)} stroke="var(--axis)" strokeWidth={1} />
-            <text className="ref-label" x={width - right + 6} y={refLabelY[i]} dy="0.32em">
-              {r.label}
-            </text>
+            {props.labelMargin ? (
+              <text className="ref-label" x={width - right + 6} y={refLabelY[i]} dy="0.32em">
+                {r.label}
+              </text>
+            ) : (
+              <text className="ref-label on-line" x={width - right} y={ys(r.y) - 5} textAnchor="end">
+                {r.label}
+              </text>
+            )}
           </g>
         ))}
         {markers.map((m, i) => (
@@ -338,6 +381,12 @@ export function LineChart(props: ChartProps) {
               )
             : null,
         )}
+        {/* Over the areas and lines, on a halo of the card's colour. */}
+        {bandLabels.map((l) => (
+          <text key={l.key} className="band-label" x={l.x} y={l.y} textAnchor={l.anchor}>
+            {l.label}
+          </text>
+        ))}
         {hx !== null && hover !== null && (
           <g pointerEvents="none">
             <line x1={hx} x2={hx} y1={PAD.top} y2={innerBottom} stroke="var(--fg-2)" strokeWidth={1} />
