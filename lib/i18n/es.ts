@@ -997,7 +997,7 @@ export const es: Messages = {
     },
     title: "Listo para el viaje",
     documents: "Documentos",
-    documentsHelp: "El certificado médico, el seguro y la tarjeta de nitrox, con su caducidad, se guardan en el",
+    documentsHelp: "El certificado médico, el seguro y la tarjeta de nitrox, con su caducidad, se guardan en",
     expires: "caduca el {date}",
     notSaved: "No guardado",
     suit: "Traje",
