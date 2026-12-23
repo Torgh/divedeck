@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { emailFromIdToken, GOOGLE_DRIVE_FILE_SCOPE, signInUrl, TOKEN_URL } from "../driveSignIn";
 import { readSettings } from "./config";
 import { writeFileAtomic } from "./files";
 import { HttpError } from "./http";
@@ -13,10 +14,7 @@ import { isSealed, seal, unseal } from "./secretBox";
  * refresh token stays in the data folder on this computer, sealed with a key the system keeps for
  * this user (secretBox.ts).
  */
-export const GOOGLE_DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file";
-const SCOPES = ["openid", "email", GOOGLE_DRIVE_FILE_SCOPE];
-const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
-const TOKEN_URL = "https://oauth2.googleapis.com/token";
+export { GOOGLE_DRIVE_FILE_SCOPE };
 
 interface StoredToken {
   refreshToken: string;
@@ -89,19 +87,7 @@ export function pkcePair() {
 export function authUrl(opts: { redirectUri: string; state: string; challenge: string }): string {
   const client = oauthClient();
   if (!client) throw new HttpError(400, "Add your Google OAuth client in Settings first.");
-  const url = new URL(AUTH_URL);
-  url.search = new URLSearchParams({
-    client_id: client.id,
-    redirect_uri: opts.redirectUri,
-    response_type: "code",
-    scope: SCOPES.join(" "),
-    state: opts.state,
-    code_challenge: opts.challenge,
-    code_challenge_method: "S256",
-    access_type: "offline",
-    prompt: "consent",
-  }).toString();
-  return url.toString();
+  return signInUrl({ clientId: client.id, ...opts });
 }
 
 interface TokenResponse {
@@ -133,15 +119,6 @@ async function tokenRequest(params: Record<string, string>): Promise<TokenRespon
     throw new HttpError(res.status === 400 || res.status === 401 ? 401 : 502, message);
   }
   return data;
-}
-
-/** The id_token comes straight from Google over TLS, so its payload can be read without verifying. */
-function emailFromIdToken(idToken?: string): string | undefined {
-  try {
-    return (JSON.parse(Buffer.from(idToken!.split(".")[1], "base64url").toString("utf8")) as { email?: string }).email;
-  } catch {
-    return undefined;
-  }
 }
 
 export async function exchangeCode(opts: { code: string; verifier: string; redirectUri: string }): Promise<string | undefined> {

@@ -6,7 +6,7 @@ import { formatDate, localTime } from "@/lib/format";
 import { rich } from "@/lib/i18n/rich";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import type { DriveState } from "../driveState";
-import { SignInNotice, How } from "./notices";
+import { ReconnectButton, SignInNotice, How } from "./notices";
 
 /** What was imported, getting a newer export, and the dives imported here on their way to the PC. */
 export function FileScreen({
@@ -16,6 +16,8 @@ export function FileScreen({
   drive,
   driveState,
   onDrive,
+  onReconnect,
+  reconnecting,
   onImport,
   onSend,
   onExport,
@@ -29,6 +31,9 @@ export function FileScreen({
   drive: string | null;
   driveState: DriveState;
   onDrive?: () => void;
+  /** Signing in to Google again on the phone. */
+  onReconnect?: () => void;
+  reconnecting: boolean;
   onImport: () => void;
   onSend: () => void;
   /** The log for other programs, through the share sheet. */
@@ -46,7 +51,7 @@ export function FileScreen({
       <div className="page-head">
         <h1>{t("phone.yourFile")}</h1>
       </div>
-      {drive && driveState.signIn && <SignInNotice />}
+      {drive && driveState.signIn && <SignInNotice onReconnect={onReconnect} reconnecting={reconnecting} />}
       <div className="card stack">
         <p style={{ margin: 0 }}>
           {!log.exportedAt ? t("phone.startedHere") : rich(
@@ -84,6 +89,8 @@ export function FileScreen({
           <button type="button" className={`button ${onDrive ? "" : "primary"}`} onClick={onImport}>
             {t(log.exportedAt ? "phone.importNewer" : "phone.importFile")}
           </button>
+          {/* Also before Google turns it down; the notice above has its own. */}
+          {onReconnect && !driveState.signIn && <ReconnectButton onReconnect={onReconnect} reconnecting={reconnecting} />}
         </div>
       </div>
       <section className="card stack" aria-labelledby="uddf-h">

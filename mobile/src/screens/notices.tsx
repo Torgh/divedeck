@@ -1,12 +1,27 @@
 import { rich } from "@/lib/i18n/rich";
 import { useT } from "@/lib/i18n/useLang";
 
-/** Google turned the sign-in down: nothing comes from Drive until the build is made again on the PC. */
-export function SignInNotice() {
+/** Signing in to Google again, in the phone's browser. */
+export function ReconnectButton({ onReconnect, reconnecting, primary }: { onReconnect: () => void; reconnecting: boolean; primary?: boolean }) {
   const t = useT();
   return (
-    <div className="notice warning" role="alert">
-      {rich(t("phone.signInNotice"), { b: (s) => <strong>{s}</strong> })}
+    <button type="button" className={`button ${primary ? "primary" : ""}`} onClick={onReconnect} disabled={reconnecting}>
+      {reconnecting ? t("phone.reconnectWaiting") : t("phone.reconnect")}
+    </button>
+  );
+}
+
+/** Google turned the sign-in down: nothing comes from Drive until the diver signs in again. */
+export function SignInNotice({ onReconnect, reconnecting }: { onReconnect?: () => void; reconnecting: boolean }) {
+  const t = useT();
+  return (
+    <div className="notice warning stack" role="alert">
+      <span>{rich(t("phone.signInNotice"), { b: (s) => <strong>{s}</strong> })}</span>
+      {onReconnect && (
+        <div className="row">
+          <ReconnectButton onReconnect={onReconnect} reconnecting={reconnecting} primary />
+        </div>
+      )}
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { useT } from "@/lib/i18n/useLang";
 import type { DriveState } from "../driveState";
 import { SignInNotice, How } from "./notices";
 
-export function Welcome({ onImport, onByHand, onDrive, drive }: { onImport: () => void; onByHand: () => void; onDrive?: () => void; drive: DriveState | null }) {
+export function Welcome({ onReconnect, reconnecting, onImport, onByHand, onDrive, drive }: { onReconnect?: () => void; reconnecting: boolean; onImport: () => void; onByHand: () => void; onDrive?: () => void; drive: DriveState | null }) {
   const t = useT();
   // The Drive build fetches the file by itself: while the first check runs, only say so.
   const waiting = !!drive && (drive.syncing || !drive.checkedAt);
@@ -18,7 +18,7 @@ export function Welcome({ onImport, onByHand, onDrive, drive }: { onImport: () =
           {t("phone.welcomeText")} {drive ? t("phone.welcomeDrive") : <How />}
         </p>
       </div>
-      {drive?.signIn && <SignInNotice />}
+      {drive?.signIn && <SignInNotice onReconnect={onReconnect} reconnecting={reconnecting} />}
       {waiting && (
         <div className="state-card" role="status">
           <span className="spinner" aria-hidden="true" />

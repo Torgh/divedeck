@@ -456,6 +456,12 @@ afterwards the build folders are rebuilt without the credentials. Never share th
 in CI; if a phone with it is lost, disconnect Google Drive in DiveDeck's Settings and connect it
 again, which revokes the old token.
 
+When Google stops accepting the phone's sign-in, the phone says so and offers **Reconnect Google Drive**
+(also in *Your file* at any time): you sign in to the same account in the phone's browser, with no new
+build. It uses the redirect URI the PC already has, `http://localhost:3001/api/auth/google/callback`,
+answered by the app itself while you sign in. The new sign-in stays on the phone, encrypted with a key
+from the Android Keystore; a newer build brings its own.
+
 ## Configuration
 
 Everything is set in **Settings**; environment variables still work, and a saved setting wins.
