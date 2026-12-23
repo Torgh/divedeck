@@ -4,6 +4,7 @@ import { Nav } from "@/components/Nav";
 import { Offline } from "@/components/Offline";
 import { SyncNotices } from "@/components/PhoneStatus";
 import { UnitsProvider } from "@/components/Units";
+import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -22,7 +23,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    // The script below may set data-theme on it before React starts.
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
         <LangAgent />
         <UnitsProvider>

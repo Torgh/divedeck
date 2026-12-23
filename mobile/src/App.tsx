@@ -16,7 +16,7 @@ import { ScreenError } from "./ScreenError";
 import { Home } from "./screens/home";
 import { Welcome } from "./screens/welcome";
 import { shareFile } from "./share";
-import { PULL_PX, useBackButton, useBoatMode, useInScreenLinks, usePhoneUnits, usePullToRefresh, useScrollToPlace } from "./shell";
+import { PULL_PX, useBackButton, useBoatMode, useInScreenLinks, usePhoneUnits, usePullToRefresh, useScrollToPlace, useSystemBars } from "./shell";
 import { go, useHashPath } from "./useHashPath";
 
 // The home screen comes with the app; the others load when first opened, so the app starts on less
@@ -101,6 +101,7 @@ export function App() {
   useBackButton(path, () => setNow(new Date()));
   useScrollToPlace(path, anchor);
   useInScreenLinks();
+  useSystemBars();
 
   useEffect(() => {
     if (!notice) return;

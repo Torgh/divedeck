@@ -217,7 +217,7 @@ linked to their cards.
   and the lead estimate follow it. The MCP server keeps English; your companion answers in the
   language you write in.
 - **Metric or imperial** (m, bar, °C, L or ft, psi, °F, cu ft) for everything the pages show.
-- **Live:** changes from your companion appear within seconds; light and dark mode; every command
+- **Live:** changes from your companion appear within seconds; light and dark mode, by the system or chosen in Settings; every command
   has a copy button; saving a value for several dives can be undone.
 - **On a phone-sized screen:** a tab bar at the bottom and a dive's charts as tabs.
 - **Offline:** pages and dives you opened stay readable when the log can't be reached, and catch up
@@ -397,7 +397,7 @@ so a dive looks the same on both. It needs Android 8.0 or newer.
   versions, *Plan*, trips (to-dos, sites, packing, dive cards), gear and sets, dive sites, the
   logbook with cards and documents, and the year. All of it can be changed on the phone, offline;
   only the weather and sea conditions and the site map need the internet. *Your file* also exports
-  the log (CSV, UDDF) and sets the language, the units and boat mode.
+  the log (CSV, UDDF) and sets the language, light or dark, the units and boat mode.
 - **Without AI, on the phone:** an automatic debrief written from the numbers stands in until your
   companion's comes from the PC. **Ask Claude** shares a question with a dive's figures (or the
   log's) as text to the Claude app; the buddy and your notes only when you tick them.

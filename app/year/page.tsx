@@ -5,8 +5,9 @@ import { useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
 import { useUnits } from "@/components/Units";
 import { useLive } from "@/components/useLive";
+import { formatMinutes } from "@/lib/format";
 import type { Key } from "@/lib/i18n";
-import { useT } from "@/lib/i18n/useLang";
+import { useLang, useT } from "@/lib/i18n/useLang";
 import type { YearSummary } from "@/lib/yearSummary";
 
 /** Then → now, with the arrow pointing the way it went. */
@@ -29,6 +30,7 @@ function Change({ label, change, unit, betterLower }: { label: string; change: {
 /** A year of diving: how much, how deep, what was new, and how the diver changed. */
 export default function YearPage() {
   const t = useT();
+  const lang = useLang();
   const { show } = useUnits();
   const [year, setYear] = useState<number | null>(null);
   const { data } = useLive<{ version: string; years: number[]; summary: YearSummary }>(`/api/year${year ? `?year=${year}` : ""}`);
@@ -60,7 +62,7 @@ export default function YearPage() {
             </div>
             <div className="tile card">
               <div className="label">{t("year.underwater")}</div>
-              <div className="value">{`${Math.floor(s.minutes / 60)} h ${s.minutes % 60} min`}</div>
+              <div className="value">{formatMinutes(s.minutes, lang)}</div>
             </div>
             {s.deepest && (
               <div className="tile card">

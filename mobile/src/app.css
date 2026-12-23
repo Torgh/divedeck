@@ -157,17 +157,22 @@ html[data-boat],
 html[data-boat] body {
   font-size: 18px;
 }
-html[data-boat] {
-  --fg-2: #2b2a28;
-  --muted: #3f3e3a;
-  --border: rgba(11, 11, 11, 0.22);
+html:root[data-boat] {
+  --fg-2: #222c33;
+  --muted: #35424b;
+  --border: rgba(11, 20, 25, 0.26);
 }
 @media (prefers-color-scheme: dark) {
-  html[data-boat] {
-    --fg-2: #e2e1dc;
-    --muted: #cfcdc6;
-    --border: rgba(255, 255, 255, 0.24);
+  html:root[data-boat]:where(:not([data-theme="light"])) {
+    --fg-2: #dde6ec;
+    --muted: #c8d4dc;
+    --border: rgba(200, 225, 240, 0.28);
   }
+}
+html:root[data-boat][data-theme="dark"] {
+  --fg-2: #dde6ec;
+  --muted: #c8d4dc;
+  --border: rgba(200, 225, 240, 0.28);
 }
 html[data-boat] .button {
   min-height: 52px;

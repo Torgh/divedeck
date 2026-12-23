@@ -77,18 +77,8 @@ export function DiveList({ log }: { log: Pick<LogView, "dives" | "todos"> }) {
           <span className="visually-hidden">{t("diveList.search")}</span>
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("diveList.searchPlaceholder")} />
         </label>
-        <div className="chips" role="group" aria-label={t("diveList.show")}>
-          {[...FILTERS, ...tagFilters].map((f) => {
-            const count = log.dives.filter((d) => f.keep(d, missing)).length;
-            return (
-              <button key={f.id} type="button" className="chip" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>
-                {t(f.label)} <span className="count">{count}</span>
-              </button>
-            );
-          })}
-        </div>
         <label className="sort-select">
-          {t("diveList.sortBy")}
+          <span className="label">{t("diveList.sortBy")}</span>
           <select
             value={`${sort.key}:${sort.dir}`}
             onChange={(e) => {
@@ -105,6 +95,16 @@ export function DiveList({ log }: { log: Pick<LogView, "dives" | "todos"> }) {
             )}
           </select>
         </label>
+        <div className="chips" role="group" aria-label={t("diveList.show")}>
+          {[...FILTERS, ...tagFilters].map((f) => {
+            const count = log.dives.filter((d) => f.keep(d, missing)).length;
+            return (
+              <button key={f.id} type="button" className="chip" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>
+                {t(f.label)} <span className="count">{count}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {dives.length ? (

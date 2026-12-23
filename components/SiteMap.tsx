@@ -81,9 +81,11 @@ export function SiteMap({ pins, label, small }: { pins: MapPin[]; label: string;
   return (
     <figure className={`site-map ${small ? "small" : ""}`}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
-        {tiles.map((t) => (
-          <image key={`${t.x},${t.y}`} href={t.href} x={t.x} y={t.y} width={TILE} height={TILE} />
-        ))}
+        <g className="site-tiles">
+          {tiles.map((t) => (
+            <image key={`${t.x},${t.y}`} href={t.href} x={t.x} y={t.y} width={TILE} height={TILE} />
+          ))}
+        </g>
         {pins.map((p, i) => (
           <a key={p.key} href={p.href}>
             <title>{p.name}</title>

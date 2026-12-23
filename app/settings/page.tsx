@@ -5,6 +5,7 @@ import { LanguagePicker } from "@/components/LanguagePicker";
 import { StorageSettings } from "@/components/StorageSettings";
 import { rich } from "@/lib/i18n/rich";
 import { useLang, useT } from "@/lib/i18n/useLang";
+import { ThemePicker } from "@/components/ThemePicker";
 import { UnitsPicker } from "@/components/UnitsPicker";
 import { type ProviderView, useSettings } from "@/components/useSettings";
 import { api } from "@/components/useLive";
@@ -117,6 +118,7 @@ const SECTIONS = [
   { id: "phone", label: "settings.phone" },
   { id: "export", label: "settings.exportLog" },
   { id: "companion", label: "settings.companion" },
+  { id: "look", label: "theme.title" },
   { id: "units", label: "settings.units" },
   { id: "computer", label: "settings.computer" },
 ] as const;
@@ -207,6 +209,8 @@ export default function SettingsPage() {
           </>
         )}
       </div>
+
+      <ThemePicker />
 
       <UnitsPicker />
 

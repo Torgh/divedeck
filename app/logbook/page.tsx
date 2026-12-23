@@ -9,7 +9,7 @@ import { type Cert, certDepth, CERT_LEVEL_IDS, type CertLevel } from "@/lib/cert
 import type { Experience } from "@/lib/experience";
 import type { NextCourse } from "@/lib/progressPath";
 import { DOCUMENT_KINDS, type DocumentKind, type TravelDocument } from "@/lib/beforeTrip";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatNumber } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n/useLang";
 
 interface Data {
@@ -251,7 +251,7 @@ export default function LogbookPage() {
             <div className="label">{e.before ? t("logbook.totalWithBefore", { logged: e.logged, before: e.before }) : t("logbook.total")}</div>
           </div>
           <div className="tile">
-            <div className="value">{e.hours}</div>
+            <div className="value">{formatNumber(e.hours, 1, "", lang)}</div>
             <div className="label">{t("logbook.hours")}</div>
           </div>
           <div className="tile">

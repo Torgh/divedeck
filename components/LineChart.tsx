@@ -70,6 +70,46 @@ export function niceTicks(min: number, max: number, count = 5): number[] {
   return ticks;
 }
 
+/** About how wide a band's label is (11px text). */
+const labelWidth = (text: string) => text.length * 6;
+
+/**
+ * Where a band's label goes: from the band's start or back from its end, along the top or the bottom,
+ * whichever first keeps clear of the lines (points in chart pixels), else the clearest of them.
+ */
+export function placeBandLabel(
+  band: { x0: number; x1: number },
+  label: string,
+  points: [number, number][],
+  plot: { left: number; right: number; top: number; bottom: number },
+): { x: number; y: number; anchor: "start" | "end" } {
+  const w = labelWidth(label);
+  const spots = [plot.top + 14, plot.bottom - 6].flatMap((y) => [
+    { x: band.x0, y, anchor: "start" as const },
+    { x: band.x1, y, anchor: "end" as const },
+  ]);
+  let best = spots[0];
+  let most = -Infinity;
+  for (const s of spots) {
+    const from = s.anchor === "start" ? s.x : s.x - w;
+    if (from < plot.left || from + w > plot.right) continue;
+    // The text's middle is about 4px above its baseline. Between two points the line is anywhere from one to the other.
+    let gap = Infinity;
+    for (let i = 0; i < points.length; i++) {
+      const [ax, ay] = points[i];
+      const [bx, by] = points[Math.min(i + 1, points.length - 1)];
+      // bx < ax: the next series starts here.
+      if (bx < ax || bx < from - 4 || ax > from + w + 4) continue;
+      const [lo, hi] = [Math.min(ay, by), Math.max(ay, by)];
+      const mid = s.y - 4;
+      gap = Math.min(gap, mid < lo ? lo - mid : mid > hi ? mid - hi : 0);
+    }
+    if (gap >= 10) return s;
+    if (gap > most) [best, most] = [s, gap];
+  }
+  return best;
+}
+
 /** The index of the x value nearest to `value` (x sorted ascending). */
 export function nearestIndex(x: number[], value: number): number {
   let lo = 0;
@@ -163,6 +203,13 @@ export function LineChart(props: ChartProps) {
     });
     return d;
   });
+
+  // A band close after the one before it goes without a label. The bottom row is the markers' when there are any.
+  const linePoints = bands.length ? series.flatMap((s) => s.values.flatMap((v, i): [number, number][] => (v === null ? [] : [[xs(x[i]), ys(v)]]))) : [];
+  const plot = { left: PAD.left, right: width - right, top: PAD.top, bottom: height - PAD.bottom - (markers.length ? 14 : 0) };
+  const bandLabels = bands.flatMap((b, i) =>
+    i === 0 || xs(b.from) - xs(bands[i - 1].to) > 70 ? [{ key: i, label: b.label, ...placeBandLabel({ x0: xs(b.from), x1: xs(b.to) }, b.label, linePoints, plot) }] : [],
+  );
 
   const indexAt = (clientX: number): number | null => {
     const rect = box.current?.getBoundingClientRect();
@@ -272,18 +319,6 @@ export function LineChart(props: ChartProps) {
           <g key={`b${i}`}>
             <rect x={xs(b.from)} y={PAD.top} width={Math.max(2, xs(b.to) - xs(b.from))} height={innerBottom - PAD.top} fill={b.color} opacity={0.14} />
             <rect x={xs(b.from)} y={PAD.top} width={Math.max(2, xs(b.to) - xs(b.from))} height={3} fill={b.color} />
-            {i === 0 || xs(b.from) - xs(bands[i - 1].to) > 70 ? (
-              // Near the right edge the label ends at the band instead of running off the chart.
-              xs(b.from) + 80 > width - right ? (
-                <text className="band-label" x={xs(b.to)} y={PAD.top + 14} textAnchor="end">
-                  {b.label}
-                </text>
-              ) : (
-                <text className="band-label" x={xs(b.from)} y={PAD.top + 14}>
-                  {b.label}
-                </text>
-              )
-            ) : null}
           </g>
         ))}
         {refLines.map((r, i) => (
@@ -338,6 +373,12 @@ export function LineChart(props: ChartProps) {
               )
             : null,
         )}
+        {/* Over the areas and lines, on a halo of the card's colour. */}
+        {bandLabels.map((l) => (
+          <text key={l.key} className="band-label" x={l.x} y={l.y} textAnchor={l.anchor}>
+            {l.label}
+          </text>
+        ))}
         {hx !== null && hover !== null && (
           <g pointerEvents="none">
             <line x1={hx} x2={hx} y1={PAD.top} y2={innerBottom} stroke="var(--fg-2)" strokeWidth={1} />

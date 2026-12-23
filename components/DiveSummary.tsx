@@ -42,7 +42,9 @@ export function headline(findings: DiveView["findings"], t: T) {
   const [critical, warning] = [count("critical"), count("warning")];
   if (critical) return warning ? t("summary.seriousAndWatch", { n: critical, more: warning }) : t("summary.serious", { n: critical });
   if (warning) return t("summary.watch", { n: warning });
-  return t("summary.clean");
+  // Small remarks stand beside this line: "nothing to watch" would contradict them.
+  const notes = count("info");
+  return notes ? t("summary.notes", { n: notes }) : t("summary.clean");
 }
 
 /**

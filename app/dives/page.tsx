@@ -92,7 +92,7 @@ export default function DiveLog() {
     <div className={`stack ${loading ? "loading" : ""}`} style={{ gap: "1.25rem" }}>
       <div className="page-head">
         <h1>{t("nav.log")}</h1>
-        <div className="row">
+        <div className="row page-actions">
           <Link className="button" href="/dives/new">
             {t("manual.title")}
           </Link>

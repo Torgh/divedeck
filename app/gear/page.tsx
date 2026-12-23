@@ -41,7 +41,7 @@ export default function GearPage() {
     <div className={`stack ${loading ? "loading" : ""}`} style={{ gap: "1.25rem" }}>
       <div className="page-head">
         <h1>{t("nav.gear")}</h1>
-        <div className="row" style={{ gap: "0.5rem" }}>
+        <div className="row page-actions" style={{ gap: "0.5rem" }}>
           <button className="button" type="button" onClick={() => addItem()}>
             {t("gearPage.addGear")}
           </button>
