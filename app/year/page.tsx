@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
+import { Measure } from "@/components/Measure";
 import { useUnits } from "@/components/Units";
 import { useLive } from "@/components/useLive";
 import { formatMinutes } from "@/lib/format";
@@ -10,8 +11,13 @@ import type { Key } from "@/lib/i18n";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import type { YearSummary } from "@/lib/yearSummary";
 
+/** "23,4 → 16,2 L/min": the unit once, after the last figure. */
+function thenNow(first: string, last: string, unit: string) {
+  return `${first.endsWith(` ${unit}`) ? first.slice(0, -unit.length - 1) : first} → ${last}`;
+}
+
 /** Then → now, with the arrow pointing the way it went. */
-function Change({ label, change, unit, betterLower }: { label: string; change: { first: number; last: number } | null; unit: (n: number) => string; betterLower?: boolean }) {
+function Change({ label, change, show, unit = "", betterLower }: { label: string; change: { first: number; last: number } | null; show: (n: number) => string; unit?: string; betterLower?: boolean }) {
   const t = useT();
   if (!change) return null;
   const diff = change.last - change.first;
@@ -20,7 +26,7 @@ function Change({ label, change, unit, betterLower }: { label: string; change: {
     <div className="tile card">
       <div className="label">{label}</div>
       <div className="value">
-        {unit(change.first)} → {unit(change.last)}
+        <Measure text={thenNow(show(change.first), show(change.last), unit)} />
       </div>
       <div className="note">{better === null ? t("year.same") : better ? t("year.better") : t("year.worse")}</div>
     </div>
@@ -31,7 +37,7 @@ function Change({ label, change, unit, betterLower }: { label: string; change: {
 export default function YearPage() {
   const t = useT();
   const lang = useLang();
-  const { show } = useUnits();
+  const { show, unit } = useUnits();
   const [year, setYear] = useState<number | null>(null);
   const { data } = useLive<{ version: string; years: number[]; summary: YearSummary }>(`/api/year${year ? `?year=${year}` : ""}`);
   if (!data) return null;
@@ -62,7 +68,9 @@ export default function YearPage() {
             </div>
             <div className="tile card">
               <div className="label">{t("year.underwater")}</div>
-              <div className="value">{formatMinutes(s.minutes, lang)}</div>
+              <div className="value">
+                <Measure text={formatMinutes(s.minutes, lang)} />
+              </div>
             </div>
             {s.deepest && (
               <div className="tile card">
@@ -120,10 +128,10 @@ export default function YearPage() {
           {(s.rmv || s.lead || s.score) && (
             <section className="stack">
               <h2>{t("year.change")}</h2>
-              <div className="tiles">
-                <Change label={t("year.rmv")} change={s.rmv} unit={(n) => show("flow", n)} betterLower />
-                <Change label={t("year.lead")} change={s.lead} unit={(n) => show("weight", n)} betterLower />
-                <Change label={t("year.score")} change={s.score} unit={(n) => String(n)} />
+              <div className="tiles roomy">
+                <Change label={t("year.rmv")} change={s.rmv} show={(n) => show("flow", n)} unit={unit("flow")} betterLower />
+                <Change label={t("year.lead")} change={s.lead} show={(n) => show("weight", n)} unit={unit("weight")} betterLower />
+                <Change label={t("year.score")} change={s.score} show={(n) => String(n)} />
               </div>
               <p className="muted">{t("year.changeHelp")}</p>
             </section>

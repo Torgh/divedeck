@@ -114,11 +114,12 @@ function ApiProvider({ p, onSave }: { p: ProviderView; onSave: (patch: object) =
 
 /** The page's cards, most used first, with links to them at the top. */
 const SECTIONS = [
+  { id: "language", label: "language.title" },
+  { id: "look", label: "theme.title" },
   { id: "storage", label: "storage.title" },
   { id: "phone", label: "settings.phone" },
   { id: "export", label: "settings.exportLog" },
   { id: "companion", label: "settings.companion" },
-  { id: "look", label: "theme.title" },
   { id: "units", label: "settings.units" },
   { id: "computer", label: "settings.computer" },
 ] as const;
@@ -135,7 +136,6 @@ export default function SettingsPage() {
     <div className="stack">
       <div className="page-head">
         <h1>{t("nav.settings")}</h1>
-        <LanguagePicker />
       </div>
       <nav aria-label={t("settings.onThisPage")}>
         <ul className="toc">
@@ -146,6 +146,11 @@ export default function SettingsPage() {
           ))}
         </ul>
       </nav>
+
+      <div className="grid cols-2">
+        <LanguagePicker />
+        <ThemePicker />
+      </div>
 
       <StorageSettings />
 
@@ -209,8 +214,6 @@ export default function SettingsPage() {
           </>
         )}
       </div>
-
-      <ThemePicker />
 
       <UnitsPicker />
 

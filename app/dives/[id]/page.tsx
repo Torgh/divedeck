@@ -306,6 +306,18 @@ function HowItWent({ data, onChanged }: { data: Data; onChanged: () => void }) {
   );
 }
 
+/** What the dive's file says of the details the diver can fill in. */
+function recordedIn({ dive, tanks }: Data) {
+  const tank = tanks.length === 1 ? tanks[0] : null;
+  return {
+    site: dive.site ?? undefined,
+    location: dive.location ?? undefined,
+    notes: dive.notes ?? undefined,
+    tankVolumeL: tank?.volumeL?.toString(),
+    gas: tank?.gas ?? undefined,
+  };
+}
+
 /** What the diver saw and links to the photos: memories of the dive. */
 function Memories({ data, onChanged }: { data: Data; onChanged: () => void }) {
   const t = useT();
@@ -330,7 +342,7 @@ function Memories({ data, onChanged }: { data: Data; onChanged: () => void }) {
       </div>
       <div className="chips" role="group" aria-label={t("memories.life")}>
         {life.map((name) => (
-          <button key={name} type="button" className="chip" aria-pressed onClick={() => void save({ marineLife: life.filter((x) => x !== name) })} title={t("memories.removeSpecies")}>
+          <button key={name} type="button" className="chip life" onClick={() => void save({ marineLife: life.filter((x) => x !== name) })} title={t("memories.removeSpecies")}>
             {name} ×
           </button>
         ))}
@@ -363,13 +375,13 @@ function Memories({ data, onChanged }: { data: Data; onChanged: () => void }) {
         </div>
       )}
       {photos.length > 0 && (
-        <ul className="row-list">
+        <ul className="row-list with-action">
           {photos.map((p, i) => (
             <li key={`${i}${p.url}`}>
               <a href={p.url} target="_blank" rel="noreferrer">
                 {p.caption || p.url}
               </a>
-              <button className="button" type="button" onClick={() => void save({ photos: photos.filter((_, j) => j !== i) })}>
+              <button className="button small danger" type="button" onClick={() => void save({ photos: photos.filter((_, j) => j !== i) })}>
                 {t("logbook.remove")}
               </button>
             </li>
@@ -633,7 +645,7 @@ export default function DivePage() {
               <section className="card" id="details" aria-labelledby="details-h">
                 <h2 id="details-h">{t("dive.details")}</h2>
                 <p className="muted">{t("dive.detailsHelp")}</p>
-                <DetailsForm key={JSON.stringify(data.details)} id={data.id} details={data.details} onSaved={reload} siteSuggestions={data.siteSuggestions} />
+                <DetailsForm key={JSON.stringify(data.details)} id={data.id} details={data.details} recorded={recordedIn(data)} onSaved={reload} siteSuggestions={data.siteSuggestions} />
                 {data.tanks.length > 0 && (
                   <p className="muted">
                     {t("dive.tanks", {

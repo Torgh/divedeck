@@ -495,6 +495,7 @@ export const pl: Messages = {
     noBreaches: "bez przekroczeń sufitu i alarmów",
   },
   charts: {
+    safetyStopShort: "Przystanek",
     safetyStop: "Przystanek bezpieczeństwa",
     time: "Czas (min)",
     ascentRate: "prędkość wynurzania",

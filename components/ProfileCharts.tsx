@@ -40,7 +40,7 @@ export function ProfileCharts({ view }: { view: DiveView }) {
   const { profile } = view;
   const x = profile.map((p) => p.tMin);
   const has = (key: "tankBar" | "ppo2" | "tempC" | "ceilingM") => profile.some((p) => p[key] !== null);
-  const shared = { x, formatX: minutes, xUnit: t("charts.time"), hover, onHover: setHover, labelMargin: true, selection: range, onSelect: setRange };
+  const shared = { x, formatX: minutes, xUnit: t("charts.time"), hover, onHover: setHover, labelMargin: !narrow, selection: range, onSelect: setRange };
   const ascent = (i: number) => [{ label: t("charts.ascentRate"), value: show("speed", Math.max(0, profile[i].ascentMMin)) }];
 
   if (!profile.length) return <p className="muted">{t("charts.noProfile")}</p>;
@@ -74,7 +74,7 @@ export function ProfileCharts({ view }: { view: DiveView }) {
             ]}
             bands={[
               ...view.fastAscents.map((a) => ({ from: a.fromMin, to: a.toMin, label: t("charts.fastAscent"), color: "var(--serious)" })),
-              ...view.safetyStops.map((a) => ({ from: a.fromMin, to: a.toMin, label: t("charts.safetyStop"), color: "var(--good)" })),
+              ...view.safetyStops.map((a) => ({ from: a.fromMin, to: a.toMin, label: t(narrow ? "charts.safetyStopShort" : "charts.safetyStop"), color: "var(--good)" })),
             ].sort((a, b) => a.from - b.from)}
             markers={view.gasSwitches.map((g) => ({ x: g.tMin, label: `→ ${g.gas}` }))}
             extraRows={ascent}

@@ -386,6 +386,7 @@ export const en = {
     noBreaches: "no ceiling breaches or alarms",
   },
   charts: {
+    safetyStopShort: "Safety stop",
     safetyStop: "Safety stop",
     time: "Time (min)",
     ascentRate: "ascent rate",

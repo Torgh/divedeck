@@ -421,6 +421,7 @@ export const es: Messages = {
     noBreaches: "sin violaciones de techo ni alarmas",
   },
   charts: {
+    safetyStopShort: "Parada",
     safetyStop: "Parada de seguridad",
     time: "Tiempo (min)",
     ascentRate: "velocidad de ascenso",

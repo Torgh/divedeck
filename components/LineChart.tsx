@@ -82,6 +82,8 @@ export function placeBandLabel(
   label: string,
   points: [number, number][],
   plot: { left: number; right: number; top: number; bottom: number },
+  /** Vertical lines (gas switches) to keep off. */
+  upright: number[] = [],
 ): { x: number; y: number; anchor: "start" | "end" } {
   const w = labelWidth(label);
   const spots = [plot.top + 14, plot.bottom - 6].flatMap((y) => [
@@ -94,7 +96,7 @@ export function placeBandLabel(
     const from = s.anchor === "start" ? s.x : s.x - w;
     if (from < plot.left || from + w > plot.right) continue;
     // The text's middle is about 4px above its baseline. Between two points the line is anywhere from one to the other.
-    let gap = Infinity;
+    let gap = upright.some((x) => x > from - 4 && x < from + w + 4) ? 5 : Infinity;
     for (let i = 0; i < points.length; i++) {
       const [ax, ay] = points[i];
       const [bx, by] = points[Math.min(i + 1, points.length - 1)];
@@ -158,7 +160,7 @@ export function LineChart(props: ChartProps) {
     const innerH = height - PAD.top - PAD.bottom;
     const sx = (v: number) => PAD.left + ((v - x0) / (x1 - x0 || 1)) * innerW;
     const sy = (v: number) => PAD.top + (invertY ? (v - lo) / (hi - lo) : (hi - v) / (hi - lo)) * innerH;
-    const xTicks = props.xTicks ?? niceTicks(x0, x1, Math.max(2, Math.floor(innerW / 90))).filter((t) => t >= x0 && t <= x1);
+    const xTicks = props.xTicks ?? niceTicks(x0, x1, Math.max(2, Math.floor(innerW / 80))).filter((t) => t >= x0 && t <= x1);
     return { xs: sx, ys: sy, yTicks: ticks, xTicks };
   }, [series, includeY, refLines, x, width, height, invertY, right, props.xTicks]);
 
@@ -208,7 +210,7 @@ export function LineChart(props: ChartProps) {
   const linePoints = bands.length ? series.flatMap((s) => s.values.flatMap((v, i): [number, number][] => (v === null ? [] : [[xs(x[i]), ys(v)]]))) : [];
   const plot = { left: PAD.left, right: width - right, top: PAD.top, bottom: height - PAD.bottom - (markers.length ? 14 : 0) };
   const bandLabels = bands.flatMap((b, i) =>
-    i === 0 || xs(b.from) - xs(bands[i - 1].to) > 70 ? [{ key: i, label: b.label, ...placeBandLabel({ x0: xs(b.from), x1: xs(b.to) }, b.label, linePoints, plot) }] : [],
+    i === 0 || xs(b.from) - xs(bands[i - 1].to) > 70 ? [{ key: i, label: b.label, ...placeBandLabel({ x0: xs(b.from), x1: xs(b.to) }, b.label, linePoints, plot, markers.map((m) => xs(m.x))) }] : [],
   );
 
   const indexAt = (clientX: number): number | null => {

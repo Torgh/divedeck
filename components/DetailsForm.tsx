@@ -1,7 +1,7 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
-import { gasLabel } from "@/lib/dive";
+import { detailsFields, ownFields, type Recorded } from "@/lib/detailsForm";
 import { useT } from "@/lib/i18n/useLang";
 import type { DetailsChange } from "@/lib/phoneEdits";
 import type { DiveDetails } from "@/lib/record";
@@ -12,25 +12,20 @@ import { api } from "./useLive";
 export function DetailsForm({
   id,
   details,
+  recorded = {},
   onSaved,
   siteSuggestions = [],
 }: {
   id: string;
   details: DiveDetails;
+  /** What the file says already, shown in the fields the diver hasn't filled in. */
+  recorded?: Recorded;
   onSaved: () => void;
   /** Sites to pick from: the trip's cards on the dive's day first, then the diver's sites. */
   siteSuggestions?: SiteSuggestion[];
 }) {
-  const initial = {
-    site: details.site ?? "",
-    location: details.location ?? "",
-    buddy: details.buddy ?? "",
-    tankVolumeL: details.tankVolumeL?.toString() ?? "",
-    gas: details.gas ? gasLabel({ id: "", name: "", ...details.gas }) : "",
-    notes: details.notes ?? "",
-  };
   const t = useT();
-  const [form, setForm] = useState(initial);
+  const [form, setForm] = useState(() => detailsFields(details, recorded));
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const fromTrip = siteSuggestions.find((s) => s.trip);
@@ -38,7 +33,8 @@ export function DetailsForm({
 
   async function save(e: FormEvent) {
     e.preventDefault();
-    const volume = form.tankVolumeL.trim().replace(",", ".");
+    const own = ownFields(form, details, recorded);
+    const volume = own.tankVolumeL.trim().replace(",", ".");
     if (volume && !(Number(volume) > 0)) {
       setStatus({ ok: false, text: t("details.badVolume") });
       return;
@@ -46,12 +42,12 @@ export function DetailsForm({
     setSaving(true);
     try {
       const change: DetailsChange = {
-        site: form.site,
-        location: form.location,
-        buddy: form.buddy,
-        notes: form.notes,
+        site: own.site,
+        location: own.location,
+        buddy: own.buddy,
+        notes: own.notes,
         tankVolumeL: volume ? Number(volume) : null,
-        gas: form.gas.trim() || null,
+        gas: own.gas.trim() || null,
       };
       await api(`/api/dives/${id}`, "PATCH", change);
       setStatus({ ok: true, text: t("details.saved") });
@@ -95,11 +91,11 @@ export function DetailsForm({
         {t("details.buddy")}
         <input value={form.buddy} onChange={set("buddy")} />
       </label>
-      <label>
+      <label className="short">
         {t("details.volume")}
         <input value={form.tankVolumeL} onChange={set("tankVolumeL")} inputMode="decimal" placeholder={t("details.volumePlaceholder")} />
       </label>
-      <label>
+      <label className="short">
         {t("details.gas")}
         <input value={form.gas} onChange={set("gas")} placeholder="air, EAN32, Tx 18/45" />
       </label>

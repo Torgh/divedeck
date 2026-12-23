@@ -274,7 +274,7 @@ main.page {
 }
 .nav .nav-group-label {
   padding: 0.9rem 0.75rem 0.2rem;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -351,7 +351,7 @@ main.page {
     gap: 0.15rem;
     min-height: 60px;
     padding: var(--space-1) 0.1rem;
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     text-align: center;
     white-space: nowrap;
   }
@@ -378,7 +378,7 @@ main.page {
     background: none;
     color: var(--fg-2);
     font: inherit;
-    font-size: 0.72rem;
+    font-size: 0.8rem;
     border-radius: 8px;
     cursor: pointer;
   }
@@ -842,7 +842,7 @@ table.log tbody tr:hover {
   max-width: 22rem;
 }
 .site-pin-label {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   fill: var(--fg);
   stroke: var(--surface);
@@ -1663,7 +1663,7 @@ details.table-view .table-scroll {
 }
 
 .chip .count {
-  opacity: 0.75;
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2157,7 +2157,7 @@ ul.balance-rows .value {
 }
 
 .tag {
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   color: var(--muted);
   border: 1px dashed var(--series-muted);
   border-radius: 999px;
@@ -2991,7 +2991,7 @@ summary:focus-visible,
   gap: var(--space-3);
   cursor: pointer;
 }
-.switch-row input {
+.switch-row input[type="checkbox"] {
   flex: none;
   width: 22px;
   height: 22px;
@@ -3031,4 +3031,128 @@ summary:focus-visible,
 .trip-dives .button[aria-pressed="true"] {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+/* Ticks and choices in the theme's colours: the browser's own are a warm grey in dark mode. */
+input[type="checkbox"],
+input[type="radio"] {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 1.5px solid var(--field);
+  border-radius: 4px;
+  background: var(--raised);
+  vertical-align: middle;
+  cursor: pointer;
+}
+input[type="radio"] {
+  border-radius: 50%;
+}
+input[type="checkbox"]:checked,
+input[type="radio"]:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+input[type="checkbox"]:checked::before {
+  content: "";
+  width: 0.32rem;
+  height: 0.62rem;
+  border: solid var(--on-accent);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+input[type="radio"]:checked::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--on-accent);
+}
+input[type="checkbox"]:disabled,
+input[type="radio"]:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+/* Paper drops backgrounds, and forced colours replace them: the browser's own there. */
+@media print {
+  input[type="checkbox"],
+  input[type="radio"] {
+    appearance: auto;
+  }
+}
+@media (forced-colors: active) {
+  input[type="checkbox"],
+  input[type="radio"] {
+    appearance: auto;
+  }
+}
+
+/* A link on the accent's wash needs a little more ink than on a card. */
+.notice a {
+  color: color-mix(in srgb, var(--accent) 80%, var(--fg));
+}
+
+/* Species seen on the dive: a list to take from, not filters switched on. */
+.chip.life {
+  border-color: transparent;
+  background: var(--accent-wash);
+  color: var(--fg);
+}
+
+/* Rows with a button at their end: it stays on the row, the text wraps beside it. */
+.row-list.with-action li {
+  flex-wrap: nowrap;
+}
+.row-list.with-action li > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.row-list.with-action li > .button {
+  flex: none;
+}
+
+/* Tiles with a longer figure ("23.4 → 16.2 L/min"). */
+.tiles.roomy {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+/* A phone: short fields two to a line, and rows to tick big enough for wet fingers. */
+@media (max-width: 560px) {
+  .form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .form > * {
+    grid-column: 1 / -1;
+  }
+  .form > label.short {
+    grid-column: auto;
+    justify-content: flex-end;
+  }
+  .form > label.short > :is(input, select) {
+    width: 100%;
+    min-width: 0;
+  }
+}
+@media (max-width: 760px) {
+  .pack-list .check-row,
+  ul.todos label {
+    align-items: center;
+    min-height: 44px;
+  }
+  .pack-list .check-row input,
+  ul.todos input[type="checkbox"] {
+    margin-block: 0;
+  }
+  ul.todos li {
+    padding: 0;
+  }
+  .ready-section > summary {
+    min-height: 44px;
+  }
 }

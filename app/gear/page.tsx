@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useOpenTabInView } from "@/components/Tabs";
 import { useLive } from "@/components/useLive";
 import { useT } from "@/lib/i18n/useLang";
 import type { GearKind, GearSet, Water } from "@/lib/kit";
@@ -25,6 +26,7 @@ export default function GearPage() {
   const [editingSet, setEditingSet] = useState<GearSet | "new" | null>(null);
   const [editYou, setEditYou] = useState(0);
   const { save, failure } = useSave();
+  const setTabs = useOpenTabInView(setId ?? undefined);
   if (error && !data) return <div className="error">{t("gearPage.loadFailed", { error })}</div>;
   if (!data) return <p className="muted">{t("gearPage.loading")}</p>;
 
@@ -53,7 +55,7 @@ export default function GearPage() {
 
       <YouStrip key={editYou} kit={data} you={you} water={water} startEditing={editYou > 0} onSaved={reload} />
 
-      <div className="tabs set-tabs" role="tablist" aria-label={t("gearPage.sets")}>
+      <div className="tabs set-tabs" role="tablist" ref={setTabs} aria-label={t("gearPage.sets")}>
         {data.sets.map((s) => (
           <button
             key={s.id}

@@ -44,4 +44,10 @@ describe("placeBandLabel", () => {
     const line: [number, number][] = [[44, 22], [640, 22], [44, 205], [640, 205]];
     expect(placeBandLabel({ x0: 100, x1: 160 }, label, line, plot).y).toBe(214);
   });
+
+  it("keeps off a gas switch's line when there is another place", () => {
+    const at = placeBandLabel({ x0: 300, x1: 360 }, label, [], plot, [320]);
+    expect(at).toEqual({ x: 300, y: 26, anchor: "start" });
+    expect(placeBandLabel({ x0: 300, x1: 360 }, label, [], plot, [364])).toEqual({ x: 360, y: 26, anchor: "end" });
+  });
 });

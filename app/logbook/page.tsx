@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 import { useUnits } from "@/components/Units";
 import { onPhone } from "@/components/phone";
 import { api, useLive } from "@/components/useLive";
@@ -63,8 +63,21 @@ function DiverForm({ data, onSaved }: { data: Data; onSaved: () => void }) {
   );
 }
 
+/** A form that adds something, behind its button until it is needed. */
+function Adding({ label, children }: { label: string; children: (close: () => void) => ReactNode }) {
+  const [open, setOpen] = useState(false);
+  if (open) return children(() => setOpen(false));
+  return (
+    <div className="row no-print">
+      <button className="button" type="button" onClick={() => setOpen(true)}>
+        + {label}
+      </button>
+    </div>
+  );
+}
+
 /** Adding a card; the list is sent whole, as the kit keeps it. */
-function AddCert({ certs, onSaved }: { certs: Cert[]; onSaved: () => void }) {
+function AddCert({ certs, onSaved, onClose }: { certs: Cert[]; onSaved: () => void; onClose: () => void }) {
   const t = useT();
   const [card, setCard] = useState({ level: "ow" as CertLevel, agency: "", number: "", date: "", name: "", maxDepthM: "" });
   const [failure, setFailure] = useState<string | null>(null);
@@ -76,15 +89,15 @@ function AddCert({ certs, onSaved }: { certs: Cert[]; onSaved: () => void }) {
     const next = { level: card.level, agency: card.agency, number: card.number, date: card.date, name: card.name, ...(depth ? { maxDepthM: depth } : {}) };
     try {
       await save({ certs: [...certs, next] });
-      setCard({ level: "ow", agency: "", number: "", date: "", name: "", maxDepthM: "" });
       onSaved();
+      onClose();
     } catch (err) {
       setFailure((err as Error).message);
     }
   }
   return (
     <form className="form no-print" onSubmit={submit}>
-      <label>
+      <label className="short">
         {t("logbook.level")}
         <select value={card.level} onChange={set("level")}>
           {CERT_LEVEL_IDS.map((l) => (
@@ -94,29 +107,32 @@ function AddCert({ certs, onSaved }: { certs: Cert[]; onSaved: () => void }) {
           ))}
         </select>
       </label>
-      <label>
+      <label className="short">
         {t("logbook.agency")}
         <input value={card.agency} onChange={set("agency")} placeholder="PADI, SSI, CMAS…" />
       </label>
-      <label>
+      <label className="short">
         {t("logbook.number")}
         <input value={card.number} onChange={set("number")} />
       </label>
-      <label>
+      <label className="short">
         {t("logbook.date")}
         <input type="date" value={card.date} onChange={set("date")} />
       </label>
-      <label>
+      <label className="short">
         {t("logbook.certName")}
         <input value={card.name} onChange={set("name")} placeholder={t("logbook.certNameHint")} />
       </label>
-      <label>
+      <label className="short">
         {t("logbook.depth")}
         <input value={card.maxDepthM} onChange={set("maxDepthM")} inputMode="decimal" placeholder={String(CERT_LEVELS_DEPTH(card.level))} />
       </label>
       <div className="row" style={{ alignSelf: "end" }}>
         <button className="button primary" type="submit">
           {t("logbook.addCert")}
+        </button>
+        <button className="button" type="button" onClick={onClose}>
+          {t("common.cancel")}
         </button>
       </div>
       {failure && <div className="error">{failure}</div>}
@@ -147,7 +163,7 @@ function Documents({ docs, onSaved }: { docs: TravelDocument[]; onSaved: () => v
     <section className="card stack" id="documents">
       <h2>{t("logbook.documents")}</h2>
       {docs.length ? (
-        <ul className="row-list">
+        <ul className="row-list with-action">
           {docs.map((d) => (
             <li key={d.id}>
               <span>
@@ -157,7 +173,7 @@ function Documents({ docs, onSaved }: { docs: TravelDocument[]; onSaved: () => v
                   {[t(`before.doc.${d.kind}`), d.number && `#${d.number}`, d.phone, d.expires && t("before.expires", { date: formatDate(d.expires, false, lang) })].filter(Boolean).join(" · ")}
                 </span>
               </span>
-              <button className="button no-print" type="button" onClick={() => window.confirm(t("logbook.confirmRemove")) && void change(docs.filter((x) => x.id !== d.id))}>
+              <button className="button small danger no-print" type="button" onClick={() => window.confirm(t("logbook.confirmRemove")) && void change(docs.filter((x) => x.id !== d.id))}>
                 {t("logbook.remove")}
               </button>
             </li>
@@ -166,46 +182,55 @@ function Documents({ docs, onSaved }: { docs: TravelDocument[]; onSaved: () => v
       ) : (
         <p className="muted">{t("logbook.noDocuments")}</p>
       )}
-      <form
-        className="form no-print"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (await change([...docs, doc])) setDoc(empty);
-        }}
-      >
-        <label>
-          {t("logbook.docKind")}
-          <select value={doc.kind} onChange={set("kind")}>
-            {DOCUMENT_KINDS.map((k) => (
-              <option key={k} value={k}>
-                {t(`before.doc.${k}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {t("logbook.docName")}
-          <input value={doc.name} onChange={set("name")} placeholder="DAN Europe" />
-        </label>
-        <label>
-          {t("logbook.number")}
-          <input value={doc.number} onChange={set("number")} />
-        </label>
-        <label>
-          {t("logbook.docPhone")}
-          <input value={doc.phone} onChange={set("phone")} inputMode="tel" />
-        </label>
-        <label>
-          {t("logbook.docExpires")}
-          <input type="date" value={doc.expires} onChange={set("expires")} />
-        </label>
-        <div className="row" style={{ alignSelf: "end" }}>
-          <button className="button primary" type="submit">
-            {t("logbook.addDoc")}
-          </button>
-        </div>
-        {failure && <div className="error">{failure}</div>}
-      </form>
+      <Adding label={t("logbook.addDoc")}>
+        {(close) => (
+          <form
+            className="form no-print"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!(await change([...docs, doc]))) return;
+              setDoc(empty);
+              close();
+            }}
+          >
+            <label className="short">
+              {t("logbook.docKind")}
+              <select value={doc.kind} onChange={set("kind")}>
+                {DOCUMENT_KINDS.map((k) => (
+                  <option key={k} value={k}>
+                    {t(`before.doc.${k}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="short">
+              {t("logbook.docName")}
+              <input value={doc.name} onChange={set("name")} placeholder="DAN Europe" />
+            </label>
+            <label className="short">
+              {t("logbook.number")}
+              <input value={doc.number} onChange={set("number")} />
+            </label>
+            <label className="short">
+              {t("logbook.docPhone")}
+              <input value={doc.phone} onChange={set("phone")} inputMode="tel" />
+            </label>
+            <label>
+              {t("logbook.docExpires")}
+              <input type="date" value={doc.expires} onChange={set("expires")} />
+            </label>
+            <div className="row" style={{ alignSelf: "end" }}>
+              <button className="button primary" type="submit">
+                {t("logbook.addDoc")}
+              </button>
+              <button className="button" type="button" onClick={close}>
+                {t("common.cancel")}
+              </button>
+            </div>
+          </form>
+        )}
+      </Adding>
+      {failure && <div className="error">{failure}</div>}
     </section>
   );
 }
@@ -269,7 +294,7 @@ export default function LogbookPage() {
       <section className="card stack">
         <h2>{t("logbook.certs")}</h2>
         {data.certs.length ? (
-          <ul className="row-list">
+          <ul className="row-list with-action">
             {data.certs.map((c) => (
               <li key={c.id}>
                 <span>
@@ -279,7 +304,7 @@ export default function LogbookPage() {
                     {[c.number && `#${c.number}`, c.date && formatDate(c.date, false, lang), certDepth(c) !== null && t("logbook.upTo", { depth: show("depth", certDepth(c)) })].filter(Boolean).join(" · ")}
                   </span>
                 </span>
-                <button className="button no-print" type="button" onClick={() => void removeCert(c.id)}>
+                <button className="button small danger no-print" type="button" onClick={() => void removeCert(c.id)}>
                   {t("logbook.remove")}
                 </button>
               </li>
@@ -289,7 +314,7 @@ export default function LogbookPage() {
           <p className="muted">{t("logbook.noCerts")}</p>
         )}
         {data.limit && <p>{t("logbook.limit", { depth: show("depth", data.limit.maxDepthM) })}</p>}
-        <AddCert certs={data.certs} onSaved={reload} />
+        <Adding label={t("logbook.addCert")}>{(close) => <AddCert certs={data.certs} onSaved={reload} onClose={close} />}</Adding>
       </section>
 
       <Documents docs={data.documents} onSaved={reload} />

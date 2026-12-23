@@ -4,6 +4,7 @@
  * problems keep coming back. Numbers only; the coach turns them into advice. Not a dive planner.
  */
 
+import { formatNumber } from "./format";
 import { planGas, rmvFromLog } from "./gasPlan";
 import { ambientBar, PPO2_DECO_LIMIT, PPO2_WORK_LIMIT, type Severity, SEVERITY_ORDER, SURFACE_BAR } from "./analysis";
 import { type Key, type Lang, type Params, translate } from "./i18n";
@@ -172,8 +173,11 @@ export function recurringNote(recurring: DivePrep["recurringIssues"], lang: Lang
   return translate(lang, "prep.recurring", { issues });
 }
 
-/** What the diver brings to a planned dive; texts in `lang` (English for the MCP server). */
-export function prepareDive(records: DiveRecord[], plan: PlannedDive, today = new Date(), lang: Lang = "en"): DivePrep {
+/**
+ * What the diver brings to a planned dive; texts in `lang` (English for the MCP server). `gasNote: false`
+ * leaves the gas plan out of the notes, for a caller that shows its own.
+ */
+export function prepareDive(records: DiveRecord[], plan: PlannedDive, today = new Date(), lang: Lang = "en", { gasNote = true }: { gasNote?: boolean } = {}): DivePrep {
   const t = (key: Key, params?: Params) => translate(lang, key, params);
   const on = isDate(plan.date) ? plan.date : today.toISOString().slice(0, 10);
   // What the diver had done before the day of the dive, also when the plan is read after the trip.
@@ -254,25 +258,28 @@ export function prepareDive(records: DiveRecord[], plan: PlannedDive, today = ne
   const nearDepth = depth === null ? 0 : log.filter((d) => d.metrics.maxDepthM >= depth - NEAR_DEPTH_M).length;
 
   const notes: string[] = [];
+  const n = (x: number) => formatNumber(x, 2, "", lang);
   const family = gas ? t(`prep.gas.${gas.family}`) : "";
   if (!log.length) notes.push(t("prep.emptyLog"));
   if (rawPpo2 !== null && rawPpo2 > PPO2_DECO_LIMIT)
-    notes.push(t("prep.ppo2Unsafe", { ppo2: ppo2!, depth: depth!, limit: PPO2_DECO_LIMIT, mod: mod!, work: PPO2_WORK_LIMIT }));
-  else if (rawPpo2 !== null && rawPpo2 > PPO2_WORK_LIMIT) notes.push(t("prep.ppo2High", { ppo2: ppo2!, depth: depth!, limit: PPO2_WORK_LIMIT, mod: mod! }));
-  if (depth !== null && deepest !== null && depth > deepest) notes.push(t("prep.deeper", { depth, deepest }));
+    notes.push(t("prep.ppo2Unsafe", { ppo2: n(ppo2!), depth: n(depth!), limit: n(PPO2_DECO_LIMIT), mod: n(mod!), work: n(PPO2_WORK_LIMIT) }));
+  else if (rawPpo2 !== null && rawPpo2 > PPO2_WORK_LIMIT) notes.push(t("prep.ppo2High", { ppo2: n(ppo2!), depth: n(depth!), limit: n(PPO2_WORK_LIMIT), mod: n(mod!) }));
+  if (depth !== null && deepest !== null && depth > deepest) notes.push(t("prep.deeper", { depth: n(depth), deepest: n(deepest) }));
   if (daysSince !== null && daysSince > REFRESHER_DAYS) notes.push(t("prep.refresher", { n: daysSince }));
   if (gas && gas.o2 === null)
     notes.push(
       gas.family === "nitrox" && bestNitrox !== null
-        ? t("prep.mixUnknownNitrox", { gas: family, best: bestNitrox, depth: depth! })
+        ? t("prep.mixUnknownNitrox", { gas: family, best: bestNitrox, depth: n(depth!) })
         : t("prep.mixUnknown", { gas: family }),
     );
   if (gas && log.length && withGas === 0) notes.push(t("prep.noDivesOnGas", { gas: family }));
-  if (gas?.family === "air" && depth !== null && depth > NARCOSIS_DEPTH_M) notes.push(t("prep.airNarcosis", { depth, end: pyRound(depth, 1) }));
-  if (end !== null && end > NARCOSIS_DEPTH_M) notes.push(t("prep.endNarcosis", { end, depth: depth! }));
+  if (gas?.family === "air" && depth !== null && depth > NARCOSIS_DEPTH_M) notes.push(t("prep.airNarcosis", { depth: n(depth), end: n(pyRound(depth, 1)) }));
+  if (end !== null && end > NARCOSIS_DEPTH_M) notes.push(t("prep.endNarcosis", { end: n(end), depth: n(depth!) }));
   if (log.length && rmv === null) notes.push(t("prep.noRmv"));
-  if (gasPlan?.notEnoughGas) notes.push(t("prep.notEnoughGas", { start: startBar!, rb: gasPlan.rockBottomBar, depth: depth! }));
-  else if (gasPlan) notes.push(t("prep.turnAt", { turn: gasPlan.thirdsTurnBar, rb: gasPlan.rockBottomBar, tank: tankL!, start: startBar!, rmv: pyRound(rmv!, 1) }));
+  if (!gasNote) {
+    // The caller shows its own gas plan.
+  } else if (gasPlan?.notEnoughGas) notes.push(t("prep.notEnoughGas", { start: startBar!, rb: gasPlan.rockBottomBar, depth: n(depth!) }));
+  else if (gasPlan) notes.push(t("prep.turnAt", { turn: gasPlan.thirdsTurnBar, rb: gasPlan.rockBottomBar, tank: n(tankL!), start: startBar!, rmv: n(pyRound(rmv!, 1)) }));
   if ((plan.dives ?? 1) >= 2) notes.push(t("prep.twoDives", { n: plan.dives! }));
   if (recurring.length) notes.push(recurringNote(recurring, lang));
   if (plan.site && log.length && !atSite.length) notes.push(t("prep.firstAtSite", { site: plan.site }));
