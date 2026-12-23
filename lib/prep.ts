@@ -6,7 +6,7 @@
 
 import { formatNumber } from "./format";
 import { planGas, rmvFromLog } from "./gasPlan";
-import { ambientBar, PPO2_DECO_LIMIT, PPO2_WORK_LIMIT, type Severity, SEVERITY_ORDER, SURFACE_BAR } from "./analysis";
+import { ambientBar, isProblem, PPO2_DECO_LIMIT, PPO2_WORK_LIMIT, RECURRING_DIVES, type Severity, SEVERITY_ORDER, SURFACE_BAR } from "./analysis";
 import { type Key, type Lang, type Params, translate } from "./i18n";
 import { pyRound } from "./py";
 import { analyzeRecord, chronological, type DiveRecord, effectiveDive, parseGas } from "./record";
@@ -157,7 +157,6 @@ function median(values: number[]): number | null {
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
 }
 
-const isProblem = (f: { severity: Severity }) => f.severity === "critical" || f.severity === "warning";
 const isDate = (text: string | undefined): text is string => !!text && /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text));
 const dateOf = (start: string | null) => (start ? start.slice(0, 10) : null);
 
@@ -240,7 +239,7 @@ export function prepareDive(records: DiveRecord[], plan: PlannedDive, today = ne
   const startBar = plan.startBar ?? median(tanks.slice(-10).flatMap((x) => (x.startBar ? [x.startBar] : []))) ?? (tankL !== null ? 200 : null);
   const gasPlan = depth !== null && rmv !== null && tankL !== null && startBar !== null ? planGas({ depthM: depth, tankL, startBar, rmvLMin: rmv, o2: gas?.o2 ?? undefined, he: gas?.he ?? undefined }) : null;
 
-  const recent = log.slice(-10);
+  const recent = log.slice(-RECURRING_DIVES);
   const counts = new Map<string, { severity: Severity; dives: number }>();
   for (const d of recent) {
     for (const f of d.findings) {

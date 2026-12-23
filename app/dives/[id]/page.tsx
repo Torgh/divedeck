@@ -297,7 +297,7 @@ function HowItWent({ data, onChanged }: { data: Data; onChanged: () => void }) {
           ))}
         </div>
         <span className="muted">{t("went.centre")}</span>
-        <input className="small-input" value={centre} onChange={(e) => setCentre(e.target.value)} onBlur={() => centre.trim() !== (d.centre ?? "") && void save({ centre: centre.trim() || null })} aria-label={t("went.centre")} />
+        <input className="small-input wide" value={centre} onChange={(e) => setCentre(e.target.value)} onBlur={() => centre.trim() !== (d.centre ?? "") && void save({ centre: centre.trim() || null })} aria-label={t("went.centre")} />
         <span className="muted">{t("went.again")}</span>
         {pick("wouldReturn", ["yes", "no"], (o) => t(`went.again_${o as "yes" | "no"}`))}
       </div>
@@ -348,7 +348,7 @@ function Memories({ data, onChanged }: { data: Data; onChanged: () => void }) {
         ))}
       </div>
       <form
-        className="row"
+        className="row fields"
         onSubmit={async (e) => {
           e.preventDefault();
           // Several at once: "turtle, moray, nudibranch".
@@ -389,7 +389,7 @@ function Memories({ data, onChanged }: { data: Data; onChanged: () => void }) {
         </ul>
       )}
       <form
-        className="row"
+        className="row fields"
         onSubmit={async (e) => {
           e.preventDefault();
           const photo = { url: url.trim(), ...(caption.trim() ? { caption: caption.trim() } : {}) };

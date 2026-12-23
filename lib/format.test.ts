@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatDateRange, formatMinutes, formatNumber, formatSeconds, formatTripWhen } from "./format";
+import { formatDate, formatDateRange, formatMinutes, formatNumber, formatSeconds, formatShortDate, formatTripWhen } from "./format";
 
 describe("format", () => {
+  it("leaves this year out of a short date", () => {
+    const today = new Date(2026, 11, 23);
+    expect(formatShortDate("2026-12-23T21:15:00", today)).toBe("23 Dec");
+    expect(formatShortDate("2026-12-23", today, "pl")).toBe("23 gru");
+    expect(formatShortDate("2026-12-23", today, "es")).toBe("23 dic");
+    expect(formatShortDate("2025-12-23", today)).toBe("23 Dec 2025");
+  });
+
   it("formats dates without converting time zones", () => {
     expect(formatDate("2026-09-25T20:29:14")).toBe("25 Sept 2026, 20:29");
     expect(formatDate("2026-09-25T20:29:14", false)).toBe("25 Sept 2026");

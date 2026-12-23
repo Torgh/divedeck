@@ -210,7 +210,11 @@ export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRec
             </div>
             <div className="kv">
               <span>{t("plan.atDepth", { depth: n(depthM) })}</span>
-              <strong>{t("plan.atDepthValue", { lmin: n(plan.atDepthLMin), min: plan.minutesAtDepth })}</strong>
+              <strong>{t("plan.atDepthValue", { lmin: n(plan.atDepthLMin) })}</strong>
+            </div>
+            <div className="kv">
+              <span>{t("plan.gasLasts")}</span>
+              <strong>{t("plan.gasLastsValue", { min: plan.minutesAtDepth })}</strong>
             </div>
             <span className="foot">
               {t("plan.rockBottomHelp", { depth: n(depthM), litres: plan.rockBottomL, shared: n(plan.sharedRmvLMin, 0), rate: ASCENT_RATE_M_MIN })} {t("plan.turnHelp")}

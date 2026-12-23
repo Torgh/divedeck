@@ -14,6 +14,13 @@ export function formatDate(iso: string | null, withTime = true, lang: Lang = "en
   return withTime && time ? `${day}, ${time.slice(0, 5)}` : day;
 }
 
+/** A date without its year when that is this year's, for places with little room: "23 Dec". */
+export function formatShortDate(iso: string | null, today = new Date(), lang: Lang = "en"): string {
+  const day = formatDate(iso, false, lang);
+  const year = ` ${today.getFullYear()}`;
+  return day.endsWith(year) ? day.slice(0, -year.length).replace(/ de$/, "") : day;
+}
+
 /** "1 h 05 min" or "42 min". */
 export function formatMinutes(minutes: number, lang: Lang = "en"): string {
   const total = Math.round(minutes);

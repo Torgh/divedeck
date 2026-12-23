@@ -9,7 +9,7 @@ import { type KitReminder, reminderLines } from "./kitReminders";
 import type { ClockFinding } from "./clockCheck";
 import { GOAL_KEPT, goalChecks } from "./progressPath";
 import { z } from "zod";
-import { PROGRESS_METRICS, type ProgressMetric, trend } from "./analysis";
+import { isProblem, PROGRESS_METRICS, type ProgressMetric, trend } from "./analysis";
 import { gasLabel } from "./dive";
 import type { Lang } from "./i18n";
 import { pyRound } from "./py";
@@ -247,7 +247,7 @@ export function resolveDive(records: DiveRecord[], ref: string | number): { reco
 export function history(records: DiveRecord[], lang: Lang = "en") {
   return chronological(records).map((r) => {
     const { metrics, findings } = analyzeRecord(r, lang);
-    return { ...metrics, findingTitles: findings.map((f) => f.title), ...(r.details.leaveOut ? { leftOut: true } : {}) };
+    return { ...metrics, findingTitles: findings.filter(isProblem).map((f) => f.title), ...(r.details.leaveOut ? { leftOut: true } : {}) };
   });
 }
 

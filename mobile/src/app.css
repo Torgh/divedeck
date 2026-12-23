@@ -193,3 +193,42 @@ html[data-boat] .nav > a.link {
   overflow-wrap: anywhere;
   user-select: text;
 }
+
+/* The bar stays one line high: the title whole, the date cut when there is no room. */
+.topbar .brand {
+  flex: none;
+  white-space: nowrap;
+}
+.topbar .file-link {
+  min-width: 0;
+}
+.topbar .file-link > * {
+  flex: none;
+}
+.topbar .file-link > .status + span:not(.chevron) {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Boat mode: the profile gives way so the score stays on its line. */
+html[data-boat] .dive-row .sparkline {
+  width: 88px;
+}
+/* The dashboard's figures and badges fit their cards at the larger size. */
+html[data-boat] .tile .value {
+  font-size: 1.3rem;
+}
+html[data-boat] .latest-dive .foot {
+  gap: var(--space-2);
+}
+html[data-boat] .latest-dive .score {
+  font-size: 1.4rem;
+}
+html[data-boat] .latest-dive .badge,
+html[data-boat] .trip-card .badge {
+  padding-inline: 0.4rem;
+  font-size: 0.75rem;
+}

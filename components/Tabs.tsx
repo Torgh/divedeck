@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { hashOf, pageHash } from "./phone";
 
 export interface Tab {
@@ -16,17 +16,41 @@ export function tabFromHash(hash: string, tabs: { id: string }[], aliases: Recor
   return tabs.find((t) => t.id === h)?.id ?? aliases[h] ?? tabs[0].id;
 }
 
-/** On a phone the tabs scroll sideways: the open one comes into view (sideways only, the page stays put). */
+/** Marks the sides where tabs are hidden; the stylesheet fades them out. */
+function markHidden(el: HTMLElement) {
+  el.toggleAttribute("data-more-left", el.scrollLeft > 4);
+  el.toggleAttribute("data-more-right", el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+}
+
+/**
+ * On a phone the tabs scroll sideways: the open one comes into view (sideways only, the page stays put),
+ * and a side with more tabs fades out.
+ */
 export function useOpenTabInView(open: string | undefined) {
-  const list = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const el = list.current;
     const tab = el?.querySelector<HTMLElement>('[aria-selected="true"]');
     if (!el || !tab) return;
     const [a, b] = [el.getBoundingClientRect(), tab.getBoundingClientRect()];
     if (b.left < a.left || b.right > a.right) el.scrollLeft += b.left + b.width / 2 - (a.left + a.width / 2);
+    markHidden(el);
   }, [open]);
-  return list;
+  // A ref callback: the list can come later than the page (after its data), or go and come back.
+  return useCallback((el: HTMLDivElement | null) => {
+    list.current = el;
+    if (!el) return;
+    const mark = () => markHidden(el);
+    const sizes = new ResizeObserver(mark);
+    sizes.observe(el);
+    for (const tab of el.children) sizes.observe(tab);
+    el.addEventListener("scroll", mark, { passive: true });
+    return () => {
+      list.current = null;
+      sizes.disconnect();
+      el.removeEventListener("scroll", mark);
+    };
+  }, []);
 }
 
 /**

@@ -35,7 +35,7 @@ export interface ChartProps {
   refLines?: { y: number; label: string }[];
   /** Fixed x tick positions (e.g. whole dive numbers) instead of round values. */
   xTicks?: number[];
-  /** Keep the right margin for reference labels even without any, so stacked charts share one time axis. */
+  /** Reference labels in a right margin, kept also without any so stacked charts share one time axis; else they sit on their lines. */
   labelMargin?: boolean;
   /** Highlighted x ranges, e.g. fast ascents, in a status colour, always with a label. */
   bands?: { from: number; to: number; label: string; color: string }[];
@@ -144,7 +144,7 @@ export function LineChart(props: ChartProps) {
     return () => observer.disconnect();
   }, []);
 
-  const right = PAD.right + (refLines.length || props.labelMargin ? REF_LABEL_W : 0);
+  const right = PAD.right + (props.labelMargin ? REF_LABEL_W : 0);
   const { xs, ys, yTicks, xTicks } = useMemo(() => {
     const values = series.flatMap((s) => s.values.filter((v): v is number => v !== null));
     const all = [...values, ...includeY, ...refLines.map((r) => r.y)];
@@ -326,9 +326,15 @@ export function LineChart(props: ChartProps) {
         {refLines.map((r, i) => (
           <g key={`r${r.y}`}>
             <line x1={PAD.left} x2={width - right} y1={ys(r.y)} y2={ys(r.y)} stroke="var(--axis)" strokeWidth={1} />
-            <text className="ref-label" x={width - right + 6} y={refLabelY[i]} dy="0.32em">
-              {r.label}
-            </text>
+            {props.labelMargin ? (
+              <text className="ref-label" x={width - right + 6} y={refLabelY[i]} dy="0.32em">
+                {r.label}
+              </text>
+            ) : (
+              <text className="ref-label on-line" x={width - right} y={ys(r.y) - 5} textAnchor="end">
+                {r.label}
+              </text>
+            )}
           </g>
         ))}
         {markers.map((m, i) => (

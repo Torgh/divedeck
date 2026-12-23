@@ -76,7 +76,7 @@
     --good-wash: rgba(74, 222, 128, 0.12);
     --good-line: rgba(74, 222, 128, 0.4);
     /* The map's tiles are light: turned dark, with the water still blue. */
-    --map-filter: invert(1) hue-rotate(180deg) saturate(0.55) brightness(0.95) contrast(0.85);
+    --map-filter: grayscale(1) invert(1) contrast(0.85) brightness(0.8) sepia(1) hue-rotate(168deg) saturate(1.3);
   }
 }
 
@@ -110,7 +110,7 @@
     --good-wash: rgba(74, 222, 128, 0.12);
     --good-line: rgba(74, 222, 128, 0.4);
     /* The map's tiles are light: turned dark, with the water still blue. */
-    --map-filter: invert(1) hue-rotate(180deg) saturate(0.55) brightness(0.95) contrast(0.85);
+    --map-filter: grayscale(1) invert(1) contrast(0.85) brightness(0.8) sepia(1) hue-rotate(168deg) saturate(1.3);
   }
 }
 
@@ -2618,6 +2618,7 @@ a.tile:hover::after {
 /* Dashboard: the next trip and the latest dive side by side on a wide screen. */
 .dash-top {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
 @media (min-width: 1100px) {
@@ -2684,7 +2685,7 @@ a.latest-dive:hover {
 .sort-select {
   display: none;
 }
-@media (max-width: 1099px) {
+@media (max-width: 1239px) {
   .sort-select {
     display: flex;
     align-items: center;
@@ -2734,10 +2735,10 @@ a.latest-dive:hover {
   }
 }
 
-/* On a wide screen the log is a table: one column per figure, sortable from the head. */
-@media (min-width: 1100px) {
+/* On a wide screen the log is a table: one column per figure, sortable from the head. Narrower, the score has no room. */
+@media (min-width: 1240px) {
   .dive-list {
-    --cols: 3rem 96px minmax(8rem, 1.4fr) 8.5rem 5rem 4.5rem minmax(5rem, 0.6fr) 13rem 3rem;
+    --cols: 2.5rem 96px minmax(7rem, 1fr) 8.5rem 4.6rem 3.6rem minmax(7.6rem, 0.6fr) 13rem 2.5rem;
     gap: 0;
     background: var(--surface);
     border: 1px solid var(--border);
@@ -3154,5 +3155,57 @@ input[type="radio"]:disabled {
   }
   .ready-section > summary {
     min-height: 44px;
+  }
+}
+
+/* A card's texts are spaced by its stack alone, not also by the browser's margins. */
+:where(.stack) > p,
+:where(.stack) > h2,
+:where(.stack) > h3 {
+  margin-block: 0;
+}
+
+/* Tabs that go on past the edge fade out there. */
+.tabs[data-more-right] {
+  mask-image: linear-gradient(to left, transparent, #000 3rem);
+}
+.tabs[data-more-left] {
+  mask-image: linear-gradient(to right, transparent, #000 3rem);
+}
+.tabs[data-more-left][data-more-right] {
+  mask-image: linear-gradient(to right, transparent, #000 3rem, #000 calc(100% - 3rem), transparent);
+}
+
+/* A reference line's label on the line itself, readable over the data. */
+.chart .ref-label.on-line {
+  stroke: var(--surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+/* Title and trend one under the other, so charts side by side start at the same height. */
+.chart-head.stacked {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+}
+
+/* Names and links need more room than a number. */
+.small-input.wide {
+  width: 100%;
+  max-width: 24rem;
+}
+.row.fields > input {
+  flex: 1 1 11rem;
+  min-width: 0;
+  max-width: 24rem;
+  min-height: 40px;
+}
+
+/* The card a to-do is about, clear of the next to-do's line. */
+@media (max-width: 760px) {
+  ul.todos li:has(.todo-card) {
+    row-gap: 0;
+    padding-bottom: 0.6rem;
   }
 }

@@ -4,7 +4,7 @@ import { Icon } from "@/components/Icons";
 import { Glyph } from "@/components/NavIcons";
 import { UnitsProvider } from "@/components/Units";
 import { readExport } from "@/lib/exportFile";
-import { formatDate, localTime } from "@/lib/format";
+import { formatShortDate, localTime } from "@/lib/format";
 import type { Key } from "@/lib/i18n";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import { exportName, logCsv, logUddf } from "@/lib/logExport";
@@ -345,7 +345,7 @@ export function App() {
                     <span className="dot good" />
                     <strong>{t("nav.offline")}</strong>
                   </span>
-                  <span>{t("phone.exported", { date: formatDate(localTime(log.pc.exportedAt), false, lang) })}</span>
+                  <span>{t("phone.exported", { date: formatShortDate(localTime(log.pc.exportedAt), undefined, lang) })}</span>
                 </>
               )}
               <span className="chevron" aria-hidden="true">

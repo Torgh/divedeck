@@ -5,6 +5,7 @@ import { formatNumber } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import type { DiveView } from "@/lib/views";
 import { LineChart } from "./LineChart";
+import { useOpenTabInView } from "./Tabs";
 import { useUnits } from "./Units";
 
 /** A phone's width, where the charts become tabs (the same breakpoint as the tab bar). */
@@ -31,6 +32,7 @@ export function ProfileCharts({ view }: { view: DiveView }) {
   // A stretch of the dive chosen by dragging across a chart (indexes into the profile).
   const [range, setRange] = useState<[number, number] | null>(null);
   const narrow = useNarrow();
+  const chartTabs = useOpenTabInView(tab);
   const { show, value, unit } = useUnits();
   const t = useT();
   const lang = useLang();
@@ -49,7 +51,7 @@ export function ProfileCharts({ view }: { view: DiveView }) {
   return (
     <div className="stack">
       {narrow && charts.length > 1 && (
-        <div className="tabs chart-tabs" role="tablist" aria-label={t("charts.charts")}>
+        <div className="tabs chart-tabs" role="tablist" ref={chartTabs} aria-label={t("charts.charts")}>
           {charts.map((key) => (
             <button key={key} type="button" role="tab" aria-selected={showing(key)} onClick={() => setTab(key)}>
               {t(`charts.tab.${key}`)}
