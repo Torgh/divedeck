@@ -1,11 +1,13 @@
 import { subsurfaceSites } from "../subsurface";
 import { ExportFileError } from "../exportFile";
-import { isPhoneDives, readPhoneDives, readPhoneEdits } from "../phoneDives";
+import type { PhoneChange } from "../phoneChanges";
+import { isPhoneDives, readPhoneChanges, readPhoneDives, readPhoneEdits } from "../phoneDives";
 import { countEdits, noEdits, type PhoneEdits } from "../phoneEdits";
 import { UddfParseError } from "../uddf";
 import { DiveStore } from "./diveStore";
 import { KitStore } from "./kitStore";
 import { fillInNewDives } from "./newDives";
+import { savePhoneChanges } from "./phoneChanges";
 import { savePhoneEdits } from "./phoneEdits";
 import { TripStore } from "./tripStore";
 
@@ -17,6 +19,9 @@ export interface ImportLine {
   error?: string;
   dives?: number;
   todos?: number;
+  trips?: number;
+  /** The gear or the logbook's cards and documents changed. */
+  kit?: boolean;
   skipped?: string[];
   /** Site positions taken from a Subsurface logbook, for the map. */
   positions?: number;
@@ -32,8 +37,13 @@ async function savePositions(data: Uint8Array, kit: KitStore): Promise<number> {
 }
 
 /** The original files in an upload: a UDDF file as it is, the file from the phone app as the ones it carries, with its changes. */
-function originals(name: string, data: Uint8Array): { files: { name: string; data: Uint8Array }[]; edits: PhoneEdits } {
-  if (!name.toLowerCase().endsWith(".json")) return { files: [{ name, data }], edits: noEdits() };
+interface Upload {
+  files: { name: string; data: Uint8Array }[];
+  edits: PhoneEdits;
+  sent: { changes: PhoneChange[]; sentAt: string; baseAt: string } | null;
+}
+function originals(name: string, data: Uint8Array): Upload {
+  if (!name.toLowerCase().endsWith(".json")) return { files: [{ name, data }], edits: noEdits(), sent: null };
   let json: unknown;
   try {
     json = JSON.parse(new TextDecoder().decode(data));
@@ -41,7 +51,7 @@ function originals(name: string, data: Uint8Array): { files: { name: string; dat
     throw new ExportFileError("This .json file isn't valid JSON.");
   }
   if (!isPhoneDives(json)) throw new ExportFileError("This isn't a file from the DiveDeck phone app. On the phone, use Your file → Send to PC.");
-  return { files: readPhoneDives(json).map((f) => ({ name: f.fileName, data: f.data })), edits: readPhoneEdits(json) };
+  return { files: readPhoneDives(json).map((f) => ({ name: f.fileName, data: f.data })), edits: readPhoneEdits(json), sent: readPhoneChanges(json) };
 }
 
 /**
@@ -58,7 +68,7 @@ export async function importUpload(name: string, data: Uint8Array, stores = { di
     return [{ file: name, error: err.message }];
   }
   const hasEdits = countEdits(found.edits) > 0;
-  if (!found.files.length && !hasEdits) lines.push({ file: name, error: "No dives in this file." });
+  if (!found.files.length && !hasEdits && !found.sent?.changes.length) lines.push({ file: name, error: "No dives in this file." });
   const fillIn = found.files.length ? await fillInNewDives(stores.kit, stores.trips) : undefined;
   for (const file of found.files) {
     const label = file.name === name ? name : `${file.name} (from the phone)`;
@@ -75,6 +85,11 @@ export async function importUpload(name: string, data: Uint8Array, stores = { di
   if (hasEdits) {
     const saved = await savePhoneEdits(found.edits, stores.dives, stores.trips, stores.kit);
     lines.push({ file: `${name} (changes from the phone)`, dives: saved.dives, todos: saved.todos + saved.packed, skipped: saved.skipped });
+  }
+  // Also without changes: the dives' own arrival is then told to the phone.
+  if (found.sent?.sentAt) {
+    const saved = await savePhoneChanges(found.sent.changes, { ...found.sent, incomplete: lines.some((l) => l.error && l.file !== name) }, stores);
+    if (found.sent.changes.length) lines.push({ file: `${name} (changes from the phone)`, dives: saved.dives, trips: saved.trips, kit: saved.kit, skipped: saved.skipped });
   }
   return lines;
 }

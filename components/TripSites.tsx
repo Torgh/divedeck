@@ -6,6 +6,7 @@ import { FoldedMarkdown } from "@/components/FoldedMarkdown";
 import type { TripEdit } from "@/components/TripPrep";
 import { useUnits } from "@/components/Units";
 import { api } from "@/components/useLive";
+import { onPhone } from "@/components/phone";
 import { formatDate } from "@/lib/format";
 import type { T } from "@/lib/i18n";
 import { rich } from "@/lib/i18n/rich";
@@ -131,7 +132,8 @@ export function TripSites({ trip, shop, sites, notes, edit }: { trip: string; sh
   const lang = useLang();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const scout = <Command text={`/mcp__divedeck__site-scout ${trip}`} />;
+  // The companion that looks for sites is on the PC.
+  const scout = onPhone() ? null : <Command text={`/mcp__divedeck__site-scout ${trip}`} />;
 
   async function choose(siteId: string, status: SiteStatus) {
     if (!edit) return;
@@ -154,7 +156,7 @@ export function TripSites({ trip, shop, sites, notes, edit }: { trip: string; sh
           {t("sites.title")}
         </h2>
         <p className="muted" style={{ margin: 0 }}>
-          {edit ? (
+          {edit && scout ? (
             <>
               {t("sites.introEdit")} {scout}
             </>
@@ -195,7 +197,7 @@ export function TripSites({ trip, shop, sites, notes, edit }: { trip: string; sh
       {waiting.length > 0 && (
         <div className="notice">
           {waiting.length === 1 ? t("sites.waitingOne", { name: waiting[0].name }) : t("sites.waiting", { n: waiting.length })}
-          {edit ? <>: {scout}</> : ` ${t("sites.onPc")}`}
+          {edit && scout ? <>: {scout}</> : ` ${t("sites.onPc")}`}
         </div>
       )}
 

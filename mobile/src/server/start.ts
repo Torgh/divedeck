@@ -1,0 +1,12 @@
+import { runOnPhone } from "@/components/phone";
+import { subscribeLog } from "../log";
+import { shareText } from "../share";
+
+/** The pages' requests are answered here; the handlers load with the first one. */
+export function answerHere() {
+  runOnPhone({
+    answer: async (url, init) => (await import("./routes")).answer(url, init),
+    subscribe: subscribeLog,
+    shareText,
+  });
+}

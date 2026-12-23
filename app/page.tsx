@@ -11,6 +11,7 @@ import { Icon } from "@/components/Icons";
 import { TripCard } from "@/components/TripCard";
 import { LineChart } from "@/components/LineChart";
 import { SummaryTiles } from "@/components/SummaryTiles";
+import { onPhone } from "@/components/phone";
 import { api, useLive } from "@/components/useLive";
 import { localNow, OnTripNow } from "@/components/OnTripNow";
 import { AttentionStrip } from "@/components/AttentionStrip";
@@ -181,8 +182,15 @@ function DebriefAction({ todo, onSaved }: { todo: Todo; onSaved: () => void }) {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const provider = settings?.providers.find((p) => p.id === settings.provider);
-  if (!provider) return null;
   const last = todo.dives.length - 1;
+  // On the phone a debrief comes from the PC; until then there is one from the numbers, and Claude to ask.
+  if (onPhone())
+    return (
+      <Link className="button" href={`/dives/${todo.dives[last]}`}>
+        {t("dash.debriefOf", { seq: todo.seqs[last] })}
+      </Link>
+    );
+  if (!provider) return null;
   if (!provider.usesApi || !provider.key) {
     return (
       <span className="muted">
@@ -282,9 +290,11 @@ function SortOut({ todos, onSaved, onBulkSaved }: { todos: Todo[]; onSaved: () =
           {todo.kind === "review" && <DebriefAction todo={todo} onSaved={onSaved} />}
         </div>
       ))}
-      <p className="muted" style={{ marginBottom: 0 }}>
-        {t("dash.orAsk")} <Command text="/mcp__divedeck__sort-out" />
-      </p>
+      {!onPhone() && (
+        <p className="muted" style={{ marginBottom: 0 }}>
+          {t("dash.orAsk")} <Command text="/mcp__divedeck__sort-out" />
+        </p>
+      )}
     </section>
   );
 }
@@ -484,7 +494,9 @@ export default function Dashboard() {
   const t = useT();
   if (error && !data) return <div className="error">{t("log.loadFailed", { error })}</div>;
   if (!data) return <p className="muted">{t("log.loading")}</p>;
-  const head = (
+  // The phone app has its own top of the dashboard, and its own way to the first dives.
+  const phone = !!onPhone();
+  const head = !phone && (
     <div className="page-head">
       <h1>{t("nav.dashboard")}</h1>
       <Link className="button primary" href="/import">
@@ -493,6 +505,7 @@ export default function Dashboard() {
     </div>
   );
   if (!data.dives.length) {
+    if (phone) return <UpcomingTrips />;
     return (
       <div className="stack">
         {head}
@@ -509,7 +522,7 @@ export default function Dashboard() {
   return (
     <div className={`stack ${loading ? "loading" : ""}`} style={{ gap: "1.25rem" }}>
       {head}
-      <GetStarted dives={dives.length} onImported={reload} />
+      {!phone && <GetStarted dives={dives.length} onImported={reload} />}
       <AttentionStrip
         items={attentionItems({
           dives,

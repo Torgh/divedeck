@@ -1,8 +1,8 @@
 import { parseDiveFile } from "../diveFile";
 import { shiftStart } from "../clockCheck";
-import { createHash } from "node:crypto";
 import { type Dive, fingerprint } from "../dive";
 import { applyDetailsPatch, BIN_DAYS, chronological, HISTORY_KEEP, type DiveDetails, effectiveDive, type DetailsPatch, type DiveRecord, newRecord, RECORD_FORMAT, recordFileName, type Review } from "../record";
+import { sha256Bytes } from "../sha256";
 import { PARSER_VERSION } from "../uddf";
 import { activeBackend, type Backend, type StoredFile } from "./backends";
 import { withLock } from "./files";
@@ -59,7 +59,6 @@ export function binRow({ record, deletedAt }: BinnedDive) {
 }
 
 const now = () => new Date().toISOString();
-const sha256 = (data: Uint8Array) => createHash("sha256").update(data).digest("hex");
 const originalName = (hash: string) => `${hash}.uddf`;
 
 /**
@@ -254,7 +253,7 @@ export class DiveStore {
    */
   async importFile(fileName: string, data: Uint8Array, options: { legacyIds?: Map<string, number>; keepDeleted?: boolean; fillIn?: (dive: Dive) => DiveDetails } = {}): Promise<ImportResult> {
     const dives = parseDiveFile(data, fileName); // throws UddfParseError on bad input
-    const hash = sha256(data);
+    const hash = sha256Bytes(data);
     const result: ImportResult = { fileName, added: [], duplicates: [] };
     // The original goes first, so no dive is ever stored without the file it can be parsed again from.
     const hadOriginal = await this.hasOriginal(hash);

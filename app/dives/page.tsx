@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
 import { DiveList } from "@/components/DiveList";
+import { onPhone, pageHash } from "@/components/phone";
 import { api, useLive } from "@/components/useLive";
 import { useUnits } from "@/components/Units";
 import { formatDate } from "@/lib/format";
@@ -26,7 +27,7 @@ function Bin() {
   const { show } = useUnits();
   const { data, reload } = useLive<BinData>("/api/dives/bin");
   // Just deleted on its page, which sent the diver here: say where it went.
-  const [justDeleted] = useState(() => typeof window !== "undefined" && window.location.hash === "#bin");
+  const [justDeleted] = useState(() => typeof window !== "undefined" && pageHash() === "#bin");
   const [failure, setFailure] = useState<string | null>(null);
   if (!data?.dives.length) return null;
 
@@ -115,7 +116,8 @@ export default function DiveLog() {
         <>
           <DiveList log={data} />
           <p className="muted" style={{ fontSize: "0.85rem" }}>
-            {t("log.count", { n: data.dives.length })} · {data.dataFolder}
+            {t("log.count", { n: data.dives.length })}
+            {!onPhone() && ` · ${data.dataFolder}`}
           </p>
         </>
       )}

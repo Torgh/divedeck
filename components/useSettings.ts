@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Provider, ProviderId } from "@/lib/providers";
 import type { AppStatus } from "@/lib/server/agentApps";
+import { request } from "./phone";
 import { api } from "./useLive";
 
 export type ProviderView = Provider & { model: string; key: { source: string; masked: string } | null };
@@ -25,7 +26,7 @@ export function useSettings() {
 
   useEffect(() => {
     let alive = true;
-    fetch("/api/settings", { cache: "no-store" })
+    request("/api/settings", { cache: "no-store" })
       .then(async (res) => {
         const body = await res.json();
         if (!alive) return;

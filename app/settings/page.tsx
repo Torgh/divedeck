@@ -5,8 +5,7 @@ import { LanguagePicker } from "@/components/LanguagePicker";
 import { StorageSettings } from "@/components/StorageSettings";
 import { rich } from "@/lib/i18n/rich";
 import { useLang, useT } from "@/lib/i18n/useLang";
-import { useUnits } from "@/components/Units";
-import type { UnitSystem } from "@/lib/measure";
+import { UnitsPicker } from "@/components/UnitsPicker";
 import { type ProviderView, useSettings } from "@/components/useSettings";
 import { api } from "@/components/useLive";
 import type { AppStatus } from "@/lib/server/agentApps";
@@ -112,34 +111,6 @@ function ApiProvider({ p, onSave }: { p: ProviderView; onSave: (patch: object) =
   );
 }
 
-/** Metric or imperial for everything the pages show; the log itself stays metric. */
-function UnitsSettings() {
-  const { system, setSystem } = useUnits();
-  const t = useT();
-  const [failure, setFailure] = useState<string | null>(null);
-  const choose = (next: UnitSystem) => setSystem(next).then(() => setFailure(null), (err: Error) => setFailure(err.message));
-  return (
-    <div className="card stack" id="units">
-      <h2>{t("settings.units")}</h2>
-      <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0, gap: "0.4rem" }}>
-        <legend className="muted">{t("settings.unitsHow")}</legend>
-        <label className="row" style={{ gap: "0.5rem" }}>
-          <input type="radio" name="units" checked={system === "metric"} onChange={() => choose("metric")} />
-          {t("settings.metric")}
-        </label>
-        <label className="row" style={{ gap: "0.5rem" }}>
-          <input type="radio" name="units" checked={system === "imperial"} onChange={() => choose("imperial")} />
-          {t("settings.imperial")}
-        </label>
-      </fieldset>
-      <p className="muted" style={{ margin: 0 }}>
-        {t("settings.unitsNote")}
-      </p>
-      {failure && <div className="error">{failure}</div>}
-    </div>
-  );
-}
-
 /** The page's cards, most used first, with links to them at the top. */
 const SECTIONS = [
   { id: "storage", label: "storage.title" },
@@ -237,7 +208,7 @@ export default function SettingsPage() {
         )}
       </div>
 
-      <UnitsSettings />
+      <UnitsPicker />
 
       <div className="card" id="computer">
         <h2>{t("settings.computer")}</h2>

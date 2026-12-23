@@ -22,8 +22,13 @@ export class KitStore {
   }
 
   async update(change: KitChange): Promise<Kit> {
+    return this.replace((kit) => updateKit(kit, change, new Date().toISOString()));
+  }
+
+  /** Changes the kit as a whole under its lock. */
+  async replace(change: (kit: Kit) => Kit): Promise<Kit> {
     return withLock(LOCK, async () => {
-      const kit = updateKit(await this.get(), change, new Date().toISOString());
+      const kit = change(await this.get());
       await this.put(kit);
       return kit;
     });

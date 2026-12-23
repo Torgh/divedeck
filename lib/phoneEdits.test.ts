@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { fingerprint } from "./dive";
-import { buildPhoneDives, readPhoneDives, readPhoneEdits } from "./phoneDives";
+import { PHONE_DIVES_FORMAT, readPhoneDives, readPhoneEdits } from "./phoneDives";
 import {
   applyDiveEdits,
   applyTripEdits,
@@ -71,13 +71,11 @@ describe("changes made on the phone", () => {
     expect(after.todos).toEqual({});
   });
 
-  it("travel to the PC in the phone's file, and read back as they were", () => {
+  it("are read from a file an older phone app sent", () => {
     const edits = withTodo(withDetailsChange(noEdits(), record.id, { weighting: "heavy", ballastKg: 2 }, AT), "dahab", "t1", true, AT);
-    const file = JSON.parse(JSON.stringify(buildPhoneDives([], AT, edits)));
-    expect(file.version).toBe(2);
+    const file = JSON.parse(JSON.stringify({ format: PHONE_DIVES_FORMAT, version: 2, exportedAt: AT, files: [], edits }));
     expect(readPhoneDives(file)).toEqual([]);
     expect(readPhoneEdits(file)).toEqual(edits);
-    expect(buildPhoneDives([], AT, noEdits())).not.toHaveProperty("edits");
     expect(readEdits({ details: { x: { change: "nope" } }, todos: { t: { a: { done: "yes" } } } })).toEqual(noEdits());
   });
 

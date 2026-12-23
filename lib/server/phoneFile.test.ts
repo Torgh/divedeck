@@ -82,7 +82,7 @@ describe("what the phone sends back", () => {
     const backend = new FolderBackend("local", home);
     const { file, records } = phoneUddf("spring.uddf", SPRING, AT);
     const edits = withDetailsChange(noEdits(), records[0].id, { site: "Koparki" }, AT);
-    await backend.write("phone", FROM_PHONE_FILE_NAME, JSON.stringify(buildPhoneDives([file], AT, edits)));
+    await backend.write("phone", FROM_PHONE_FILE_NAME, JSON.stringify({ ...buildPhoneDives([file], AT), version: 2, edits }));
 
     const lines = await takeFromPhone(backend);
     expect(lines?.find((l) => l.added !== undefined)?.added).toBe(5);

@@ -1,6 +1,7 @@
 "use client";
 
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { hashOf, pageHash } from "./phone";
 
 export interface Tab {
   id: string;
@@ -20,15 +21,21 @@ export function tabFromHash(hash: string, tabs: { id: string }[], aliases: Recor
  * button goes back to it. `aliases` maps other hashes (a card's id) to the tab holding them.
  */
 export function Tabs({ tabs, label, aliases, children }: { tabs: Tab[]; label: string; aliases?: Record<string, string>; children: (tab: string) => ReactNode }) {
-  const [tab, setTab] = useState(() => (typeof window === "undefined" ? tabs[0].id : tabFromHash(window.location.hash, tabs, aliases)));
+  const [tab, setTab] = useState(() => (typeof window === "undefined" ? tabs[0].id : tabFromHash(pageHash(), tabs, aliases)));
+  // One listener for as long as the tabs are shown: on the phone the same event renders the page anew,
+  // and a listener replaced meanwhile would miss it.
+  const latest = useRef({ tabs, aliases });
   useEffect(() => {
-    const follow = () => setTab(tabFromHash(window.location.hash, tabs, aliases));
+    latest.current = { tabs, aliases };
+  });
+  useEffect(() => {
+    const follow = () => setTab(tabFromHash(pageHash(), latest.current.tabs, latest.current.aliases));
     window.addEventListener("hashchange", follow);
     return () => window.removeEventListener("hashchange", follow);
-  }, [tabs, aliases]);
+  }, []);
   const open = (id: string) => {
     setTab(id);
-    history.replaceState(null, "", `#${id}`);
+    history.replaceState(null, "", hashOf(id));
   };
   return (
     <>

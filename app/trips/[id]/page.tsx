@@ -11,6 +11,7 @@ import { TripPrepHint } from "@/components/TripPrepHint";
 import { BeforeYouGo, DiveDays, RecurringIssues, tripLine } from "@/components/TripPrep";
 import { TripSites } from "@/components/TripSites";
 import { TripTodos } from "@/components/TripTodos";
+import { onPhone, pageHash } from "@/components/phone";
 import { api, useLive } from "@/components/useLive";
 import { formatDate } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n/useLang";
@@ -31,8 +32,9 @@ export default function TripPage() {
   // A link to a part of the trip ("#todos", "#card-…"): there once the trip is on screen.
   const ready = !!data;
   useEffect(() => {
-    if (!ready || !location.hash) return;
-    document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView({ block: "start" });
+    const hash = pageHash();
+    if (!ready || !hash) return;
+    document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ block: "start" });
   }, [ready]);
   if (error && !data) return <div className="error">{error}</div>;
   if (!data) return <p className="muted">{t("trip.loading")}</p>;
@@ -48,6 +50,8 @@ export default function TripPage() {
   }
 
   const edit = { tripId: data.id, onChange: reload };
+  // TripDeck's web app runs on the PC.
+  const tripDeck = onPhone() ? null : `${TRIPDECK_URL}/trip?id=${encodeURIComponent(data.id)}`;
   return (
     <div className={`stack ${loading ? "loading" : ""}`} style={{ gap: "1.25rem" }}>
       <div className="dive-head">
@@ -58,12 +62,14 @@ export default function TripPage() {
           <h1>{data.name}</h1>
           <div className="secondary">{tripLine(data, t, lang)}</div>
         </div>
-        <div className="row">
-          <a className="button" href={`${TRIPDECK_URL}/trip?id=${encodeURIComponent(data.id)}`}>
-            {Icon.external}
-            <span style={{ marginLeft: "0.4rem" }}>{t("trip.openTripDeck")}</span>
-          </a>
-        </div>
+        {tripDeck && (
+          <div className="row">
+            <a className="button" href={tripDeck}>
+              {Icon.external}
+              <span style={{ marginLeft: "0.4rem" }}>{t("trip.openTripDeck")}</span>
+            </a>
+          </div>
+        )}
       </div>
       {failure && <div className="error">{failure}</div>}
 
@@ -77,7 +83,7 @@ export default function TripPage() {
 
       <section className="card review" aria-labelledby="notes-h">
         <h2 id="notes-h">{t("trip.notes")}</h2>
-        {data.summary ? <ReactMarkdown remarkPlugins={[remarkGfm]}>{data.summary.markdown}</ReactMarkdown> : <p className="muted">{t("trip.noNotes")}</p>}
+        {data.summary ? <ReactMarkdown remarkPlugins={[remarkGfm]}>{data.summary.markdown}</ReactMarkdown> : <p className="muted">{onPhone() ? t("phone.noNotes") : t("trip.noNotes")}</p>}
         <TripPrepHint trip={data.name} />
       </section>
 
@@ -87,9 +93,11 @@ export default function TripPage() {
         data={data}
         edit={edit}
         noCardsAction={
-          <a className="button primary" href={`${TRIPDECK_URL}/trip?id=${encodeURIComponent(data.id)}`}>
-            {t("trip.openTripDeck")}
-          </a>
+          tripDeck && (
+            <a className="button primary" href={tripDeck}>
+              {t("trip.openTripDeck")}
+            </a>
+          )
         }
       />
 

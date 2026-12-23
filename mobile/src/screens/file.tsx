@@ -1,3 +1,4 @@
+import { UnitsPicker } from "@/components/UnitsPicker";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import type { DiveDeckExport } from "@/lib/exportFile";
 import { formatDate, localTime } from "@/lib/format";
@@ -16,6 +17,7 @@ export function FileScreen({
   onDrive,
   onImport,
   onSend,
+  onExport,
   onForget,
   boat,
   onBoat,
@@ -28,6 +30,8 @@ export function FileScreen({
   onDrive?: () => void;
   onImport: () => void;
   onSend: () => void;
+  /** The log for other programs, through the share sheet. */
+  onExport: (format: "csv" | "uddf") => void;
   onForget: () => void;
   boat: boolean;
   onBoat: (on: boolean) => void;
@@ -90,7 +94,7 @@ export function FileScreen({
         </p>
         {onPhone > 0 && <p style={{ margin: 0 }}>{rich(t("phone.onlyOnPhone", { n: onPhone }), { b: (s) => <strong>{s}</strong> })}</p>}
         {changes > 0 && <p style={{ margin: 0 }}>{rich(t("phone.changesOnPhone", { n: changes }), { b: (s) => <strong>{s}</strong> })}</p>}
-        {drive && waiting && driveState.sentAt && <p className="secondary" style={{ margin: 0 }}>{t("phone.sentAt", { date: at(driveState.sentAt) })}</p>}
+        {drive && waiting && !driveState.sending && driveState.sentAt && <p className="secondary" style={{ margin: 0 }}>{t("phone.sentAt", { date: at(driveState.sentAt) })}</p>}
         <div className="row actions">
           <button type="button" className={`button ${waiting ? "" : "primary"}`} onClick={onImport}>
             {t("phone.importUddf")}
@@ -102,7 +106,24 @@ export function FileScreen({
           )}
         </div>
       </section>
+      <section className="card stack" aria-labelledby="export-h">
+        <h2 id="export-h" style={{ margin: 0 }}>
+          {t("settings.exportLog")}
+        </h2>
+        <p className="secondary" style={{ margin: 0 }}>
+          {t("settings.exportLogHelp")}
+        </p>
+        <div className="row actions">
+          <button type="button" className="button" onClick={() => onExport("csv")}>
+            {t("settings.exportCsv")}
+          </button>
+          <button type="button" className="button" onClick={() => onExport("uddf")}>
+            {t("settings.exportUddf")}
+          </button>
+        </div>
+      </section>
       <LanguagePicker phone />
+      <UnitsPicker />
       <section className="card stack" aria-labelledby="boat-h">
         <h2 id="boat-h" style={{ margin: 0 }}>
           {t("phone.boatTitle")}

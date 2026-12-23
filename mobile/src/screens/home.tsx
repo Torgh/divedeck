@@ -1,21 +1,9 @@
+import Dashboard from "@/app/page";
 import { EmptyState } from "@/components/EmptyState";
-import { LatestDive } from "@/components/LatestDive";
-import { TodayDives } from "@/components/TodayDives";
-import { SummaryTiles } from "@/components/SummaryTiles";
-import { TripCard } from "@/components/TripCard";
+import type { Key } from "@/lib/i18n";
 import { rich } from "@/lib/i18n/rich";
 import { useT } from "@/lib/i18n/useLang";
-import type { Key } from "@/lib/i18n";
 import { type DiveRecord, effectiveDive } from "@/lib/record";
-import { diveStreak, noFlyFromLog, stillToFill } from "@/lib/onTrip";
-import { localNow, OnTripNow } from "@/components/OnTripNow";
-import { AttentionStrip } from "@/components/AttentionStrip";
-import { attentionItems } from "@/lib/attention";
-import { daysSince, REFRESHER_DAYS } from "@/lib/progressPath";
-import { kitReminders } from "@/lib/kitReminders";
-import type { Kit } from "@/lib/kit";
-import { type TripRow, type TripView } from "@/lib/tripViews";
-import { type LogView } from "@/lib/views";
 import { SignInNotice } from "./notices";
 
 /** Dives imported on the phone that the PC doesn't have yet, with the way to send them. */
@@ -26,7 +14,7 @@ function OnPhoneNotice({ count }: { count: number }) {
 }
 
 /** What the dive computer doesn't record and a dive still misses (the labels of the missing parts). */
-export function missingDetails(record: DiveRecord): Key[] {
+function missingDetails(record: DiveRecord): Key[] {
   const d = record.details;
   const dive = effectiveDive(record);
   const missing: (Key | false)[] = [
@@ -40,20 +28,21 @@ export function missingDetails(record: DiveRecord): Key[] {
 }
 
 /** Back on the boat: the latest dive (of the last two days) and what to fill in while it is fresh. */
-function FinishDive({ dive, missing, now }: { dive: LogView["dives"][number]; missing: Key[]; now: Date }) {
+function FinishDive({ dive, seq, now }: { dive: DiveRecord; seq: number; now: Date }) {
   const t = useT();
-  const recent = dive.start && now.getTime() - Date.parse(dive.start) < 2 * 86_400_000;
+  const missing = missingDetails(dive);
+  const recent = dive.dive.start && now.getTime() - Date.parse(dive.dive.start) < 2 * 86_400_000;
   if (!missing.length || !recent) return null;
   return (
     <section className="card stack finish-dive" aria-labelledby="finish-h">
       <h2 id="finish-h" style={{ margin: 0 }}>
-        {t("finish.title", { seq: dive.seq })}
+        {t("finish.title", { seq })}
       </h2>
       <p className="secondary" style={{ margin: 0 }}>
         {t("finish.missing", { parts: missing.map((k) => t(k)).join(", ") })}
       </p>
       <div className="row actions">
-        <a className="button primary" href={`#/dives/${encodeURIComponent(dive.id)}#details`}>
+        <a className="button primary" href={`#/dives/${encodeURIComponent(dive.id)}#went`}>
           {t("finish.fill")}
         </a>
       </div>
@@ -61,30 +50,10 @@ function FinishDive({ dive, missing, now }: { dive: LogView["dives"][number]; mi
   );
 }
 
-export function Home({
-  log,
-  next,
-  onPhone,
-  signIn,
-  diveDay,
-  now,
-  latestMissing,
-  records,
-  kit,
-}: {
-  log: LogView;
-  next: TripRow | null;
-  onPhone: number;
-  signIn: boolean;
-  diveDay: TripView | null;
-  now: Date;
-  latestMissing: Key[];
-  /** Every dive, for flying after diving and days in a row (offline). */
-  records: DiveRecord[];
-  kit: Kit;
-}) {
+/** What only the phone has to say, then the web app's dashboard. `dives` oldest first. */
+export function Home({ dives, onPhone, signIn, now }: { dives: DiveRecord[]; onPhone: number; signIn: boolean; now: Date }) {
   const t = useT();
-  const latest = log.dives[log.dives.length - 1];
+  const latest = dives[dives.length - 1];
   return (
     <div className="stack" style={{ gap: "1.25rem" }}>
       <div className="page-head">
@@ -92,34 +61,15 @@ export function Home({
       </div>
       {signIn && <SignInNotice />}
       <OnPhoneNotice count={onPhone} />
-      {latest && <FinishDive dive={latest} missing={latestMissing} now={now} />}
-      <OnTripNow
-        noFly={noFlyFromLog(records, localNow(now))}
-        streak={diveStreak(records, localNow(now).slice(0, 10))}
-        toFill={stillToFill(records, localNow(now)).filter((d) => d.id !== latest?.id)}
-        diveHref={(id) => `#/dives/${id}`}
-      />
-      {diveDay && <TodayDives trip={diveDay} now={now} />}
-      <AttentionStrip
-        items={attentionItems({
-          dives: log.dives,
-          reminders: kitReminders(kit, localNow(now).slice(0, 10)),
-          daysSinceLastDive: daysSince(latest?.start ?? null, localNow(now).slice(0, 10)),
-          refresherDays: REFRESHER_DAYS,
-        })}
-        href={(i) => (i.kind === "safety" ? `#/dives/${i.id}` : i.kind === "refresher" ? "#/plan" : "#/gear")}
-      />
-      {next && <TripCard trip={next} />}
       {latest ? (
-        <>
-          <LatestDive dive={latest} />
-          <SummaryTiles log={log} />
-        </>
+        <FinishDive dive={latest} seq={dives.length} now={now} />
       ) : (
         <EmptyState title={t("phone.noDivesTitle")} action={<a className="button primary" href="#/file">{t("phone.importUddf")}</a>}>
           {t("phone.noDives")}
         </EmptyState>
       )}
+      {/* Left open overnight, it starts again on the new day. */}
+      <Dashboard key={now.toDateString()} />
     </div>
   );
 }

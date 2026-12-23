@@ -17,9 +17,13 @@ import { headline, MetricCards, ScoreRing } from "@/components/DiveSummary";
 import { FindingBadge, Findings } from "@/components/Findings";
 import { FoldedMarkdown } from "@/components/FoldedMarkdown";
 import { ProfileCharts } from "@/components/ProfileCharts";
+import { AskClaude } from "@/components/AskClaude";
+import { onPhone } from "@/components/phone";
 import { api, useLive } from "@/components/useLive";
 import { useUnits } from "@/components/Units";
 import { useSettings } from "@/components/useSettings";
+import { autoDebrief } from "@/lib/autoDebrief";
+import { diveText } from "@/lib/claudeText";
 import { formatDate } from "@/lib/format";
 import { BIN_DAYS, HISTORY_KEEP } from "@/lib/record";
 import type { Key } from "@/lib/i18n";
@@ -80,6 +84,31 @@ function Debrief({ data, onSaved }: { data: Data; onSaved: () => void }) {
   );
 }
 
+/** On the phone: the companion's debrief from the PC, one from the numbers until it comes, and Claude to ask. */
+function PhoneDebrief({ data }: { data: Data }) {
+  const t = useT();
+  const lang = useLang();
+  return (
+    <div className="review">
+      {data.review ? (
+        <>
+          <FoldedMarkdown key={data.review.savedAt} markdown={data.review.markdown} />
+          <p className="muted">{t("common.savedOn", { date: formatDate(data.review.savedAt.slice(0, 19), true, lang) })}</p>
+        </>
+      ) : (
+        <>
+          <p className="muted" style={{ marginTop: 0 }}>
+            <strong>{t("phone.autoDebrief")}</strong>
+          </p>
+          <FoldedMarkdown markdown={autoDebrief(data.metrics, data.averages, lang)} />
+          <p className="muted">{t("phone.noDebrief")}</p>
+        </>
+      )}
+      <AskClaude title={t("dive.title", { seq: data.seq })} about={(o) => diveText(data, o)} defaultQuestion={t("ask.dive")} personal />
+    </div>
+  );
+}
+
 /** Debrief and findings in one panel, as two tabs. */
 function DebriefAndFindings({ data, onSaved }: { data: Data; onSaved: () => void }) {
   const t = useT();
@@ -106,7 +135,7 @@ function DebriefAndFindings({ data, onSaved }: { data: Data; onSaved: () => void
         ))}
       </div>
       <div id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`}>
-        {tab === "debrief" ? <Debrief data={data} onSaved={onSaved} /> : <Findings findings={data.findings} />}
+        {tab === "debrief" && onPhone() ? <PhoneDebrief data={data} /> : tab === "debrief" ? <Debrief data={data} onSaved={onSaved} /> : <Findings findings={data.findings} />}
       </div>
     </section>
   );
@@ -604,7 +633,7 @@ export default function DivePage() {
               <section className="card" id="details" aria-labelledby="details-h">
                 <h2 id="details-h">{t("dive.details")}</h2>
                 <p className="muted">{t("dive.detailsHelp")}</p>
-                <DetailsForm key={JSON.stringify(data.details) + (kit ? "k" : "")} withLead={false} id={data.id} details={data.details} site={data.dive.site} kit={kit} onSaved={reload} siteSuggestions={data.siteSuggestions} />
+                <DetailsForm key={JSON.stringify(data.details)} id={data.id} details={data.details} onSaved={reload} siteSuggestions={data.siteSuggestions} />
                 {data.tanks.length > 0 && (
                   <p className="muted">
                     {t("dive.tanks", {
