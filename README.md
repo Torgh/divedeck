@@ -3,9 +3,9 @@
 # DiveDeck
 
 **Your AI dive companion.** Import the logs from your dive computer and get a data-driven debrief
-of every dive: what went well, what to watch, and how you are progressing over time. Plan a trip in
-[TripDeck](https://github.com/Torgh/tripdeck) and your companion prepares you for each of its dives
-from your own log. It runs on the Claude or ChatGPT subscription you already have, **no API key
+of every dive: what went well, what to watch, and how you are progressing over time. Plan a trip here
+or in [TripDeck](https://github.com/Torgh/tripdeck), and your companion prepares you for each of its
+dives from your own log. It runs on the Claude or ChatGPT subscription you already have, **no API key
 needed**, or with an API key. Your dives stay yours: on this PC, in OneDrive or on Google Drive.
 
 ![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)
@@ -13,8 +13,8 @@ needed**, or with an API key. Your dives stay yours: on this PC, in OneDrive or 
 
 DiveDeck works like its sister app TripDeck: your companion in Claude Code or Codex works on the log
 directly through an MCP server, and the web app shows every change as it happens (within a few
-seconds on Google Drive). An Android app takes the log, the trips and the lead estimate on the road,
-offline.
+seconds on Google Drive). An Android app does the same on the road, offline: the log, trips, gear and
+gas plan can all be read and changed there, and both sides are merged.
 
 | Dashboard | A dive |
 |---|---|
@@ -56,13 +56,13 @@ offline.
 - **Dive log page:** every dive with a thumbnail of its profile, its status, debrief and score;
   search by site, date, gas or number; filters for the dives to watch, without a debrief, missing
   details, or by the kinds of dive you use.
-- **Dive sites** (*More → Sites*): one entry per site, built from the log (spellings that differ
+- **Dive sites** (*Sites*): one entry per site, built from the log (spellings that differ
   only in case, accents or spaces are one site), with every dive there, its water, stars, dive centres
   and what you saw, on an OpenStreetMap map. Rename a site, or merge two names, on every dive at once.
-- **Cards & documents** (*More → Cards & documents*): your name, the dives before DiveDeck, your certification cards
-  and documents (dive medical, insurance, nitrox card with their expiry). Print it or save it as a PDF
-  for a dive centre. A dive deeper than your cards allow says so.
-- **Year in diving** (*More → Year*): dives and days, time under water, the deepest, longest and
+- **Cards & documents:** your name, the dives before DiveDeck, your certification cards and documents
+  (dive medical, insurance, nitrox card with their expiry). Print it or save it as a PDF for a dive
+  centre. A dive deeper than your cards allow says so.
+- **Year in diving** (*Year*): dives and days, time under water, the deepest, longest and
   best dive, new sites and species, dives by kind, and how gas use, lead and score changed.
 - **Safe to change:** a deleted dive waits 30 days in the bin; each change to what was filled in or
   to a debrief keeps the version before it (the last 5); a dive can stay in the log but be **left out
@@ -77,8 +77,8 @@ offline.
 ### After a dive
 
 - **Less to fill in:** a gear set marked *Use for new dives* goes on each new dive with its tank's
-  volume, so gas consumption works at once. A dive on a day a TripDeck card planned a site gets that
-  site, the trip's place and the card's gas. *Copy from #…* fills the empty buddy, set, lead and dive
+  volume, so gas consumption works at once. A dive on a day a trip planned one site gets that site, the
+  trip's place and the planned gas. *Copy from #…* fills the empty buddy, set, lead and dive
   centre from the dive before, and going to the next dive keeps the tab you are on.
 - **How it went,** a tap each: cold / fine / warm, the current, visibility, ear trouble, seasickness,
   the kind of dive (boat, shore, night, wreck…), skills practised (SMB, hovering, mask clear, air
@@ -129,13 +129,16 @@ changes old dives, the dive and the dashboard say why.
   one of your last 3 real dives (a nearly empty tank, a fast ascent, a missed stop), dive times that
   can't be right, gear service and documents (late, then soon), a refresher after six months without
   a dive, dives missing details, skills not practised for half a year.
+- **To sort out:** the tank size, gas or site your dives miss, one value saved for all of them at once.
+  Dives without a debrief are listed apart: a suggestion, not something missing.
 - **Progress charts** (RMV, peak ascent rate, safety stop, score) with their direction, e.g.
   *improving · 22.5 → 16.7 L/min*, and the problems that keep coming back.
 - **Goals:** the habits recent debriefs asked for (slow ascents, the last 3 m, the safety stop) and
   the dives since that kept them; three in a row make it a habit.
 - **Your first dives:** until there are three, the latest dive's breathing, ascent rate and safety
   stop next to typical values, and one thing to do next time.
-- **The next course:** *Cards & documents* shows what each needs (the card before, dives, dives below 18 m).
+- **The next course:** *Cards & documents* shows what each needs (the card before, dives, dives below
+  18 m).
 
 ### Gear and lead
 
@@ -183,14 +186,19 @@ Without AI, on the PC and offline on the phone (*Plan*):
 
 ### Trips
 
-With TripDeck's MCP server connected to the same agent, your companion reads a trip's dive cards and
-prepares each from your log: comparable dives (the same site first, then the closest depth), the
-time since your last dive, gas at the planned depth, ppO2, MOD and the richest nitrox, and the
-problems that keep coming back. Without TripDeck, *Trips → Add a trip* takes the name, dates, flight
-home and planned dives; it is edited and deleted here, on the PC or the phone, and `trip-prep`
-prepares it too. Each card gets a verdict, *ready* or *check* with one line on what to
-sort out, shown here and on the TripDeck card with a link back. After the trip, logged dives are
-linked to their cards.
+A trip comes from either place:
+
+- **Added here:** *Trips → Add a trip* takes the name, dates, flight home and planned dives, on the PC or
+  the phone. It is edited and deleted here.
+- **From TripDeck:** with TripDeck's MCP server connected to the same agent, your companion copies the
+  trip's dive cards and flights.
+
+Each planned dive then shows, without AI, comparable dives from your log (the same site first, then the
+closest depth), the time since your last dive, gas at the planned depth, ppO2, MOD and the richest
+nitrox, and the problems that keep coming back. Your companion (`trip-prep`) adds a preparation and a
+verdict, *ready* or *check* with one line on what to sort out; for a TripDeck trip it also puts the
+verdict on the TripDeck card, with a link back. After the trip, it links the logged dives to their
+cards.
 
 - **Dive sites, chosen by you:** your companion finds the dive shop, lists the sites around it
   (OpenStreetMap plus the shop's own list) and proposes the ones that suit your log. You choose on the
@@ -204,13 +212,11 @@ linked to their cards.
   plus what the cards ask for (SMB, torch, nitrox card), and an emergency card (nearest chamber,
   DAN's line, local number) researched by your companion. All of it is on the phone, offline.
 
-| A trip |
-|---|
-| ![A trip's page: to sort out, the checks before you go, and Ready to go with documents, service, suit and packing list](docs/screenshots/trip.png) |
+| A trip | A trip added here |
+|---|---|
+| ![A trip's page: to sort out, the checks before you go, and Ready to go with documents, service, suit and packing list](docs/screenshots/trip.png) | ![The trip form: name, dates, flight home and two planned dives](docs/screenshots/trip-form.png) |
 
 ### The app
-
-<img src="docs/screenshots/phone.png" alt="The dashboard on a phone-sized screen, with the tab bar at the bottom" width="260" align="right">
 
 - **Your companion:** an agent that reads your dive, its profile and your whole history through
   tools, then writes a debrief: *dive summary → what went well → what to watch → compared with your
@@ -221,15 +227,18 @@ linked to their cards.
   and the lead estimate follow it. The MCP server keeps English; your companion answers in the
   language you write in.
 - **Metric or imperial** (m, bar, °C, L or ft, psi, °F, cu ft) for everything the pages show.
-- **Live:** changes from your companion appear within seconds; light and dark mode, by the system or chosen in Settings; every command
-  has a copy button; saving a value for several dives can be undone.
+- **Light or dark,** by the system or chosen in *Settings → Appearance*.
+- **Live:** changes from your companion appear within seconds; every command has a copy button; saving a
+  value for several dives can be undone.
 - **On a phone-sized screen:** a tab bar at the bottom and a dive's charts as tabs.
 - **Offline:** pages and dives you opened stay readable when the log can't be reached, and catch up
   once it is back.
 - **Get started** on the dashboard until the first steps are done: where the log lives, the first
   dives, and connecting your companion.
 
-<br clear="right">
+| Dark mode |
+|---|
+| ![The dashboard in dark mode](docs/screenshots/dashboard-dark.png) |
 
 ## Quick start
 
@@ -284,7 +293,7 @@ Then ask in plain language, or use the prompts:
 /mcp__divedeck__dive-review      # debrief of your latest dive, compared with your history
 /mcp__divedeck__dive-review 7    # debrief of dive 7 (1 = your oldest dive)
 /mcp__divedeck__sort-out         # go through what your log is still missing, one dive at a time
-/mcp__divedeck__trip-prep Dahab  # get ready for the dives of a TripDeck trip
+/mcp__divedeck__trip-prep Dahab  # get ready for the dives of a trip, from TripDeck or added here
 /mcp__divedeck__site-scout Koh Tao  # dive sites around the trip's dive shop: you choose, it researches
 > Import my dives from D:\Shearwater\export.uddf
 > Dive 2 was at Koparki with a 12 L tank of EAN32, 6 kg of lead, a bit too heavy.
@@ -317,8 +326,8 @@ referred to by their number in the log (`1` = the oldest) or by their id.
 | `estimate_weighting` | The lead for a set in a water (or at a site, with a rental tank), part by part, corrected by your dives, with the dives behind it, what is missing and how to check it |
 | **Trips** | |
 | `prepare_dive` | Get ready for a planned dive (site, depth, gas, date, tank) from the log: experience, gas plan, ppO2/MOD, recurring problems, certification limits |
-| `save_trip_plan` | Store a TripDeck trip's dive cards with the preparation and verdict for each, its flights and to-dos; answers each card's link for TripDeck |
-| `get_trip_plans` | The saved trips; one trip's cards, verdicts and flights, with the dives logged on each card's day, its dive shop and sites |
+| `save_trip_plan` | Store a trip's dive cards with the preparation and verdict for each, its flights and to-dos; answers each card's link for TripDeck |
+| `get_trip_plans` | The saved trips, and whether each is in TripDeck; one trip's cards, verdicts and flights, with the dives logged on each card's day, its dive shop and sites |
 | `trip_readiness` | Documents, service, suits, packing list and emergency card for a trip |
 | `save_trip_emergency` | Store the nearest chamber and emergency numbers for the trip's region |
 | `find_dive_sites` | The dive sites OpenStreetMap knows around a place: distance, depths, type, entry, difficulty |
@@ -329,7 +338,8 @@ referred to by their number in the log (`1` = the oldest) or by their id.
 | **Other** | |
 | `migrate_from_python` | Copy AI Diving Monitor's log, as `bun run migrate` does |
 
-**Trips.** Connect TripDeck's MCP server to the same Claude Code or Codex and run `trip-prep`. Your
+**Trips from TripDeck.** Connect TripDeck's MCP server to the same Claude Code or Codex and run
+`trip-prep` (a trip added in DiveDeck needs only DiveDeck's server). Your
 companion reads the trip with TripDeck's `get_trip` and stores its dive cards here with the
 preparation, its verdict for each card and the trip's flights, one `*.trip.json` per trip next to
 your dives. Run it again after changing the trip in TripDeck: the cards and flights follow, and the
@@ -386,9 +396,13 @@ The phone export never includes them.
 
 ## DiveDeck on your Android phone
 
-`mobile/` is a small Android app for the road: your log, debriefs and the trips' preparation, offline,
-with nothing to host and no account. It runs the same `lib/` and the same components as the web app,
-so a dive looks the same on both. It needs Android 8.0 or newer.
+`mobile/` is an Android app for the road: your log, debriefs and the trips' preparation, offline, with
+nothing to host and no account. It runs the same `lib/` and the same pages as the web app, so a dive
+looks the same on both. It needs Android 8.0 or newer.
+
+| Dashboard | How it went | A trip | Plan, in dark mode |
+|---|---|---|---|
+| ![The phone app's dashboard: what needs attention, trips and the latest dive](docs/screenshots/phone.png) | ![A dive's How it went tab on the phone](docs/screenshots/phone-dive.png) | ![A trip on the phone: to sort out and the checks before you go](docs/screenshots/phone-trip.png) | ![The Plan screen on the phone in dark mode, with the trips' next dives to pick from](docs/screenshots/phone-dark.png) |
 
 - **Getting your log onto the phone:** DiveDeck keeps one file for the phone up to date in its
   folder: `phone/DiveDeck.divedeck.json` (on Google Drive *My Drive › DiveDeck › phone*, in OneDrive
@@ -400,7 +414,7 @@ so a dive looks the same on both. It needs Android 8.0 or newer.
   later, the two logs are merged.
 - **What it does:** the same as the web app, with the same pages: the dashboard, the dive log with
   its bin, dives logged by hand, a dive's analysis, how it went, memories, details and earlier
-  versions, *Plan*, trips (to-dos, sites, packing, dive cards), gear and sets, dive sites, the
+  versions, *Plan*, trips (adding one, to-dos, sites, packing, dive cards), gear and sets, dive sites,
   cards and documents, and the year. All of it can be changed on the phone, offline;
   only the weather and sea conditions and the site map need the internet. *Your file* also exports
   the log (CSV, UDDF) and sets the language, light or dark, the units and boat mode.
@@ -451,7 +465,8 @@ credential at all. `bun run android:me` builds the same signed release for your 
 Google Drive sign-in of DiveDeck on this PC (its OAuth client and refresh token, `drive.file` scope:
 only the files DiveDeck created). That phone then fetches `DiveDeck.divedeck.json` from Drive by
 itself, on start and whenever it comes back to the front, and sends your changes back a few seconds
-after you make them; *Your file* has **Refresh from Google Drive**. The APK is named `DiveDeck-<version>-dla-mnie.apk` (`-- --out <folder>` puts it there);
+after you make them; *Your file* has **Refresh from Google Drive**. The APK is named
+`DiveDeck-<version>-dla-mnie.apk` (`-- --out <folder>` puts it there);
 afterwards the build folders are rebuilt without the credentials. Never share that APK or build it
 in CI; if a phone with it is lost, disconnect Google Drive in DiveDeck's Settings and connect it
 again, which revokes the old token.
@@ -502,8 +517,8 @@ Do not expose the app to the internet as it is.
 Your companion never receives raw files. It calls tools that return the parsed numbers, so its advice
 rests on your data. A dive file keeps what the dive computer recorded, parsed from the original file,
 plus what you or your companion filled in and the debrief; the analysis is computed when the dive is
-read. The browser polls a tag of the log every 3 seconds and reloads only when it changes, so a
-debrief saved in Claude Code appears without a refresh.
+read. The server watches the log and tells the open pages when it changes, so a debrief saved in Claude
+Code appears without a refresh.
 
 ```
 lib/
@@ -514,7 +529,9 @@ lib/
   ruleChanges.ts the analysis rules that changed old dives' scores, and since when
   autoDebrief.ts a debrief written from the numbers, without AI
   record.ts      a stored dive: recorded, filled in, the debrief; "to sort out"
-  manualDive.ts, clockCheck.ts, diveDefaults.ts   dives by hand; wrong computer clocks; less to fill in
+  manualDive.ts, clockCheck.ts   dives by hand; wrong computer clocks
+  diveDefaults.ts, copyPrevious.ts, detailsForm.ts   less to fill in: from the set, the trip and the
+                 dive before
   attention.ts   the dashboard's "needs attention" lines
   progressPath.ts, typical.ts, drills.ts   goals, the next course, the refresher; first dives; skills
   experience.ts, certs.ts   dives before DiveDeck; certification cards and their limits
@@ -524,9 +541,11 @@ lib/
   kit.ts, kitSchema.ts   you, your gear, sets and the water at dive sites; checking changes to them
   weighting.ts   the lead for a set in a water: every part's buoyancy, corrected by your dives
   gearService.ts, kitReminders.ts   service due; gear and documents running out
+  usualTank.ts   the one tank every gas plan counts with
   gasPlan.ts     rock bottom, the turn, gas at depth, ppO2/MOD; your RMV from real dives
   prep.ts        getting ready for a planned dive: experience, gas plan, ppO2/MOD, recurring problems
-  trip.ts        a TripDeck trip's dive cards with the preparation, to-dos and the logged dives
+  trip.ts, ownTrip.ts   a trip's dive cards with the preparation, to-dos and the logged dives; a trip
+                 added here, without TripDeck
   tripViews.ts   the trips: which is next, and each dive card with its preparation and logged dives
   beforeTrip.ts, onTrip.ts   ready to go (documents, suit, packing); flying after diving, dive days
   coach.ts       the companion's instructions, prompts and tool answers
@@ -534,35 +553,43 @@ lib/
   views.ts       what the pages show: the log, totals, trends, to-do list, profile thumbnails; one dive
   providers.ts   how the companion runs: Claude Code, Codex, or a Claude or ChatGPT API key
   exportFile.ts, phoneDives.ts, phoneEdits.ts   the phone's file; dives and changes made on the phone
+  claudeText.ts  a dive or the log as text, for asking the Claude app on the phone
   phoneLog.ts, phoneChanges.ts, phoneSync.ts, merge3.ts   the log on the phone, and merging it with the PC's
   logExport.ts   the log as CSV or one UDDF file
   format.ts, units.ts, measure.ts, py.ts, sha256.ts   formatting; SI units; metric or imperial;
                  Python-compatible rounding; SHA-256
+  theme.ts       light, dark or the system's
   sections.ts    a long Markdown text split at its main headings, to fold
   i18n/          the app's texts in English (the reference), Polish and Spanish; useLang picks one
   server/
     diveStore.ts, tripStore.ts   the dive and trip files on any backend; parsing again after parser upgrades
     kitStore.ts  kit.json, next to the log
+    tripReady.ts, newDives.ts, siteRename.ts   ready to go; what a new dive is given; renaming a site
+    phoneFile.ts, phoneImport.ts, phoneChanges.ts   writing the phone's file, taking what it sends back
+    siteSources.ts, conditionsSource.ts   asking OpenStreetMap and Open-Meteo
     backends.ts  where the log lives: a folder (this PC, OneDrive) or Google Drive
-    googleDrive.ts, cloudAuth.ts   Google Drive files, and the Google sign-in (OAuth with PKCE)
+    googleDrive.ts, cloudAuth.ts, secretBox.ts   Google Drive files; the Google sign-in (OAuth with
+                 PKCE), sealed on disk
     storage.ts   switching the place, copying the dives and trips over
     files.ts     atomic writes, and a lock per dive shared by the MCP server and the web app
     config.ts    settings and API keys
     coachAgent.ts  the in-app companion: Claude (tool runner) or ChatGPT (Chat Completions)
     agentApps.ts is the MCP server connected to Claude Code / Codex, and the commands to connect it
     migrate.ts   copying AI Diving Monitor's SQLite log
-    http.ts, version.ts, paths.ts   API guards; the tag the browser polls; the data folder
+    http.ts, version.ts, liveVersion.ts, paths.ts   API guards; the tag that tells pages the log
+                 changed; the data folder
 mcp/server.ts    the MCP server (stdio, run by Bun)
   tools/         its tools by area: dives, kit, trips, sites, prompts (common.ts: what they share)
 proxy.ts         the localhost and same-origin guard in front of the API
 app/             the web app (Next.js): dashboard, dive log, a dive, plan, trips, a trip, gear, sites,
-                 logbook, year, import, companion, settings; api/
+                 logbook (Cards & documents), year, import, companion, settings; api/
 components/      shared pieces: charts (LineChart, ProfileCharts, Sparkline), the dive page's cards,
                  DetailsForm, DiveLead, gear/ (balance, result, dives behind the lead), PlanScreen,
-                 AttentionStrip, Trip*; most are shared with the phone app
+                 AttentionStrip, CopyPrevious, TripForm, Trip*; most are shared with the phone app
 mobile/
-  src/           the Android app (Vite + React), reading an imported export file: App.tsx, screens/
-                 one file per screen, shell.ts (boat mode, back button, pull to refresh), driveState.tsx
+  src/           the Android app (Vite + React): App.tsx; screens/ the phone's own (welcome, home, Your
+                 file, Ask Claude), the rest are app/'s pages; server/ answers their API requests on the
+                 phone; log.ts the log kept there; shell.ts (boat mode, back button, pull to refresh)
   android/       Capacitor's Android project (capacitor.config.ts at the repo root)
   scripts/       launcher icons and splash screens; debug install, signed release and the release key
 scripts/         migrate-from-python.ts, export-golden.ts, screenshots.ts
@@ -600,7 +627,8 @@ upgraded files are saved afterwards in the background, one at a time.
 `bun run screenshots` builds a demo log from the sample dives with a made-up diver, kit and trip in
 `.screenshots/` (never your own log), starts a second dev server on it on port 3105 with its own
 build folder (`.next-screenshots/`, so a running `bun run dev` is left alone), and takes the pages
-with headless Chrome or Edge into `docs/screenshots/`. Set `CHROME` to use another browser.
+with headless Chrome or Edge into `docs/screenshots/`. The phone app is then taken on port 5183, with
+that log imported. Set `CHROME` to use another browser.
 
 ### CI
 

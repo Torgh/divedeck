@@ -6,12 +6,13 @@
  *
  * Builds the demo log in .screenshots/ (or DIVEDECK_DEMO_HOME), starts the web app on it on port 3105,
  * takes the pages with headless Chrome or Edge (CHROME to choose the browser) and writes
- * docs/screenshots/*.png. `--seed-only` stops after the demo log, `--shots-only` takes the pages of the
+ * docs/screenshots/*.png; then the phone app (Vite, port 5183) with that log's export. `--seed-only` stops after the demo log, `--shots-only` takes the pages of the
  * demo log already there, `--keep` leaves the app running (a later run uses it).
  */
 
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
 import path from "node:path";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -19,6 +20,8 @@ const HOME = path.resolve(process.env.DIVEDECK_DEMO_HOME ?? path.join(ROOT, ".sc
 const OUT = path.join(ROOT, "docs", "screenshots");
 const PORT = 3105;
 const BASE = `http://localhost:${PORT}`;
+const PHONE_PORT = 5183;
+const PHONE_BASE = `http://127.0.0.1:${PHONE_PORT}`;
 const MARK = ".divedeck-demo";
 const args = new Set(process.argv.slice(2));
 
@@ -142,6 +145,17 @@ async function seed() {
       { itemId: "c4", title: "Shaab Samadai", day: 6, date: "2027-02-25", startTime: "09:00", site: "Shaab Samadai", maxDepthM: 15, gas: "air", verdict: "ready", verdictSummary: "Dolphin house, a gentle dive" },
     ],
   });
+  // And one planned here, without TripDeck.
+  await new TripStore().saveOwn({
+    name: "Hańcza in May",
+    destination: "Suwałki, Poland",
+    startDate: "2027-05-14",
+    endDate: "2027-05-16",
+    dives: [
+      { site: "Hańcza", date: "2027-05-15", startTime: "10:00", center: "Lake base", maxDepthM: 28, gas: "EAN32" },
+      { site: "Hańcza", date: "2027-05-16", startTime: "09:30", center: "Lake base", maxDepthM: 20, gas: "EAN32" },
+    ],
+  });
   console.log(`Demo log in ${HOME}: ${log.length} dives, a kit and a trip.`);
 }
 
@@ -172,13 +186,33 @@ async function waitFor(url: string, ms = 120_000) {
   throw new Error(`${url} didn't answer.`);
 }
 
-/** The pages, and the size each is taken at (a phone at 390 px wide, twice the pixels). */
-async function shots() {
+interface Shot {
+  file: string;
+  url: string;
+  size: [number, number];
+  scale?: number;
+  dark?: boolean;
+  /** The text of a button to press first. */
+  press?: string;
+}
+
+/** The phone app's own screens: the export is imported first. */
+const PHONE_SHOTS: Shot[] = [
+  { file: "phone-dive.png", url: "/dives/{latest}#went", size: [390, 844], scale: 2 },
+  { file: "phone-trip.png", url: "/trips/red-sea-2027", size: [390, 844], scale: 2 },
+  { file: "phone.png", url: "/", size: [390, 844], scale: 2 },
+  { file: "phone-dark.png", url: "/plan", size: [390, 844], scale: 2, dark: true },
+];
+
+/** The pages, and the size each is taken at. */
+async function shots(): Promise<Shot[]> {
   const res = await fetch(`${BASE}/api/dives`);
   const log = (await res.json()) as { dives: { id: string; maxDepthM: number }[] };
   // The deepest dive: the trimix one with its gas switches, the richest profile.
   const deep = log.dives.reduce((a, b) => (b.maxDepthM > a.maxDepthM ? b : a));
   const latest = log.dives[log.dives.length - 1];
+  const { trips } = (await (await fetch(`${BASE}/api/trips`)).json()) as { trips: { id: string; name: string }[] };
+  const own = trips.find((t) => t.name.startsWith("Hańcza"));
   return [
     { file: "dashboard.png", url: "/", size: [1280, 1500] },
     { file: "dive.png", url: `/dives/${deep.id}`, size: [1280, 1700] },
@@ -187,13 +221,20 @@ async function shots() {
     { file: "gear.png", url: "/gear", size: [1280, 1500] },
     { file: "plan.png", url: "/plan", size: [1280, 1500] },
     { file: "trip.png", url: "/trips/red-sea-2027", size: [1280, 1500] },
-    { file: "phone.png", url: "/", size: [390, 844], scale: 2 },
-  ] as { file: string; url: string; size: [number, number]; scale?: number }[];
+    ...(own ? [{ file: "trip-form.png", url: `/trips/${own.id}`, size: [1280, 960] as [number, number], press: "Edit trip" }] : []),
+    { file: "dashboard-dark.png", url: "/", size: [1280, 1500], dark: true },
+  ];
 }
 
 /** A small DevTools Protocol client: one page of a headless browser, driven over its WebSocket. */
 async function devtools(exe: string, profile: string) {
-  const port = 9333;
+  // A free port: a fixed one may be taken (adb uses 9333 on some computers).
+  const port = await new Promise<number>((ok) => {
+    const probe = createServer().listen(0, "127.0.0.1", () => {
+      const { port } = probe.address() as { port: number };
+      probe.close(() => ok(port));
+    });
+  });
   const proc = spawn(exe, ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--lang=en-GB", "--no-first-run", `--user-data-dir=${profile}`, `--remote-debugging-port=${port}`, "about:blank"], { stdio: "ignore" });
   await waitFor(`http://127.0.0.1:${port}/json/version`, 30_000);
   const target = (await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" })).json()) as { webSocketDebuggerUrl: string };
@@ -222,6 +263,9 @@ async function devtools(exe: string, profile: string) {
   return { send, close };
 }
 
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const evaluate = (page: { send: (method: string, params?: Record<string, unknown>) => Promise<unknown> }, expression: string) => page.send("Runtime.evaluate", { expression });
+
 async function shoot() {
   const env = { ...process.env, DIVEDECK_HOME: HOME, DIVEDECK_SECRET_STORE: "off", PORT: String(PORT) };
   // A dev server of its own, on its own build folder, so a running `bun run dev` is left alone.
@@ -229,6 +273,7 @@ async function shoot() {
   // next dev adds its build folder's types to tsconfig.json; that stays out of the repository.
   const tsconfig = readFileSync(path.join(ROOT, "tsconfig.json"), "utf8");
   const app = up ? null : spawn("bunx", ["next", "dev", "-H", "127.0.0.1", "-p", String(PORT)], { cwd: ROOT, env: { ...env, NEXT_DIST_DIR: ".next-screenshots" }, stdio: "ignore", shell: true });
+  const phone = spawn("bunx", ["vite", "--config", "mobile/vite.config.mts", "--host", "127.0.0.1", "--port", String(PHONE_PORT), "--strictPort"], { cwd: ROOT, stdio: "ignore", shell: true });
   const page = await (async () => {
     await waitFor(`${BASE}/api/dives`);
     return devtools(browser(), path.join(HOME, "browser"));
@@ -236,27 +281,55 @@ async function shoot() {
   try {
     mkdirSync(OUT, { recursive: true });
     await page.send("Page.enable");
-    await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }] });
     // English, and the first-steps card put away, as for a diver who has used the app a while.
     await page.send("Page.navigate", { url: `${BASE}/api/dives` });
     await new Promise((r) => setTimeout(r, 1000));
     await page.send("Runtime.evaluate", { expression: 'localStorage.setItem("divedeck-lang", "en"); localStorage.setItem("divedeck.getStarted.dismissed", "1")' });
-    for (const s of await shots()) {
-      // The first load compiles the page; the shot is taken once it has loaded its data and settled.
-      await fetch(BASE + s.url.split("#")[0]);
+    const take = async (s: Shot, open: () => Promise<unknown>) => {
+      await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: s.dark ? "dark" : "light" }] });
       await page.send("Emulation.setDeviceMetricsOverride", { width: s.size[0], height: s.size[1], deviceScaleFactor: s.scale ?? 1, mobile: s.size[0] < 600 });
-      await page.send("Page.navigate", { url: "about:blank" });
-      await page.send("Page.navigate", { url: BASE + s.url });
-      await new Promise((r) => setTimeout(r, 6000));
+      await open();
+      // The phone app has its data at hand; the web app compiles and asks for it.
+      await wait(s.file.startsWith("phone") ? 2500 : 6000);
+      if (s.press) {
+        await evaluate(page, `[...document.querySelectorAll("button")].find((b) => b.textContent.trim() === ${JSON.stringify(s.press)}).click()`);
+        await wait(1000);
+      }
       const { data } = (await page.send("Page.captureScreenshot", { format: "png" })) as { data: string };
       writeFileSync(path.join(OUT, s.file), Buffer.from(data, "base64"));
       console.log(`docs/screenshots/${s.file}`);
+    };
+    for (const s of await shots()) {
+      // The first load compiles the page; the shot is taken once it has loaded its data and settled.
+      await fetch(BASE + s.url.split("#")[0]);
+      await take(s, async () => {
+        await page.send("Page.navigate", { url: "about:blank" });
+        await page.send("Page.navigate", { url: BASE + s.url });
+      });
     }
+
+    // The phone app starts empty: it imports the export as a diver would.
+    const file = path.join(HOME, "DiveDeck.divedeck.json");
+    writeFileSync(file, await (await fetch(`${BASE}/api/export`)).text());
+    const latest = ((await (await fetch(`${BASE}/api/dives`)).json()) as { dives: { id: string }[] }).dives.at(-1)!.id;
+    await waitFor(PHONE_BASE);
+    await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await page.send("Page.navigate", { url: PHONE_BASE });
+    await wait(3000);
+    await evaluate(page, 'localStorage.setItem("divedeck-lang", "en")');
+    await page.send("Page.navigate", { url: `${PHONE_BASE}/?en` });
+    await wait(3000);
+    const { root } = (await page.send("DOM.getDocument")) as { root: { nodeId: number } };
+    const { nodeId } = (await page.send("DOM.querySelector", { nodeId: root.nodeId, selector: "input[type=file]" })) as { nodeId: number };
+    await page.send("DOM.setFileInputFiles", { nodeId, files: [file] });
+    await wait(3000);
+    for (const s of PHONE_SHOTS) await take(s, () => evaluate(page, `location.hash = ${JSON.stringify(s.url.replace("{latest}", latest))}`));
   } finally {
     page.close();
-    if (app && !args.has("--keep")) {
-      if (process.platform === "win32" && app.pid) spawnSync("taskkill", ["/pid", String(app.pid), "/t", "/f"], { stdio: "ignore" });
-      else app.kill();
+    for (const server of [phone, args.has("--keep") ? null : app]) {
+      if (!server) continue;
+      if (process.platform === "win32" && server.pid) spawnSync("taskkill", ["/pid", String(server.pid), "/t", "/f"], { stdio: "ignore" });
+      else server.kill();
     }
     writeFileSync(path.join(ROOT, "tsconfig.json"), tsconfig);
   }
