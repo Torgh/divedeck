@@ -1,4 +1,5 @@
-import { CapacitorHttp, type HttpOptions, type HttpResponse } from "@capacitor/core";
+import { Capacitor, CapacitorHttp, type HttpOptions, type HttpResponse, registerPlugin } from "@capacitor/core";
+import { keepSignIn, keptSignIn, newRefreshToken, PHONE_REDIRECT, PHONE_REDIRECT_URI, SignInFailed, signInSecrets, signInUrl, TOKEN_URL } from "@/lib/driveSignIn";
 
 /**
  * The diver's own build ("for me", bun run android:me) carries the Google Drive sign-in of DiveDeck
@@ -28,8 +29,8 @@ export const PHONE_FILE_NAME = "DiveDeck.divedeck.json";
 export const FROM_PHONE_FILE_NAME = "from-phone.divedeck.json";
 
 /**
- * Google turned the sign-in down (expired, revoked, or the OAuth client changed): only a new
- * "for me" build helps, so the app says so instead of staying quiet as it does offline.
+ * Google turned the sign-in down (expired, revoked, or the OAuth client changed): signing in again
+ * helps, so the app says so instead of staying quiet as it does offline.
  */
 export class DriveSignInError extends Error {}
 export const driveAccount = (): string | null => (personal?.google ? (personal.google.email ?? "Google Drive") : null);
@@ -55,7 +56,59 @@ async function http(options: HttpOptions & { method: string }): Promise<HttpResp
   }
 }
 
+/** The Android side (DriveSignInPlugin.java): the browser's sign-in, and keeping the new one encrypted. */
+interface DriveSignInPlugin {
+  signIn(options: { url: string; port: number; path: string; state: string; done: string; waiting: string }): Promise<{ code?: string; error?: string }>;
+  save(options: { value: string }): Promise<void>;
+  read(): Promise<{ value?: string }>;
+}
+const DriveSignIn = registerPlugin<DriveSignInPlugin>("DriveSignIn");
+
+/** Signing in again needs the phone's browser and the app's Android side: not there in `dev:mobile`. */
+export const canReconnect = () => !!personal?.google && Capacitor.isNativePlatform();
+
 let token: { value: string; until: number } | null = null;
+/** The sign-in in use: the one made on this phone, else the one this build came with. */
+let refreshToken: string | null = null;
+
+async function currentSignIn(built: string): Promise<string> {
+  if (refreshToken) return refreshToken;
+  const kept = canReconnect() ? await DriveSignIn.read().catch(() => null) : null;
+  return (refreshToken = keptSignIn(kept?.value, built));
+}
+
+/**
+ * Signs in to Google again in the phone's browser; the new sign-in is kept on this phone and used from
+ * then on. `done`: what the browser says if the app doesn't come back to the front by itself;
+ * `waiting`: the notification's text meanwhile.
+ */
+export async function reconnectDrive(done: string, waiting: string): Promise<void> {
+  const google = personal?.google;
+  if (!google || !canReconnect()) throw new SignInFailed("failed");
+  const { state, verifier, challenge } = await signInSecrets();
+  const url = signInUrl({ clientId: google.clientId, redirectUri: PHONE_REDIRECT_URI, state, challenge, email: google.email });
+  const answer = await DriveSignIn.signIn({ url, ...PHONE_REDIRECT, state, done, waiting }).catch((e: { code?: string; message?: string }) => {
+    throw new SignInFailed(e.code === "cancelled" ? "cancelled" : "failed", e.message);
+  });
+  if (!answer.code) throw new SignInFailed(answer.error === "access_denied" ? "noAccess" : "failed", answer.error);
+  const res = await http({
+    method: "POST",
+    url: TOKEN_URL,
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    data: new URLSearchParams({
+      client_id: google.clientId,
+      client_secret: google.clientSecret,
+      code: answer.code,
+      code_verifier: verifier,
+      redirect_uri: PHONE_REDIRECT_URI,
+      grant_type: "authorization_code",
+    }).toString(),
+  });
+  const fresh = newRefreshToken(typeof res.data === "string" ? JSON.parse(res.data) : res.data, google.email);
+  await DriveSignIn.save({ value: keepSignIn(fresh, google.refreshToken) });
+  refreshToken = fresh;
+  token = null;
+}
 
 async function accessToken(): Promise<string> {
   const google = personal?.google;
@@ -63,12 +116,12 @@ async function accessToken(): Promise<string> {
   if (token && token.until > Date.now()) return token.value;
   const res = await http({
     method: "POST",
-    url: "https://oauth2.googleapis.com/token",
+    url: TOKEN_URL,
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     data: new URLSearchParams({
       client_id: google.clientId,
       client_secret: google.clientSecret,
-      refresh_token: google.refreshToken,
+      refresh_token: await currentSignIn(google.refreshToken),
       grant_type: "refresh_token",
     }).toString(),
   });

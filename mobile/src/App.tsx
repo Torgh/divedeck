@@ -9,7 +9,8 @@ import type { Key } from "@/lib/i18n";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import { exportName, logCsv, logUddf } from "@/lib/logExport";
 import { isPhoneDives, phoneDivesFileName, phoneFile } from "@/lib/phoneDives";
-import { downloadPhoneFile, driveAccount, DriveSignInError, findPhoneFile, uploadFromPhone } from "./drive";
+import { SignInFailed, type SignInProblem } from "@/lib/driveSignIn";
+import { canReconnect, downloadPhoneFile, driveAccount, DriveSignInError, findPhoneFile, reconnectDrive, uploadFromPhone } from "./drive";
 import { DriveLive, useDriveState } from "./driveState";
 import { addPhoneFile, forgetPhoneLog, loadPhoneLog, packLog, sendingFailed, startAlone, takeExport, usePhoneLog } from "./log";
 import { ScreenError } from "./ScreenError";
@@ -58,6 +59,14 @@ const MORE: NavLink[] = [
 
 /** Changes come in bursts (a form, then the lead): sent to Google Drive once they settle. */
 const SEND_AFTER_MS = 8000;
+
+/** What to say when signing in to Google again didn't work; nothing when the diver closed it. */
+const RECONNECT_SAYS: Record<Exclude<SignInProblem, "cancelled">, Key> = {
+  noAccess: "phone.reconnectNoAccess",
+  otherAccount: "phone.reconnectOther",
+  client: "phone.reconnectClient",
+  failed: "phone.reconnectFailed",
+};
 
 /** A toast's tone: done, just so, or something to look at. */
 type Tone = "ok" | "info" | "warn";
@@ -126,6 +135,8 @@ export function App() {
   // One check at a time, however often it is asked for (a tap while the start's check runs).
   const syncing = useRef(false);
   const sending = useRef(false);
+  const reconnecting = useRef(false);
+  const [waitingGoogle, setWaitingGoogle] = useState(false);
   const sync = async (quiet: boolean) => {
     if (syncing.current) return;
     syncing.current = true;
@@ -170,6 +181,28 @@ export function App() {
       if (!quiet || signIn) setNotice(signIn ? t("phone.driveSignIn") : t("phone.driveFailed"), "warn");
     }
   };
+  /** Google's sign-in again, from the phone: in its browser, then the log is fetched and changes sent. */
+  async function reconnect() {
+    if (reconnecting.current) return;
+    reconnecting.current = true;
+    setWaitingGoogle(true);
+    try {
+      await reconnectDrive(t("phone.reconnectDone"), t("phone.reconnectWaiting"));
+      // A check still running has the old sign-in: let it end, so its answer doesn't come last.
+      while (syncing.current) await new Promise((r) => setTimeout(r, 200));
+      setDriveState({ signIn: false });
+      setNotice(t("phone.reconnected"), "ok");
+      await syncRef.current(true);
+      await sendRef.current(true);
+    } catch (e) {
+      const problem = e instanceof SignInFailed ? e.problem : "failed";
+      console.warn("Google sign-in:", e);
+      if (problem !== "cancelled") setNotice(t(RECONNECT_SAYS[problem], { account: drive ?? "" }), "warn");
+    } finally {
+      reconnecting.current = false;
+      setWaitingGoogle(false);
+    }
+  }
   useEffect(() => {
     syncRef.current = sync;
     sendRef.current = sendToPc;
@@ -177,7 +210,8 @@ export function App() {
   // Once the stored log is read, then whenever the app comes back to the front.
   useEffect(() => {
     if (!drive || !loaded) return;
-    const both = () => void syncRef.current(true).then(() => sendRef.current(true));
+    // Coming back from the browser: reconnect() checks Drive itself, with the new sign-in.
+    const both = () => void (!reconnecting.current && syncRef.current(true).then(() => sendRef.current(true)));
     both();
     const resume = NativeApp.addListener("resume", both);
     return () => void resume.then((h) => h.remove());
@@ -299,7 +333,8 @@ export function App() {
 
   let screen: React.ReactNode;
   const fromDrive = drive ? () => void syncRef.current(false) : undefined;
-  if (!log) screen = <Welcome onImport={pickFile} onByHand={() => void logByHand()} onDrive={fromDrive} drive={drive ? driveState : null} />;
+  const onReconnect = canReconnect() ? () => void reconnect() : undefined;
+  if (!log) screen = <Welcome onReconnect={onReconnect} reconnecting={waitingGoogle} onImport={pickFile} onByHand={() => void logByHand()} onDrive={fromDrive} drive={drive ? driveState : null} />;
   else if (path === "/dives") screen = <DiveLog />;
   else if (path === "/dives/new") screen = <NewDive />;
   else if (path.startsWith("/dives/")) screen = <DivePage />;
@@ -321,6 +356,8 @@ export function App() {
         drive={drive}
         driveState={driveState}
         onDrive={fromDrive}
+        onReconnect={onReconnect}
+        reconnecting={waitingGoogle}
         onImport={pickFile}
         onSend={() => void sendToPc()}
         onExport={(format) => void exportLog(format)}
@@ -329,7 +366,7 @@ export function App() {
         onBoat={setBoat}
       />
     );
-  else screen = <Home dives={log.content.dives} onPhone={log.phoneOnly.size} signIn={!!drive && !!driveState.signIn} now={now} />;
+  else screen = <Home dives={log.content.dives} onPhone={log.phoneOnly.size} signIn={!!drive && !!driveState.signIn} onReconnect={onReconnect} reconnecting={waitingGoogle} now={now} />;
 
   // What the PC still has to get: the diver's own build sends it by itself.
   const toSend = log && !drive ? log.phoneOnly.size + log.changes : 0;

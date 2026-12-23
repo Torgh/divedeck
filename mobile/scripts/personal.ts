@@ -34,6 +34,16 @@ if (!client) fail("No Google OAuth client in DiveDeck's settings on this PC: con
 const token: { refreshToken?: string; email?: string } = savedSignIn() ?? {};
 if (!token.refreshToken) fail("Google Drive isn't connected on this PC: connect it in DiveDeck's Settings first.");
 
+// A sign-in Google no longer takes would build an app that can't reach Drive: found out here, not on the phone.
+const answer = await fetch("https://oauth2.googleapis.com/token", {
+  method: "POST",
+  body: new URLSearchParams({ client_id: client.id, client_secret: client.secret, refresh_token: token.refreshToken, grant_type: "refresh_token" }),
+}).catch(() => fail("Google can't be reached to check the Drive sign-in: are you online?"));
+if (!answer.ok) {
+  const { error, error_description: why } = (await answer.json().catch(() => ({}))) as { error?: string; error_description?: string };
+  fail(`Google turned the Drive sign-in down (${why ?? error ?? `HTTP ${answer.status}`}). Reconnect Google Drive in DiveDeck's Settings, then build again.`);
+}
+
 const outArg = process.argv.indexOf("--out");
 const outDir = outArg > 0 ? process.argv[outArg + 1] : path.join(APP, "build", "outputs", "apk", "release");
 const version = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8")).version as string;

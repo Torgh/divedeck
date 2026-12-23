@@ -51,7 +51,7 @@ function FinishDive({ dive, seq, now }: { dive: DiveRecord; seq: number; now: Da
 }
 
 /** What only the phone has to say, then the web app's dashboard. `dives` oldest first. */
-export function Home({ dives, onPhone, signIn, now }: { dives: DiveRecord[]; onPhone: number; signIn: boolean; now: Date }) {
+export function Home({ dives, onPhone, signIn, onReconnect, reconnecting, now }: { dives: DiveRecord[]; onPhone: number; signIn: boolean; onReconnect?: () => void; reconnecting: boolean; now: Date }) {
   const t = useT();
   const latest = dives[dives.length - 1];
   return (
@@ -59,7 +59,7 @@ export function Home({ dives, onPhone, signIn, now }: { dives: DiveRecord[]; onP
       <div className="page-head">
         <h1>{t("nav.dashboard")}</h1>
       </div>
-      {signIn && <SignInNotice />}
+      {signIn && <SignInNotice onReconnect={onReconnect} reconnecting={reconnecting} />}
       <OnPhoneNotice count={onPhone} />
       {latest ? (
         <FinishDive dive={latest} seq={dives.length} now={now} />
