@@ -38,16 +38,18 @@ export default function GearPage() {
   const hasTank = tank !== "own" || !!ownTank;
   const you = estimate?.parts.find((p) => !p.itemId);
   const addItem = (kind: GearKind = "suit") => setEditingItem({ ...EMPTY_ITEM, kind, material: "aluminium" });
+  // Before the first set, the gear comes first: a set is put together from it.
+  const items = <ItemsSection kit={data} set={set} parts={estimate?.parts ?? []} editing={editingItem} setEditing={setEditingItem} onSaved={reload} />;
 
   return (
     <div className={`stack ${loading ? "loading" : ""}`} style={{ gap: "1.25rem" }}>
       <div className="page-head">
         <h1>{t("nav.gear")}</h1>
         <div className="row page-actions" style={{ gap: "0.5rem" }}>
-          <button className="button" type="button" onClick={() => addItem()}>
+          <button className={`button ${data.items.length ? "" : "primary"}`} type="button" onClick={() => addItem()}>
             {t("gearPage.addGear")}
           </button>
-          <button className="button primary" type="button" onClick={() => setEditingSet("new")}>
+          <button className={`button ${data.items.length ? "primary" : ""}`} type="button" onClick={() => setEditingSet("new")}>
             {t("gearPage.newSet")}
           </button>
         </div>
@@ -55,7 +57,14 @@ export default function GearPage() {
 
       <YouStrip key={editYou} kit={data} you={you} water={water} startEditing={editYou > 0} onSaved={reload} />
 
-      <div className="tabs set-tabs" role="tablist" ref={setTabs} aria-label={t("gearPage.sets")}>
+      {!data.sets.length && !editingSet && (
+        <div className="notice">
+          <strong>{t("gearPage.orderTitle")}</strong> {t("gearPage.order")}
+        </div>
+      )}
+      {!data.sets.length && items}
+
+      {data.sets.length > 0 && <div className="tabs set-tabs" role="tablist" ref={setTabs} aria-label={t("gearPage.sets")}>
         {data.sets.map((s) => (
           <button
             key={s.id}
@@ -74,7 +83,7 @@ export default function GearPage() {
         <button type="button" role="tab" aria-selected={false} className="new-set" onClick={() => setEditingSet("new")}>
           + {t("gearPage.newSet")}
         </button>
-      </div>
+      </div>}
 
       {editingSet && (
         <SetEditor
@@ -107,7 +116,7 @@ export default function GearPage() {
         </div>
       )}
 
-      {!set && !editingSet && (
+      {!set && !editingSet && data.items.length > 0 && (
         <div className="notice row" style={{ justifyContent: "space-between" }}>
           <span>{t("gearPage.noSet")}</span>
           <button className="button small" type="button" onClick={() => setEditingSet("new")}>
@@ -147,7 +156,7 @@ export default function GearPage() {
         />
       )}
 
-      <ItemsSection kit={data} set={set} parts={estimate?.parts ?? []} editing={editingItem} setEditing={setEditingItem} onSaved={reload} />
+      {data.sets.length > 0 && items}
 
       <SitesCard data={data} onSaved={reload} />
     </div>

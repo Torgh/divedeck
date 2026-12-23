@@ -3,6 +3,7 @@
  * "to sort out" list, and one dive with its profile. Pure, so the phone app can reuse it later.
  */
 
+import { type PreviousDive, previousDive } from "./copyPrevious";
 import {
   ASCENT_WARN_M_MIN,
   ascentRateSeries,
@@ -175,6 +176,8 @@ export interface DiveView {
   total: number;
   prevId: string | null;
   nextId: string | null;
+  /** The dive before, for copying what stays the same from dive to dive. */
+  previous: PreviousDive | null;
   dive: Omit<Dive, "samples">;
   details: DiveDetails;
   review: Review | null;
@@ -255,6 +258,7 @@ export function diveView(records: DiveRecord[], id: string, lang: Lang = "en"): 
     total: log.length,
     prevId: index > 0 ? log[index - 1].id : null,
     nextId: index < log.length - 1 ? log[index + 1].id : null,
+    previous: index > 0 ? previousDive(log[index - 1], index) : null,
     dive: rest,
     details: record.details,
     review: record.review,

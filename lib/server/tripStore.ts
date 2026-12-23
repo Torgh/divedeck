@@ -1,4 +1,5 @@
 import { assertTripId, mergeTripPlan, TRIP_FORMAT, tripFileName, type TripPlan, type TripPlanInput } from "../trip";
+import { newTripId, type OwnTripForm, saveOwnTrip } from "../ownTrip";
 import { activeBackend, type Backend, type StoredFile } from "./backends";
 import { withLock } from "./files";
 
@@ -58,6 +59,17 @@ export class TripStore {
   async save(input: TripPlanInput): Promise<TripPlan> {
     return withLock(lockName(input.id), async () => {
       const plan = mergeTripPlan(await this.get(input.id), input, now());
+      await this.write(plan);
+      return plan;
+    });
+  }
+
+  /** Adds a trip made here, or saves the form of one; undefined when there is none with that id. */
+  async saveOwn(form: OwnTripForm, id?: string): Promise<TripPlan | undefined> {
+    return withLock(lockName(id ?? newTripId()), async () => {
+      const saved = id === undefined ? undefined : await this.get(id);
+      if (id !== undefined && !saved) return undefined;
+      const plan = saveOwnTrip(saved, form, now());
       await this.write(plan);
       return plan;
     });

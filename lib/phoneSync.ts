@@ -26,7 +26,7 @@ export const baseOf = (pc: DiveDeckExport, files: PhoneFile[]): LogContent => ({
 
 /** The file for the PC, and the state that remembers what went in it. */
 export function packForPc(state: PhoneState, pc: DiveDeckExport, at: string): { file: PhoneDives; state: PhoneState } {
-  return { file: buildPhoneDives(state.files, at, state.changes, pc.exportedAt), state: { ...state, sent: [...state.sent, sentCopy(state.changes, at)].slice(-SENT_KEEP) } };
+  return { file: buildPhoneDives(state.files, at, state.changes, pc.exportedAt, state.sent.map((s) => s.at)), state: { ...state, sent: [...state.sent, sentCopy(state.changes, at)].slice(-SENT_KEEP) } };
 }
 
 /**

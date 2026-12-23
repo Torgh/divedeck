@@ -262,6 +262,9 @@ export interface Todo {
   text: string;
 }
 
+/** The dives that miss something the app needs. A debrief is a suggestion, not something missing. */
+export const divesMissingData = (todos: Pick<Todo, "kind" | "dives">[]): number => new Set(todos.filter((t) => t.kind !== "review").flatMap((t) => t.dives)).size;
+
 /** What is still missing in the log, most useful to fill in first ("to sort out", as in TripDeck). */
 export function logTodos(records: DiveRecord[]): Todo[] {
   const dives = (pick: (r: DiveRecord, dive: Dive) => boolean) =>

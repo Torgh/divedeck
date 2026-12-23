@@ -7,6 +7,7 @@ import { api, useLive } from "@/components/useLive";
 import { rich } from "@/lib/i18n/rich";
 import { useT } from "@/lib/i18n/useLang";
 import type { ImportLine as Result } from "@/lib/server/phoneImport";
+import { divesMissingData } from "@/lib/record";
 import type { LogView } from "@/lib/views";
 
 /** One file's line: dives added, or the changes the phone sent. */
@@ -85,7 +86,7 @@ export default function ImportPage() {
       const res = await fetch("/api/dives", { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const log: LogView = await res.json();
-      setAfter({ dives: log.dives.length, toSortOut: new Set(log.todos.flatMap((todo) => todo.dives)).size });
+      setAfter({ dives: log.dives.length, toSortOut: divesMissingData(log.todos) });
     } catch {
       setAfter(null);
     }

@@ -11,7 +11,7 @@ import { exportName, logCsv, logUddf } from "@/lib/logExport";
 import { isPhoneDives, phoneDivesFileName, phoneFile } from "@/lib/phoneDives";
 import { downloadPhoneFile, driveAccount, DriveSignInError, findPhoneFile, uploadFromPhone } from "./drive";
 import { DriveLive, useDriveState } from "./driveState";
-import { addPhoneFile, forgetPhoneLog, loadPhoneLog, packLog, sendingFailed, takeExport, usePhoneLog } from "./log";
+import { addPhoneFile, forgetPhoneLog, loadPhoneLog, packLog, sendingFailed, startAlone, takeExport, usePhoneLog } from "./log";
 import { ScreenError } from "./ScreenError";
 import { Home } from "./screens/home";
 import { Welcome } from "./screens/welcome";
@@ -29,6 +29,7 @@ const DiveLog = lazy(() => import("@/app/dives/page"));
 const NewDive = lazy(() => import("@/app/dives/new/page"));
 const DivePage = lazy(() => import("@/app/dives/[id]/page"));
 const Trips = lazy(() => import("@/app/trips/page"));
+const NewTrip = lazy(() => import("@/app/trips/new/page"));
 const TripPage = lazy(() => import("@/app/trips/[id]/page"));
 const Gear = lazy(() => import("@/app/gear/page"));
 const Sites = lazy(() => import("@/app/sites/page"));
@@ -203,20 +204,30 @@ export function App() {
         go("/");
         return;
       }
-      if (!log) throw new Error(t("phone.pcFirst"));
       const { file: added, records } = phoneFile(file.name, bytes, new Date().toISOString());
-      const known = new Set(log.content.dives.map((d) => d.id));
+      const known = new Set(log?.content.dives.map((d) => d.id));
       const fresh = records.filter((r) => !known.has(r.id));
       if (!fresh.length) {
         setNotice(records.length ? t("phone.already") : t("phone.noDivesInFile"));
         return;
       }
+      if (!log) await startAlone();
       await addPhoneFile(added);
       setNotice(t("phone.added", { n: fresh.length }), "ok");
       // One new dive: straight to how it went (lead, how it felt) while it is fresh.
       go(fresh.length === 1 ? `/dives/${fresh[0].id}#went` : "/dives");
     } catch (e) {
       setNotice(e instanceof SyntaxError ? t("phone.badJson") : (e as Error).message, "warn");
+    }
+  }
+
+  /** A phone without the PC's file: the log starts here, and joins the PC's when its file comes. */
+  async function logByHand() {
+    try {
+      await startAlone();
+      go("/dives/new");
+    } catch (e) {
+      setNotice((e as Error).message, "warn");
     }
   }
 
@@ -288,12 +299,13 @@ export function App() {
 
   let screen: React.ReactNode;
   const fromDrive = drive ? () => void syncRef.current(false) : undefined;
-  if (!log) screen = <Welcome onImport={pickFile} onDrive={fromDrive} drive={drive ? driveState : null} />;
+  if (!log) screen = <Welcome onImport={pickFile} onByHand={() => void logByHand()} onDrive={fromDrive} drive={drive ? driveState : null} />;
   else if (path === "/dives") screen = <DiveLog />;
   else if (path === "/dives/new") screen = <NewDive />;
   else if (path.startsWith("/dives/")) screen = <DivePage />;
   else if (path === "/plan") screen = <PlanScreen records={log.content.dives} kit={log.content.kit} now={now} trips={log.content.trips} />;
   else if (path === "/trips") screen = <Trips />;
+  else if (path === "/trips/new") screen = <NewTrip />;
   else if (path.startsWith("/trips/")) screen = <TripPage />;
   else if (path === "/gear") screen = <Gear />;
   else if (path === "/sites") screen = <Sites />;
@@ -319,6 +331,10 @@ export function App() {
     );
   else screen = <Home dives={log.content.dives} onPhone={log.phoneOnly.size} signIn={!!drive && !!driveState.signIn} now={now} />;
 
+  // What the PC still has to get: the diver's own build sends it by itself.
+  const toSend = log && !drive ? log.phoneOnly.size + log.changes : 0;
+  const fileState = !log ? "" : toSend ? t("phone.toSend", { n: toSend }) : log.pc.exportedAt ? t("phone.exported", { date: formatShortDate(localTime(log.pc.exportedAt), undefined, lang) }) : t("phone.onlyHereShort");
+
   const link = (l: NavLink) => (
     <a key={l.href} href={`#${l.href}`} className="link" aria-current={current(l.href) ? "page" : undefined}>
       <Glyph icon={l.icon} />
@@ -336,16 +352,16 @@ export function App() {
           </a>
           {/* The file's state, and the way to Your file (importing, sending to the PC). */}
           {log && (
-            <a href="#/file" className="live file-link" aria-current={path === "/file" ? "page" : undefined} aria-label={t("phone.openFile")}>
+            <a href="#/file" className="live file-link" aria-current={path === "/file" ? "page" : undefined} aria-label={toSend ? `${fileState}. ${t("phone.openFile")}` : t("phone.openFile")}>
               {drive ? (
                 <DriveLive state={driveState} />
               ) : (
                 <>
-                  <span className="status">
-                    <span className="dot good" />
+                  <span className={`status ${toSend ? "waiting" : ""}`}>
+                    <span className={`dot ${toSend ? "warning" : "good"}`} />
                     <strong>{t("nav.offline")}</strong>
                   </span>
-                  <span>{t("phone.exported", { date: formatShortDate(localTime(log.pc.exportedAt), undefined, lang) })}</span>
+                  <span>{fileState}</span>
                 </>
               )}
               <span className="chevron" aria-hidden="true">

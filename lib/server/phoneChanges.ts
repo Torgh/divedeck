@@ -69,6 +69,10 @@ async function saveDive(c: DiveChange, { dives }: Stores, sets: Set<string>, ski
 
 async function saveTrip(c: TripChange, { trips }: Stores, skipped: string[]): Promise<boolean> {
   const there = await trips.get(c.id);
+  if (!there && c.mine?.own && !c.base) {
+    await trips.put(c.mine); // added on the phone
+    return true;
+  }
   if (!there) {
     if (c.mine) skipped.push(`trip ${c.id}: not saved on this PC`);
     return false;
@@ -86,11 +90,13 @@ async function saveTrip(c: TripChange, { trips }: Stores, skipped: string[]): Pr
  * Merges what was changed on the phone into the log: each change onto the copy it was made on, so what
  * was changed here in the meantime stays. `sentAt` names the phone's file, `baseAt` the export the
  * phone had: when that is older than the last merge, the phone's changes start from what was merged.
+ * A phone that has no export yet says what it sent (`sentBefore`): what was merged from anywhere else
+ * isn't something it ever had, and its absence there is no deletion.
  */
-export async function savePhoneChanges(input: PhoneChange[], { sentAt, baseAt, incomplete }: { sentAt: string; baseAt: string; incomplete?: boolean }, stores: Stores): Promise<PhoneChangesResult> {
+export async function savePhoneChanges(input: PhoneChange[], { sentAt, baseAt, sentBefore, incomplete }: { sentAt: string; baseAt: string; sentBefore?: string[]; incomplete?: boolean }, stores: Stores): Promise<PhoneChangesResult> {
   const backend = stores.dives.backend;
   const before = await merged(backend);
-  const last = before && baseAt < before.mergedAt ? before : null;
+  const last = before && baseAt < before.mergedAt && (!sentBefore || sentBefore.includes(before.at)) ? before : null;
   const result: PhoneChangesResult = { dives: 0, trips: 0, kit: false, skipped: [] };
   const mergedAt = new Date().toISOString();
   const changes = onCopy(input, last);

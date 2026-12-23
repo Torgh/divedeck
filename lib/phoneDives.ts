@@ -35,6 +35,11 @@ export interface PhoneDives {
   /** When the export the changes were made on was written. */
   baseAt: string;
   changes: PhoneChange[];
+  /**
+   * From a phone that has no export yet (baseAt ""): when it sent its files so far. The PC then knows
+   * what it last took from this phone, and doesn't mistake another phone's (or an earlier app's) for it.
+   */
+  sentBefore?: string[];
 }
 
 // btoa/atob work on "binary strings"; in chunks, so a large file doesn't overflow the call stack.
@@ -95,15 +100,15 @@ export function stillOnPhone(files: PhoneFile[], exported: DiveRecord[]): PhoneF
   });
 }
 
-export function buildPhoneDives(files: PhoneFile[], now: string, changes: PhoneChange[] = [], baseAt = ""): PhoneDives {
-  return { format: PHONE_DIVES_FORMAT, version: PHONE_DIVES_VERSION, exportedAt: now, files, baseAt, changes };
+export function buildPhoneDives(files: PhoneFile[], now: string, changes: PhoneChange[] = [], baseAt = "", sentBefore: string[] = []): PhoneDives {
+  return { format: PHONE_DIVES_FORMAT, version: PHONE_DIVES_VERSION, exportedAt: now, files, baseAt, changes, ...(baseAt ? {} : { sentBefore }) };
 }
 
 /** What was changed on the phone, with the times the PC needs to merge it (none before version 3). */
-export function readPhoneChanges(json: unknown): { changes: PhoneChange[]; sentAt: string; baseAt: string } {
+export function readPhoneChanges(json: unknown): { changes: PhoneChange[]; sentAt: string; baseAt: string; sentBefore?: string[] } {
   const file = (isPhoneDives(json) ? json : {}) as Partial<PhoneDives>;
   const text = (v: unknown) => (typeof v === "string" ? v : "");
-  return { changes: readChanges(file.changes), sentAt: text(file.exportedAt), baseAt: text(file.baseAt) };
+  return { changes: readChanges(file.changes), sentAt: text(file.exportedAt), baseAt: text(file.baseAt), ...(Array.isArray(file.sentBefore) ? { sentBefore: file.sentBefore.map(text) } : {}) };
 }
 
 /** The changes a version 2 file carries. */

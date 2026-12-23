@@ -364,7 +364,7 @@ export function BeforeYouGo({ data, edit }: { data: TripView; edit?: boolean }) 
         ) : (
           <>
             <div className="value">–</div>
-            <div className="note">{t("prep.ui.noFlight")}</div>
+            <div className="note">{t(data.own ? "prep.ui.noFlightOwn" : "prep.ui.noFlight")}</div>
           </>
         )}
       </div>
@@ -395,7 +395,7 @@ export function DiveDays({ data, edit, noCardsAction }: { data: TripView; edit?:
   if (!data.dives.length)
     return (
       <EmptyState title={t("prep.ui.noCardsTitle")} action={noCardsAction}>
-        {t("prep.ui.noCards")}
+        {t(data.own ? "prep.ui.noCardsOwn" : "prep.ui.noCards")}
       </EmptyState>
     );
   const dated = data.dives.filter((d) => d.date).sort((a, b) => a.date!.localeCompare(b.date!) || (a.startTime ?? "").localeCompare(b.startTime ?? ""));

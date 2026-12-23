@@ -2295,8 +2295,39 @@ table.log.calib tr.ignored td:last-child {
   gap: 0.5rem;
 }
 
-.form label.check input {
+.form label.check input,
+.form label.check-row input {
   min-height: 0;
+}
+
+/* The box beside its text, also in a form, where a label is otherwise above its field. */
+.form label.check-row {
+  flex-direction: row;
+  gap: 0.6rem;
+}
+
+/* A trip's form: each dive its own group of fields, with its Remove at the end. */
+.trip-dive {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  padding: 0.75rem;
+  margin: 0;
+  min-width: 0;
+}
+.trip-dive legend {
+  padding: 0 0.35rem;
+  font-weight: 600;
+}
+@media (min-width: 761px) {
+  .trip-dive .form {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+}
+.copy-previous {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
 }
 
 .group-title {

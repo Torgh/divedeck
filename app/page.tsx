@@ -29,7 +29,7 @@ import { formatNumber } from "@/lib/format";
 import type { Key } from "@/lib/i18n";
 import { rich } from "@/lib/i18n/rich";
 import { useLang, useT } from "@/lib/i18n/useLang";
-import type { TodoKind } from "@/lib/record";
+import { divesMissingData, type TodoKind } from "@/lib/record";
 import type { TripRow, TripView } from "@/lib/tripViews";
 import type { LogView, ProgressSeries } from "@/lib/views";
 import { Command } from "@/components/Command";
@@ -194,7 +194,7 @@ function DebriefAction({ todo, onSaved }: { todo: Todo; onSaved: () => void }) {
   if (!provider.usesApi || !provider.key) {
     return (
       <span className="muted">
-        {t("dash.inApp", { app: provider.app ?? "" })} <Command text={`/mcp__divedeck__dive-review ${todo.seqs[last]}`} />
+        {t("dash.inApp", { app: provider.app ?? "Claude Code / Codex" })} <Command text={`/mcp__divedeck__dive-review ${todo.seqs[last]}`} />
       </span>
     );
   }
@@ -268,7 +268,25 @@ function UndoBar({ done, onUndone, onDismiss }: { done: BulkSave; onUndone: () =
   );
 }
 
-function SortOut({ todos, onSaved, onBulkSaved }: { todos: Todo[]; onSaved: () => void; onBulkSaved: (done: BulkSave) => void }) {
+/** Dives without a debrief: something to ask for, not something missing. */
+function Debriefs({ todo, onSaved }: { todo: Todo; onSaved: () => void }) {
+  const t = useT();
+  return (
+    <section className="card" aria-labelledby="debriefs-h">
+      <h2 id="debriefs-h">{t("dash.debriefs")}</h2>
+      <div className="todo-row">
+        <div className="what">
+          <strong>{t("dash.noDebrief", { n: todo.dives.length })}</strong>
+          <span className="why">{t("dash.todo.reviewWhy")}</span>
+          <DiveLinks todo={todo} />
+        </div>
+        <DebriefAction todo={todo} onSaved={onSaved} />
+      </div>
+    </section>
+  );
+}
+
+function SortOut({ todos, onBulkSaved }: { todos: Todo[]; onBulkSaved: (done: BulkSave) => void }) {
   const t = useT();
   return (
     <section className="card" aria-labelledby="todo-h">
@@ -287,7 +305,6 @@ function SortOut({ todos, onSaved, onBulkSaved }: { todos: Todo[]; onSaved: () =
               {t("dash.fillIn", { seq: todo.seqs[0] })}
             </Link>
           )}
-          {todo.kind === "review" && <DebriefAction todo={todo} onSaved={onSaved} />}
         </div>
       ))}
       {!onPhone() && (
@@ -519,6 +536,8 @@ export default function Dashboard() {
     );
   }
   const { dives } = data;
+  const missing = data.todos.filter((todo) => todo.kind !== "review");
+  const undebriefed = data.todos.find((todo) => todo.kind === "review");
   return (
     <div className={`stack ${loading ? "loading" : ""}`} style={{ gap: "1.25rem" }}>
       {head}
@@ -528,7 +547,7 @@ export default function Dashboard() {
           dives,
           clock: data.clock,
           reminders: data.reminders,
-          todoDives: new Set(data.todos.flatMap((todo) => todo.dives)).size,
+          todoDives: divesMissingData(data.todos),
           daysSinceLastDive: daysSince(dives[dives.length - 1].start, today),
           refresherDays: REFRESHER_DAYS,
           drills: data.drills,
@@ -557,16 +576,17 @@ export default function Dashboard() {
           }}
         />
       )}
-      {data.todos.length > 0 && (
+      {missing.length > 0 && (
         <SortOut
-          todos={data.todos}
-          onSaved={reload}
+          todos={missing}
           onBulkSaved={(done) => {
             setLastSave(done);
             void reload();
           }}
         />
       )}
+
+      {undebriefed && <Debriefs todo={undebriefed} onSaved={reload} />}
 
       <Progress data={data} />
     </div>
