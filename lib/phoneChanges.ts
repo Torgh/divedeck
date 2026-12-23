@@ -9,7 +9,7 @@ import { type Kit, KIT_FORMAT, readKit } from "./kit";
 import { MANUAL_SOURCE } from "./manualDive";
 import { merge3, sameJson } from "./merge3";
 import { type DiveDetails, type DiveRecord, RECORD_FORMAT } from "./record";
-import { TRIP_FORMAT, type TripPlan } from "./trip";
+import { isTripId, TRIP_FORMAT, type TripPlan } from "./trip";
 
 export interface LogContent {
   dives: DiveRecord[];
@@ -180,6 +180,7 @@ export function readChanges(json: unknown): PhoneChange[] {
       return [{ kind: "dive", id, at, base, mine, ...(own ? { record: r } : {}) }];
     }
     if (c.kind === "trip") {
+      if (!isTripId(id)) return [];
       const plan = (v: unknown) => (isObject(v) && v.format === TRIP_FORMAT && v.id === id && Array.isArray(v.dives) ? (v as unknown as TripPlan) : null);
       const [base, mine] = [read(c.base, plan), read(c.mine, plan)];
       return base === undefined || mine === undefined ? [] : [{ kind: "trip", id, at, base, mine }];

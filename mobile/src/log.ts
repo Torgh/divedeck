@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { DiveDeckExport } from "@/lib/exportFile";
+import { type DiveDeckExport, noExportYet } from "@/lib/exportFile";
 import type { LogContent } from "@/lib/phoneChanges";
 import { type PhoneFile, withPhoneDives } from "@/lib/phoneDives";
 import { type OwnFiles, PhoneLog } from "@/lib/phoneLog";
@@ -120,6 +120,11 @@ export async function takeExport(next: DiveDeckExport): Promise<void> {
   await keep(() => saveLog(next));
   await keep(() => savePhoneFiles(held!.state.files));
   show();
+}
+
+/** Starts a log on the phone itself, without the PC's file; when that comes, takeExport() brings the two together. */
+export async function startAlone(): Promise<void> {
+  if (!held) await takeExport(noExportYet());
 }
 
 /** Adds a UDDF file imported on the phone. */

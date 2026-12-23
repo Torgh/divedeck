@@ -40,7 +40,7 @@ async function savePositions(data: Uint8Array, kit: KitStore): Promise<number> {
 interface Upload {
   files: { name: string; data: Uint8Array }[];
   edits: PhoneEdits;
-  sent: { changes: PhoneChange[]; sentAt: string; baseAt: string } | null;
+  sent: { changes: PhoneChange[]; sentAt: string; baseAt: string; sentBefore?: string[] } | null;
 }
 function originals(name: string, data: Uint8Array): Upload {
   if (!name.toLowerCase().endsWith(".json")) return { files: [{ name, data }], edits: noEdits(), sent: null };

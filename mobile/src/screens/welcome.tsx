@@ -4,7 +4,7 @@ import { useT } from "@/lib/i18n/useLang";
 import type { DriveState } from "../driveState";
 import { SignInNotice, How } from "./notices";
 
-export function Welcome({ onImport, onDrive, drive }: { onImport: () => void; onDrive?: () => void; drive: DriveState | null }) {
+export function Welcome({ onImport, onByHand, onDrive, drive }: { onImport: () => void; onByHand: () => void; onDrive?: () => void; drive: DriveState | null }) {
   const t = useT();
   // The Drive build fetches the file by itself: while the first check runs, only say so.
   const waiting = !!drive && (drive.syncing || !drive.checkedAt);
@@ -31,7 +31,7 @@ export function Welcome({ onImport, onDrive, drive }: { onImport: () => void; on
           <span>{t("phone.welcomeOffline")}</span>
         </div>
       )}
-      {/* At the bottom, in reach of a thumb: the language, then the buttons, the main one last. */}
+      {/* At the bottom, in reach of a thumb: the language, then the buttons, the main ones first. */}
       <div className="stack welcome-bottom">
         <LanguagePicker phone compact />
         <div className="stack actions-stack">
@@ -44,6 +44,18 @@ export function Welcome({ onImport, onDrive, drive }: { onImport: () => void; on
               {t("phone.fromDrive")}
             </button>
           )}
+        </div>
+        {/* The PC isn't needed to start: a dive computer's file, or a dive typed in. */}
+        <div className="stack without-pc">
+          <span className="muted">{t("phone.withoutPc")}</span>
+          <div className="row actions">
+            <button type="button" className="button" onClick={onImport}>
+              {t("phone.importUddf")}
+            </button>
+            <button type="button" className="button" onClick={onByHand}>
+              {t("phone.addByHand")}
+            </button>
+          </div>
         </div>
       </div>
     </div>

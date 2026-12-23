@@ -84,7 +84,7 @@ export function GetStarted({ dives, onImported }: { dives: number; onImported: (
         <h2 id="start-h" style={{ margin: 0 }}>
           {t("start.title")}
         </h2>
-        <button type="button" className="fold-all" onClick={dismiss}>
+        <button type="button" className="button small" onClick={dismiss}>
           {t("start.hide")}
         </button>
       </div>

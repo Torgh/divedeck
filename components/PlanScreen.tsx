@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { ASCENT_RATE_M_MIN, planGas, rmvFromLog } from "@/lib/gasPlan";
-import { gasLabel } from "@/lib/dive";
+import { type Dive, gasLabel } from "@/lib/dive";
 import { formatDate, formatNumber } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import { type Kit, waterOf } from "@/lib/kit";
@@ -10,6 +10,7 @@ import { type TripPlan, type UpcomingTripDive, upcomingTripDives } from "@/lib/t
 import { localDay } from "@/lib/tripViews";
 import { prepareDive } from "@/lib/prep";
 import { analyzeRecord, chronological, type DiveRecord, effectiveDive, parseGas } from "@/lib/record";
+import { setTankL, usualTank } from "@/lib/usualTank";
 import { estimateWeighting } from "@/lib/weighting";
 
 const CHECKLIST_KEY = "divedeck-checklist";
@@ -45,6 +46,12 @@ const num = (text: string) => {
   return text.trim() && Number.isFinite(n) ? n : null;
 };
 
+/** The gas of the last dive, as the gas field takes it; air when the log doesn't say. */
+function lastGas(dive: Dive | undefined): string {
+  const mix = dive && (dive.gasMixes[dive.tanks[0]?.mixId ?? ""] ?? Object.values(dive.gasMixes)[0]);
+  return mix && mix.o2 !== 0.21 ? gasLabel(mix) : "air";
+}
+
 /** Plan the next dive, on the phone or the PC: gas (rock bottom, turn, MOD), what the log says, and a checklist. */
 export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRecord[]; kit: Kit; now: Date; trips?: TripPlan[] }) {
   const t = useT();
@@ -62,17 +69,18 @@ export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRec
   const manyTrips = new Set(tripDives.map((d) => d.tripId)).size > 1;
   const [site, setSite] = useState(next?.site ?? last?.dive.site ?? "");
   const [depth, setDepth] = useState(next?.maxDepthM ? String(next.maxDepthM) : last ? String(Math.round(last.metrics.maxDepthM)) : "18");
-  const [gas, setGas] = useState(next?.gas && parseGas(next.gas) ? next.gas : "air");
+  const [gas, setGas] = useState(() => (next ? (next.gas && parseGas(next.gas) ? next.gas : "air") : lastGas(last?.dive)));
   const pick = (d: UpcomingTripDive) => {
     if (d.site) setSite(d.site);
     if (d.maxDepthM) setDepth(String(d.maxDepthM));
     if (d.gas && parseGas(d.gas)) setGas(d.gas);
   };
-  const [setId, setSetId] = useState(last?.record.details.gearSetId ?? kit.sets[0]?.id ?? "");
+  // The same tank as in the gas plans of the trips' dives.
+  const usual = usualTank(records, kit);
+  const [setId, setSetId] = useState(usual.setId ?? "");
   const set = kit.sets.find((s) => s.id === setId) ?? null;
-  const setTank = set ? kit.items.find((i) => i.kind === "tank" && set.itemIds.includes(i.id))?.volumeL : undefined;
-  const [tank, setTank_] = useState(String(setTank ?? last?.dive.tanks[0]?.volumeL ?? 12));
-  const [start, setStart] = useState("200");
+  const [tank, setTank_] = useState(String(usual.tankL ?? 12));
+  const [start, setStart] = useState(String(usual.startBar));
   const [useBottom, setUseBottom] = useState(false);
   const [rmvText, setRmvText] = useState(rmvLog !== null ? formatNumber(rmvLog, 1, "", lang) : "");
   const rmv = useBottom && bottomLog !== null ? bottomLog : num(rmvText);
@@ -157,8 +165,7 @@ export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRec
             value={setId}
             onChange={(e) => {
               setSetId(e.target.value);
-              const s = kit.sets.find((x) => x.id === e.target.value);
-              const v = s ? kit.items.find((i) => i.kind === "tank" && s.itemIds.includes(i.id))?.volumeL : undefined;
+              const v = setTankL(kit, e.target.value);
               if (v) setTank_(String(v));
             }}
           >

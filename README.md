@@ -59,7 +59,7 @@ offline.
 - **Dive sites** (*More → Sites*): one entry per site, built from the log (spellings that differ
   only in case, accents or spaces are one site), with every dive there, its water, stars, dive centres
   and what you saw, on an OpenStreetMap map. Rename a site, or merge two names, on every dive at once.
-- **Logbook** (*More → Logbook*): your name, the dives before DiveDeck, your certification cards
+- **Cards & documents** (*More → Cards & documents*): your name, the dives before DiveDeck, your certification cards
   and documents (dive medical, insurance, nitrox card with their expiry). Print it or save it as a PDF
   for a dive centre. A dive deeper than your cards allow says so.
 - **Year in diving** (*More → Year*): dives and days, time under water, the deepest, longest and
@@ -78,7 +78,8 @@ offline.
 
 - **Less to fill in:** a gear set marked *Use for new dives* goes on each new dive with its tank's
   volume, so gas consumption works at once. A dive on a day a TripDeck card planned a site gets that
-  site, the trip's place and the card's gas.
+  site, the trip's place and the card's gas. *Copy from #…* fills the empty buddy, set, lead and dive
+  centre from the dive before, and going to the next dive keeps the tab you are on.
 - **How it went,** a tap each: cold / fine / warm, the current, visibility, ear trouble, seasickness,
   the kind of dive (boat, shore, night, wreck…), skills practised (SMB, hovering, mask clear, air
   sharing…), the site's stars, the dive centre and whether you'd go back. Your companion spots the
@@ -134,7 +135,7 @@ changes old dives, the dive and the dashboard say why.
   the dives since that kept them; three in a row make it a habit.
 - **Your first dives:** until there are three, the latest dive's breathing, ascent rate and safety
   stop next to typical values, and one thing to do next time.
-- **The next course:** the logbook shows what each needs (the card before, dives, dives below 18 m).
+- **The next course:** *Cards & documents* shows what each needs (the card before, dives, dives below 18 m).
 
 ### Gear and lead
 
@@ -170,7 +171,8 @@ Without AI, on the PC and offline on the phone (*Plan*):
 - **What your log says** about the dive: deeper than ever, a long break, narcosis on air, problems
   that keep coming back.
 - **From your trips:** with a trip coming, it starts from its next dive card (site, depth, gas) and
-  offers the next few to pick from.
+  offers the next few to pick from; without one, from your last dive. The tank is your gear set's (else
+  the last one logged) at 200 bar, the same as in the trips' gas plans.
 - **Before the dive:** a checklist with the set's gear, the lead in the site's water (said so when the
   water isn't known and salt water is taken), the gas, the agreed rock bottom and turn, the buddy check
   and the weight check.
@@ -184,7 +186,9 @@ Without AI, on the PC and offline on the phone (*Plan*):
 With TripDeck's MCP server connected to the same agent, your companion reads a trip's dive cards and
 prepares each from your log: comparable dives (the same site first, then the closest depth), the
 time since your last dive, gas at the planned depth, ppO2, MOD and the richest nitrox, and the
-problems that keep coming back. Each card gets a verdict, *ready* or *check* with one line on what to
+problems that keep coming back. Without TripDeck, *Trips → Add a trip* takes the name, dates, flight
+home and planned dives; it is edited and deleted here, on the PC or the phone, and `trip-prep`
+prepares it too. Each card gets a verdict, *ready* or *check* with one line on what to
 sort out, shown here and on the TripDeck card with a link back. After the trip, logged dives are
 linked to their cards.
 
@@ -392,10 +396,12 @@ so a dive looks the same on both. It needs Android 8.0 or newer.
   phone, tap **Import your DiveDeck file** (later *Your file → Import a newer file*) and open it from
   the Drive or OneDrive app. *Settings → On your phone* shows where the file is, writes it at once, or
   downloads a copy to send another way.
+- **Without the PC:** start with a `.uddf` file or a dive typed in. When you import the PC's file
+  later, the two logs are merged.
 - **What it does:** the same as the web app, with the same pages: the dashboard, the dive log with
   its bin, dives logged by hand, a dive's analysis, how it went, memories, details and earlier
   versions, *Plan*, trips (to-dos, sites, packing, dive cards), gear and sets, dive sites, the
-  logbook with cards and documents, and the year. All of it can be changed on the phone, offline;
+  cards and documents, and the year. All of it can be changed on the phone, offline;
   only the weather and sea conditions and the site map need the internet. *Your file* also exports
   the log (CSV, UDDF) and sets the language, light or dark, the units and boat mode.
 - **Without AI, on the phone:** an automatic debrief written from the numbers stands in until your
@@ -406,7 +412,8 @@ so a dive looks the same on both. It needs Android 8.0 or newer.
 - **Back to the PC:** **Send to PC** shares one `.divedeck.json` file (Google Drive, Gmail, Quick
   Share…) with the original files and your changes: drop it on the PC's Import page. Changes made on
   both sides are merged field by field, and where both changed the same thing the later one stays.
-  The phone forgets each change once an export from the PC says it holds it.
+  The phone forgets each change once an export from the PC says it holds it; until then the top of the
+  screen says how many are *to send*.
 - **Keep the app and the PC in step:** a file from a newer DiveDeck asks for the newer app, and the
   other way round.
 

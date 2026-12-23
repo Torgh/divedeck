@@ -83,7 +83,7 @@ export interface DivePrep {
     ppo2AtMaxDepth: number | null;
     /** Maximum operating depth of the mix at ppO2 1.4 bar. */
     modM: number | null;
-    /** The tank the plan below uses, and where it comes from: the plan, or the latest logged dive's. */
+    /** The tank the plan below uses, and where it comes from: what was planned (usualTank), or the latest logged dive's. */
     tankL: number | null;
     startBar: number | null;
     tankFrom: "plan" | "log" | null;

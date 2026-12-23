@@ -96,7 +96,7 @@ export const COACH_TOOLS: CoachTool[] = [
       date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("YYYY-MM-DD"),
     }),
     run: async (a, ctx) =>
-      divePrep(await ctx.records(), { site: a.site, location: a.location, maxDepthM: a.max_depth_m, gas: a.gas, dives: a.dives, date: a.date }),
+      divePrep(await ctx.records(), { site: a.site, location: a.location, maxDepthM: a.max_depth_m, gas: a.gas, dives: a.dives, date: a.date }, (await ctx.kit?.()) ?? emptyKit()),
   }),
   tool({
     name: "get_trip_plans",

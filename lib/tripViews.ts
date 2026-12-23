@@ -5,9 +5,11 @@
 
 import type { TripEmergency } from "./beforeTrip";
 import type { Lang } from "./i18n";
+import { emptyKit, type Kit } from "./kit";
 import { type DivePrep, prepareDive, recurringNote } from "./prep";
 import { analyzeRecord, chronological, type DiveRecord, effectiveDive } from "./record";
 import { type SavedText, siteForCard, type TripDive, type TripFlight, type TripPlan, type TripShop, type TripSite, type TripTodo } from "./trip";
+import { withUsualTank } from "./usualTank";
 
 /** Upcoming, under way (today is between its first and last day), past, or without dates. */
 export type TripWhen = "upcoming" | "now" | "past" | "undated";
@@ -98,6 +100,11 @@ export interface TripView extends TripRow {
   emergency: TripEmergency | null;
   /** The packing list's lines ticked off. */
   packed: string[];
+  /** Made here, not in TripDeck: it can be edited here. */
+  own: boolean;
+  /** The trip's dates as saved; startDate and endDate fall back to its cards'. */
+  dates: { start?: string; end?: string };
+  flights: TripFlight[];
 }
 
 const DAY_MS = 86_400_000;
@@ -204,8 +211,8 @@ export function flightAfterDiving(plan: TripPlan): FlightCheck | null {
   };
 }
 
-/** A saved trip for the app; the preparation's texts in `lang`. */
-export function tripView(plans: TripPlan[], records: DiveRecord[], id: string, today: Date = new Date(), lang: Lang = "en"): TripView | null {
+/** A saved trip for the app; the preparation's texts in `lang`, the gas plans for the tank `kit` says the diver uses. */
+export function tripView(plans: TripPlan[], records: DiveRecord[], id: string, today: Date = new Date(), lang: Lang = "en", kit: Kit = emptyKit()): TripView | null {
   const plan = plans.find((p) => p.id === id);
   if (!plan) return null;
   const log = chronological(records);
@@ -220,6 +227,7 @@ export function tripView(plans: TripPlan[], records: DiveRecord[], id: string, t
     links.get(id) ?? { id, seq: null, start: null, site: null, maxDepthM: null, durationMin: null, score: null };
   const linked = new Set(plan.dives.flatMap((d) => d.loggedDiveIds));
   const row = tripRow(plan, today);
+  const tank = withUsualTank({}, records, kit);
 
   return {
     ...row,
@@ -232,9 +240,12 @@ export function tripView(plans: TripPlan[], records: DiveRecord[], id: string, t
     siteNotes: plan.siteNotes ?? null,
     emergency: plan.emergency ?? null,
     packed: plan.packed ?? [],
+    own: !!plan.own,
+    dates: { start: plan.startDate, end: plan.endDate },
+    flights: plan.flights ?? [],
     todos: plan.todos ?? [],
     dives: plan.dives.map(({ prep, loggedDiveIds, ...card }) => {
-      const facts = prepareDive(records, { site: card.site, maxDepthM: card.maxDepthM, gas: card.gas, dives: card.dives, date: card.date }, today, lang);
+      const facts = prepareDive(records, { site: card.site, maxDepthM: card.maxDepthM, gas: card.gas, dives: card.dives, date: card.date, ...tank }, today, lang);
       const shared = recurringNote(facts.recurringIssues, lang);
       return {
         ...card,

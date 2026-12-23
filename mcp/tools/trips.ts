@@ -22,13 +22,14 @@ export function registerTripTools(server: McpServer) {
         max_depth_m: z.number().positive().max(200).optional().describe("Planned maximum depth in metres."),
         gas: gasText.optional(),
         dives: z.number().int().min(1).max(10).optional().describe("Dives in the outing, e.g. 2 for a two-tank boat trip."),
-        tank_l: z.number().positive().max(50).optional().describe("The tank's volume in litres, when known (else the diver's latest)."),
-        start_bar: z.number().positive().max(350).optional().describe("The fill pressure, when known (else the diver's usual)."),
+        tank_l: z.number().positive().max(50).optional().describe("The tank's volume in litres, when known (else the one in the diver's gear set, or their latest)."),
+        start_bar: z.number().positive().max(350).optional().describe("The fill pressure, when known (else 200)."),
         date: isoDate.optional().describe("The day of the dive, YYYY-MM-DD (default: today)."),
       },
       annotations: READ_ONLY,
     },
     tool(async (args: { site?: string; location?: string; max_depth_m?: number; gas?: string; dives?: number; date?: string; tank_l?: number; start_bar?: number }) => {
+      const kit = await kits().get();
       const prep = divePrep(await store().list(), {
         site: args.site,
         location: args.location,
@@ -38,8 +39,8 @@ export function registerTripTools(server: McpServer) {
         tankL: args.tank_l,
         startBar: args.start_bar,
         date: args.date,
-      });
-      const certs = (await kits().get()).certs ?? [];
+      }, kit);
+      const certs = kit.certs ?? [];
       const log = await store().list();
       const days = daysSince(log.length ? log[log.length - 1].dive.start : null, args.date ?? new Date().toISOString().slice(0, 10));
       const past = args.max_depth_m !== undefined ? pastLimit(args.max_depth_m, certs) : null;

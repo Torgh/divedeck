@@ -16,6 +16,7 @@ import { pyRound } from "./py";
 import { type PlannedDive, prepareDive } from "./prep";
 import { analyzeRecord, chronological, type DiveRecord, effectiveDive, logTodos } from "./record";
 import type { TripPlan } from "./trip";
+import { withUsualTank } from "./usualTank";
 import { findSet, type Kit, KitInputError, WATER_DENSITY, type Water, waterOf } from "./kit";
 import { CHECK_DEPTH_M, estimateWeighting, RENTAL_TANK_IDS, type RentalTank, RESERVE_BAR } from "./weighting";
 
@@ -383,9 +384,9 @@ export function overview(records: DiveRecord[], dataFolder: string, reminders: K
   return lines.join("\n");
 }
 
-/** The answer of prepare_dive. */
-export function divePrep(records: DiveRecord[], plan: PlannedDive, today = new Date()) {
-  return snakeKeys(prepareDive(records, plan, today));
+/** The answer of prepare_dive; the gas plan for the tank the app plans with, unless the plan names one. */
+export function divePrep(records: DiveRecord[], plan: PlannedDive, kit: Kit, today = new Date()) {
+  return snakeKeys(prepareDive(records, withUsualTank(plan, records, kit), today));
 }
 
 const shortDive = (records: DiveRecord[]) => {
@@ -406,6 +407,7 @@ export function tripPlans(plans: TripPlan[], records: DiveRecord[], tripId?: str
     return plans.map((p) => ({
       trip_id: p.id,
       name: p.name,
+      in_tripdeck: !p.own,
       destination: p.destination ?? null,
       start_date: p.startDate ?? null,
       end_date: p.endDate ?? null,
@@ -427,6 +429,7 @@ export function tripPlans(plans: TripPlan[], records: DiveRecord[], tripId?: str
   return {
     trip_id: plan.id,
     name: plan.name,
+    in_tripdeck: !plan.own,
     destination: plan.destination ?? null,
     start_date: plan.startDate ?? null,
     end_date: plan.endDate ?? null,
@@ -462,7 +465,9 @@ export const TRIP_PREP_REQUEST = `Prepare me for the dives of my TripDeck trip {
 4. Write notes for the whole trip: what to practise before it, the order of the dives, gear, and the no-fly time before the flight home.
 5. Save everything with save_trip_plan: all the dive cards with your preparation and your verdict for each (ready, or check when something is still to sort out, with a one-line summary), the trip's flights from TripDeck (date, departure time, from, to), and what is still to sort out as todos (one line each, with the card it is about). A card whose only open points the diver has ticked off can become ready.
 6. On each TripDeck dive card, save the same verdict with TripDeck's save_dive_prep: the status, the one-line summary, and the card's url from save_trip_plan. Save any gas mix I told you on the card too (update_item with dive.mix).
-7. Give me the trip notes and the cards that need my attention.`;
+7. Give me the trip notes and the cards that need my attention.
+
+If the trip isn't in TripDeck, look for it with get_trip_plans: one with in_tripdeck false was added in DiveDeck. Take its cards and flights from there, do steps 2 to 5 with the same trip_id, item_ids and card fields, skip step 6, then step 7.`;
 
 export const SITE_SCOUT_REQUEST = `Help me choose the dive sites for my TripDeck trip {trip}.
 
@@ -471,7 +476,9 @@ export const SITE_SCOUT_REQUEST = `Help me choose the dive sites for my TripDeck
 3. Find the dive shop the trip dives from: a dive centre or booking card in the trip, else ask me. Get its position (TripDeck's search_places if the card has none).
 4. Call find_dive_sites around the shop (start with 30 km; widen it when there are few). Look up which sites the shop itself goes to (its website) and add the ones OpenStreetMap misses. Read my log (get_overview, prepare_dive for the deepest ones) and propose 6 to 12 sites with propose_dive_sites, each with one line on why it suits me, or what it would take, and your notes on the list as a whole (the shop's schedule and my package, the season, what my log says, with sources) in notes_markdown. Then show me the list with the link to choose them in the app, and stop: I choose.
 5. For each chosen site without a profile: research on the web what to expect on the trip's dates (water temperature, visibility, currents, season, closures), the depths and how the dive goes, what it takes (certification, experience, nitrox, SMB, light, suit thickness), boat time from the shop, fees and permits, and the risks. When the dive is within 16 days, add get_site_conditions. Save it with save_site_profile, with your sources as links. Never present a fact without a source.
-6. Save the water at each chosen site with update_kit (sites, usually salt), so my lead estimate fits, and offer to add the chosen sites to the trip in TripDeck as dive cards (add_item) and to prepare them with trip-prep.`;
+6. Save the water at each chosen site with update_kit (sites, usually salt), so my lead estimate fits, and offer to add the chosen sites to the trip in TripDeck as dive cards (add_item) and to prepare them with trip-prep.
+
+A trip that get_trip_plans lists with in_tripdeck false was added in DiveDeck: work from what it says there, and leave out the TripDeck steps.`;
 
 /** The web app (package.json runs it on this port). */
 export const APP_URL = "http://localhost:3001";

@@ -49,7 +49,7 @@ export function FileScreen({
       {drive && driveState.signIn && <SignInNotice />}
       <div className="card stack">
         <p style={{ margin: 0 }}>
-          {rich(
+          {!log.exportedAt ? t("phone.startedHere") : rich(
             t("phone.exportedOn", {
               date: at(log.exportedAt),
               dives: t("log.count", { n: log.dives.length }),
@@ -72,7 +72,7 @@ export function FileScreen({
           </>
         ) : (
           <p className="secondary" style={{ margin: 0 }}>
-            {t("phone.asThen")} <How />
+            {log.exportedAt ? t("phone.asThen") : null} <How />
           </p>
         )}
         <div className="row actions">
@@ -82,7 +82,7 @@ export function FileScreen({
             </button>
           )}
           <button type="button" className={`button ${onDrive ? "" : "primary"}`} onClick={onImport}>
-            {t("phone.importNewer")}
+            {t(log.exportedAt ? "phone.importNewer" : "phone.importFile")}
           </button>
         </div>
       </div>

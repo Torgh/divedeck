@@ -2,6 +2,7 @@
  * A TripDeck trip as the dive log keeps it: one file per trip with its dive cards, the coach's
  * preparation for each and, after the trip, the logged dives each card turned into. The agent copies
  * the cards from TripDeck (through TripDeck's MCP server); TripDeck stays the place the trip is planned.
+ * A diver without TripDeck adds a trip here (ownTrip.ts), and it is edited here.
  */
 
 import type { TripEmergency } from "./beforeTrip";
@@ -115,8 +116,10 @@ export interface TripSite {
 export interface TripPlan {
   format: typeof TRIP_FORMAT;
   version: number;
-  /** The trip's id in TripDeck. */
+  /** The trip's id in TripDeck, or one of our own (`own`). */
   id: string;
+  /** Added in DiveDeck, not copied from TripDeck. */
+  own?: true;
   name: string;
   destination?: string;
   startDate?: string;
@@ -172,6 +175,8 @@ const ID_RE = /^[\w-]{1,64}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^\d{2}:\d{2}$/;
 
+export const isTripId = (id: string): boolean => ID_RE.test(id);
+
 export class TripInputError extends Error {}
 
 export function assertTripId(id: string): void {
@@ -226,6 +231,9 @@ export function mergeTripPlan(saved: TripPlan | undefined, input: TripPlanInput,
     summary: text(saved?.summary ?? null, input.summaryMarkdown, now),
     dives,
   };
+  if (saved?.own) plan.own = true;
+  if (saved?.emergency) plan.emergency = saved.emergency;
+  if (saved?.packed) plan.packed = saved.packed;
   if (saved?.shop) plan.shop = saved.shop;
   if (saved?.sites) plan.sites = saved.sites;
   if (saved?.siteNotes) plan.siteNotes = saved.siteNotes;

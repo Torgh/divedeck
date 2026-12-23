@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { buildExport, type DiveDeckExport, readExport } from "../exportFile";
+import { buildExport, type DiveDeckExport, noExportYet, readExport } from "../exportFile";
 import { manualDive } from "../manualDive";
 import { mergeChange, type PhoneChange, readChanges } from "../phoneChanges";
 import { type PhoneDives, phoneFile } from "../phoneDives";
@@ -203,6 +203,50 @@ describe("files imported on the phone", () => {
     expect(await takenFromPhone(activeBackend())).toBeUndefined();
     phone.take(await pcExport());
     expect(phone.state.files).toHaveLength(1);
+  });
+});
+
+describe("a phone that started without the PC", () => {
+  it("joins the PC's log without taking anything away from it", async () => {
+    // Another phone sent its gear before: what the PC took from that one says nothing about this one.
+    await phone.kit.update({ items: [{ name: "Mask", kind: "other" }] });
+    await pcTakes(await phone.pack());
+
+    const alone = new Phone();
+    alone.open(noExportYet(), emptyState());
+    expect(alone.state).toEqual(emptyState());
+    const dive = manualDive({ start: "2026-06-01T10:00", maxDepthM: 18, durationMin: 40 }, new Date().toISOString());
+    await alone.dives.addManual(dive);
+    await alone.kit.update({ items: [{ name: "Torch", kind: "light" }] });
+    const trip = (await alone.trips.saveOwn({ name: "Hel", dives: [{ site: "Wreck" }] }))!;
+    const names = async () => (await new KitStore().get()).items.map((i) => i.name).sort();
+
+    const lines = await pcTakes(await alone.pack());
+    expect(lines).toEqual([expect.objectContaining({ dives: 1, trips: 1, kit: true, skipped: [] })]);
+    expect(await names()).toEqual(["Fins", "Mask", "Torch"]);
+    expect(await new DiveStore().get(dive.id)).toBeDefined();
+    expect(await new TripStore().get(trip.id)).toMatchObject({ own: true, name: "Hel" });
+
+    // Changed and sent again before any file from the PC came: a removal of its own counts too.
+    await alone.kit.update({ remove: { items: [(await alone.kit.get()).items[0].id] } });
+    await alone.trips.saveOwn({ name: "Hel in May", dives: [] }, trip.id);
+    await pcTakes(await alone.pack());
+    expect(await names()).toEqual(["Fins", "Mask"]);
+    expect((await new TripStore().get(trip.id))!.name).toBe("Hel in May");
+
+    alone.take(await pcExport());
+    expect(alone.state).toEqual(emptyState());
+    expect((await alone.dives.list()).length).toBe((await new DiveStore().list()).length);
+    expect((await alone.kit.get()).items).toHaveLength(2);
+  });
+
+  it("doesn't bring back a trip of its own deleted on the PC", async () => {
+    const trip = (await phone.trips.saveOwn({ name: "Hel", dives: [] }))!;
+    await pcTakes(await phone.pack());
+    await new TripStore().delete(trip.id);
+    await phone.trips.saveOwn({ name: "Hel 2", dives: [] }, trip.id);
+    await pcTakes(await phone.pack());
+    expect(await new TripStore().get(trip.id)).toBeUndefined();
   });
 });
 

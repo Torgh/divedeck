@@ -10,7 +10,7 @@ import type { Cert } from "@/lib/certs";
 import { type Current, DIVE_TAGS, type DetailsPatch, type DiveDetails, type FeltTemp } from "@/lib/record";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useState } from "react";
+import { type MouseEvent, useState } from "react";
 import { DetailsForm } from "@/components/DetailsForm";
 import { DiveLead } from "@/components/DiveLead";
 import { headline, MetricCards, ScoreRing } from "@/components/DiveSummary";
@@ -18,7 +18,8 @@ import { FindingBadge, Findings } from "@/components/Findings";
 import { FoldedMarkdown } from "@/components/FoldedMarkdown";
 import { ProfileCharts } from "@/components/ProfileCharts";
 import { AskClaude } from "@/components/AskClaude";
-import { onPhone } from "@/components/phone";
+import { CopyPrevious } from "@/components/CopyPrevious";
+import { onPhone, pageHash } from "@/components/phone";
 import { api, useLive } from "@/components/useLive";
 import { useUnits } from "@/components/Units";
 import { useSettings } from "@/components/useSettings";
@@ -76,7 +77,7 @@ function Debrief({ data, onSaved }: { data: Data; onSaved: () => void }) {
         </div>
       ) : provider ? (
         <p className="muted">
-          {t("dive.askIn", { app: provider.app ?? "" })} <Command text={`/mcp__divedeck__dive-review ${data.seq}`} />
+          {t("dive.askIn", { app: provider.app ?? "Claude Code / Codex" })} <Command text={`/mcp__divedeck__dive-review ${data.seq}`} />
         </p>
       ) : null}
       {failure && <div className="error">{failure}</div>}
@@ -533,6 +534,7 @@ const TAB_ALIASES: Record<string, string> = { profile: "analysis", debrief: "ana
 
 export default function DivePage() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
   const { show } = useUnits();
   const t = useT();
   const lang = useLang();
@@ -543,6 +545,13 @@ export default function DivePage() {
   const { dive, metrics } = data;
   const site = [dive.site, dive.location].filter(Boolean).join(", ");
   const shown = data.findings;
+  const copyPrevious = <CopyPrevious id={data.id} details={data.details} previous={data.previous} kit={kit ?? null} onChanged={reload} />;
+  /** To another dive on the same tab: filling in several, one after another. */
+  const keepTab = (to: string) => (e: MouseEvent) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // a new tab or window
+    e.preventDefault();
+    router.push(`/dives/${to}${pageHash()}`, { scroll: false });
+  };
 
   return (
     <div className={`stack ${loading ? "loading" : ""}`} style={{ gap: "1.25rem" }}>
@@ -562,7 +571,7 @@ export default function DivePage() {
         </div>
         <nav className="row" aria-label={t("dive.other")}>
           {data.prevId ? (
-            <Link className="button" href={`/dives/${data.prevId}`} aria-label={t("dive.previous", { seq: data.seq - 1 })}>
+            <Link className="button" href={`/dives/${data.prevId}`} onClick={keepTab(data.prevId)} aria-label={t("dive.previous", { seq: data.seq - 1 })}>
               ‹ #{data.seq - 1}
             </Link>
           ) : (
@@ -571,7 +580,7 @@ export default function DivePage() {
             </span>
           )}
           {data.nextId ? (
-            <Link className="button" href={`/dives/${data.nextId}`} aria-label={t("dive.next", { seq: data.seq + 1 })}>
+            <Link className="button" href={`/dives/${data.nextId}`} onClick={keepTab(data.nextId)} aria-label={t("dive.next", { seq: data.seq + 1 })}>
               #{data.seq + 1} ›
             </Link>
           ) : (
@@ -634,6 +643,7 @@ export default function DivePage() {
             </>
           ) : tab === "went" ? (
             <>
+              {copyPrevious}
               <HowItWent key={JSON.stringify(data.details)} data={data} onChanged={reload} />
               <DiveLead key={`lead:${data.details.ballastKg ?? ""}`} id={data.id} details={data.details} site={data.dive.site} kit={kit ?? null} onChanged={reload} />
               <Conditions data={data} onChanged={reload} />
@@ -642,6 +652,7 @@ export default function DivePage() {
             <Memories data={data} onChanged={reload} />
           ) : (
             <>
+              {copyPrevious}
               <section className="card" id="details" aria-labelledby="details-h">
                 <h2 id="details-h">{t("dive.details")}</h2>
                 <p className="muted">{t("dive.detailsHelp")}</p>

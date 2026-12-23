@@ -12,8 +12,8 @@ import {
   PATCH as tickTodo,
   POST as addTodo,
 } from "./trips/[id]/todos/route";
-import { DELETE as deleteTrip, GET as getTrip } from "./trips/[id]/route";
-import { GET as getTrips } from "./trips/route";
+import { DELETE as deleteTrip, GET as getTrip, PUT as putTrip } from "./trips/[id]/route";
+import { GET as getTrips, POST as addTrip } from "./trips/route";
 import { TripStore } from "../../lib/server/tripStore";
 import { proposeSites } from "../../lib/trip";
 import { req, json, ctx, read, tempHomePerTest } from "./apiTestKit";
@@ -23,6 +23,20 @@ import { req, json, ctx, read, tempHomePerTest } from "./apiTestKit";
 tempHomePerTest();
 
 describe("API: trips", () => {
+  it("adds a trip without TripDeck, and changes only such a trip", async () => {
+    const [status, { id }] = await read(await addTrip(json("/api/trips", "POST", { name: "Hel", dives: [{ site: "Wreck", maxDepthM: 27 }] }), {}));
+    expect(status).toBe(200);
+    const [, trip] = await read(await getTrip(req(`/api/trips/${id}`), ctx(id)));
+    expect(trip).toMatchObject({ own: true, name: "Hel", dives: [{ site: "Wreck" }] });
+    const body = { name: "Hel in May", dives: [{ itemId: trip.dives[0].itemId, site: "Wreck" }] };
+    expect(await read(await putTrip(json(`/api/trips/${id}`, "PUT", body), ctx(id)))).toEqual([200, { id }]);
+    expect((await read(await getTrip(req(`/api/trips/${id}`), ctx(id))))[1]).toMatchObject({ name: "Hel in May", dives: [{ itemId: trip.dives[0].itemId }] });
+    await new TripStore().save({ id: "egypt", name: "Egypt", dives: [] });
+    expect((await read(await putTrip(json("/api/trips/egypt", "PUT", body), ctx("egypt"))))[0]).toBe(400);
+    expect((await read(await putTrip(json("/api/trips/nope", "PUT", body), ctx("nope"))))[0]).toBe(404);
+    expect((await read(await addTrip(json("/api/trips", "POST", { name: " ", dives: [] }), {})))[0]).toBe(400);
+  });
+
   it("keeps the packing list's ticks on the trip", async () => {
     await new TripStore().save({ id: "egypt", name: "Egypt", dives: [] });
     const tick = (body: object, id = "egypt") => putPacked(json(`/api/trips/${id}/packed`, "PUT", body), ctx(id));
