@@ -76,38 +76,60 @@ export function fromPhoneSummary(lines: ImportLine[], t: ReturnType<typeof useT>
   const added = lines.reduce((n, l) => n + (l.added ?? 0), 0);
   const changes = lines.reduce((n, l) => n + (l.dives ?? 0) + (l.todos ?? 0) + (l.trips ?? 0) + (l.kit ? 1 : 0), 0);
   const failed = lines.filter((l) => l.error).length;
-  return [t("import.newDives", { n: added }), t("sync.changes", { n: changes }), failed ? t("import.failed", { n: failed }) : null].filter(Boolean).join(" · ");
+  const failedOnly = failed > 0 && !added && !changes;
+  return [added || (!changes && !failedOnly) ? t("import.newDives", { n: added }) : null, changes ? t("sync.changes", { n: changes }) : null, failed ? t("import.failed", { n: failed }) : null].filter(Boolean).join(" · ");
+}
+
+/** Shared by the notice and the menu's line: putting one away puts away the other. */
+let seenAt: string | null | undefined;
+const seenListeners = new Set<() => void>();
+function readSeen(): string {
+  if (seenAt === undefined) {
+    try {
+      seenAt = localStorage.getItem(SEEN);
+    } catch {
+      seenAt = null;
+    }
+  }
+  return seenAt ?? "";
+}
+const subscribeSeen = (listener: () => void) => {
+  seenListeners.add(listener);
+  return () => void seenListeners.delete(listener);
+};
+
+/** What the phone sent last, until the diver has seen it. */
+export function useFromPhone(): { lines: ImportLine[]; failed: boolean; dismiss: () => void } | null {
+  const sent = usePhoneStatus()?.fromPhone;
+  const seen = useSyncExternalStore(subscribeSeen, readSeen, () => null);
+  if (!sent || seen === null || sent.at <= seen) return null;
+  return {
+    lines: sent.lines,
+    failed: sent.lines.some((l) => l.error),
+    dismiss: () => {
+      seenAt = sent.at;
+      try {
+        localStorage.setItem(SEEN, sent.at);
+      } catch {
+        // shown again on the next visit: harmless
+      }
+      for (const l of seenListeners) l();
+    },
+  };
 }
 
 /**
  * On every page: Google's sign-in expired (nothing can be read or written until it is renewed), the
- * phone's file couldn't be written, or what the phone just sent was saved.
+ * phone's file couldn't be written, or something the phone sent couldn't be saved.
  */
 export function SyncNotices() {
   const s = usePhoneStatus();
   const t = useT();
   const keptCopy = useKeptCopyNotice();
   const [all, setAll] = useState(false);
-  // Nothing shows before the first status, which only the browser asks for: no mismatch with the server.
-  const [seen, setSeen] = useState<string | null>(() => {
-    if (typeof window === "undefined") return null;
-    try {
-      return localStorage.getItem(SEEN) ?? "";
-    } catch {
-      return "";
-    }
-  });
+  const sent = useFromPhone();
+  const fresh = sent?.failed ? sent : null;
   const problem = syncProblem(s);
-  const fresh = s?.fromPhone && seen !== null && s.fromPhone.at > seen ? s.fromPhone : null;
-  const dismiss = () => {
-    if (!fresh) return;
-    try {
-      localStorage.setItem(SEEN, fresh.at);
-    } catch {
-      // shown again on the next page: harmless
-    }
-    setSeen(fresh.at);
-  };
   // The problems, the most pressing first: without Google nothing is read or written at all.
   const problems = [
     problem === "expired" && (
@@ -139,15 +161,15 @@ export function SyncNotices() {
         </button>
       )}
       {fresh && (
-        <div className="notice row" role="status" style={{ justifyContent: "space-between" }}>
+        <div className="notice warning row" role="status" style={{ justifyContent: "space-between" }}>
           <span>
             <strong>{t("sync.fromPhone")}</strong> {fromPhoneSummary(fresh.lines, t)}
           </span>
           <span className="row" style={{ gap: "0.5rem" }}>
-            <Link className="button" href="/dives" onClick={dismiss}>
+            <Link className="button" href="/dives" onClick={fresh.dismiss}>
               {t("sure.openLog")}
             </Link>
-            <button type="button" className="button" onClick={dismiss} aria-label={t("dash.dismiss")}>
+            <button type="button" className="button" onClick={fresh.dismiss} aria-label={t("dash.dismiss")}>
               ×
             </button>
           </span>

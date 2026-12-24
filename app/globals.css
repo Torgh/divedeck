@@ -256,6 +256,11 @@ main.page {
   padding: var(--space-6) var(--space-8) 3rem;
   max-width: 1200px;
   width: 100%;
+  margin-inline: auto;
+}
+/* Pages of charts and cards use more of a wide screen. */
+main.page:has(> .wide-page) {
+  max-width: 1440px;
 }
 
 /* On a wide screen the More links are simply the rest of the menu. */
@@ -568,6 +573,35 @@ table.log tbody tr:hover {
 }
 .dot.info {
   background: var(--info);
+}
+/* Neither good nor bad: offline, as the phone app normally is. */
+.dot.idle {
+  background: var(--muted);
+}
+.topbar .live .status.idle strong {
+  color: var(--fg-2);
+}
+
+/* What the phone sent, under the live status in the menu. */
+.from-phone {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+.from-phone button {
+  flex: none;
+  min-width: 32px;
+  min-height: 32px;
+  border: 0;
+  background: none;
+  color: var(--fg-2);
+  cursor: pointer;
+}
+/* The top bar of a narrow window has no room for it. */
+.topbar .from-phone {
+  display: none;
 }
 
 .findings {
@@ -1040,9 +1074,10 @@ table.log tbody tr:hover {
   background: var(--accent-wash);
 }
 
+/* Fades only when a reload takes long; most are over before it starts, and nothing flickers. */
 .loading {
-  opacity: 0.6;
-  transition: opacity 0.2s;
+  opacity: 0.7;
+  transition: opacity 0.3s 1.5s;
 }
 
 /* Charts */
@@ -1421,17 +1456,202 @@ details.table-view .table-scroll {
   cursor: default;
 }
 
+/* The ring beside the verdict; the badges under it, on a phone across the whole card. */
 .verdict {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 1.5rem;
-  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+}
+.verdict .ring {
+  grid-row: span 2;
+}
+.verdict-text {
+  align-self: end;
+}
+.verdict-text p {
+  margin: 0;
+}
+.verdict-badges {
+  align-self: start;
 }
 
 .verdict .headline {
-  margin: 0 0 0.6rem;
   font-size: 1.15rem;
   font-weight: 600;
+}
+.verdict .headline.critical {
+  font-size: 1.5rem;
+  line-height: 1.25;
+  color: var(--critical);
+}
+@media (max-width: 760px) {
+  .verdict {
+    gap: var(--space-3) var(--space-4);
+  }
+  .verdict .ring {
+    grid-row: auto;
+    width: 88px;
+    height: 88px;
+  }
+  .verdict-text {
+    align-self: center;
+  }
+  .verdict .headline.critical {
+    font-size: 1.25rem;
+  }
+  .verdict-badges {
+    grid-column: 1 / -1;
+  }
+  /* The other dives beside the title instead of on a line of their own. */
+  .dive-head.with-nav {
+    position: relative;
+  }
+  .dive-head.with-nav h1 {
+    padding-right: 9.5rem;
+    font-size: 1.5rem;
+  }
+  .dive-head.with-nav > nav {
+    position: absolute;
+    top: 0;
+    right: 0;
+    gap: var(--space-2);
+  }
+  /* One chart at a time fits above the figures. */
+  #panel-analysis > .metric-cards {
+    order: 1;
+  }
+  #panel-analysis > .metric-cards ~ .card:last-child {
+    order: 2;
+  }
+}
+
+/* The trip's emergency card, one tap away. */
+.button.emergency svg {
+  flex: none;
+  color: var(--critical);
+}
+.button.emergency {
+  gap: 0.4rem;
+}
+.button.emergency.missing {
+  border-color: var(--warning);
+  background: var(--warning-wash);
+  color: var(--warning-text);
+}
+.button.emergency.missing svg {
+  color: var(--warning-text);
+}
+
+/* The site's stars: five in a row, filled up to the one chosen. */
+.stars {
+  display: flex;
+}
+.stars button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--field);
+  cursor: pointer;
+}
+.stars button.on {
+  color: var(--accent);
+}
+
+/* A row's rare actions behind "⋯". */
+.row-menu {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+.row-menu > summary {
+  display: grid;
+  place-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: var(--radius-s);
+  list-style: none;
+  font-size: 1.25rem;
+  color: var(--fg-2);
+  cursor: pointer;
+}
+.row-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.row-menu > summary:hover {
+  background: var(--accent-wash);
+}
+
+/* The plan: the fields on the left, the answer on the right. */
+.plan-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  grid-template-areas: "fields result" "fields more";
+  grid-template-rows: auto 1fr;
+  gap: var(--space-4);
+  align-items: start;
+}
+.plan-grid > .form {
+  grid-area: fields;
+}
+.plan-grid > .plan-more {
+  grid-area: more;
+}
+.plan-grid:not(:has(> .plan-result)) > .plan-more {
+  grid-row: 1 / -1;
+}
+.plan-result {
+  grid-area: result;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+  border: 2px solid var(--accent);
+}
+.plan-result.warn {
+  border-color: var(--warning);
+}
+.plan-result > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.plan-result .label {
+  font-size: 0.85rem;
+  color: var(--fg-2);
+}
+.plan-result strong {
+  font-size: 2.5rem;
+  font-weight: 750;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.plan-result small {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--fg-2);
+}
+@media (max-width: 1000px) {
+  .plan-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "result" "fields" "more";
+    grid-template-rows: none;
+  }
+  .plan-grid:not(:has(> .plan-result)) > .plan-more {
+    grid-row: auto;
+  }
+  .plan-result {
+    position: sticky;
+    top: calc(3.75rem + env(safe-area-inset-top, 0px));
+    z-index: 10;
+    padding-block: var(--space-2);
+    box-shadow: var(--shadow);
+  }
+  .plan-result strong {
+    font-size: 1.75rem;
+  }
 }
 
 .ring text {
@@ -2017,6 +2237,23 @@ ul.parts strong {
   flex-wrap: wrap;
 }
 
+.you-facts,
+.you-own {
+  flex: 1 1 240px;
+}
+.you-own {
+  font-size: 0.9rem;
+}
+/* A phone: one line, as the buoyancy chart below has your own too. */
+@media (max-width: 560px) {
+  .you-facts {
+    flex-basis: 8rem;
+  }
+  .you-own {
+    display: none;
+  }
+}
+
 .you-avatar {
   width: 44px;
   height: 44px;
@@ -2090,6 +2327,10 @@ ul.parts strong {
 @media (max-width: 1000px) {
   .balance-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* The lead to take before the sums behind it. */
+  .balance-grid > .result {
+    order: -1;
   }
 }
 
@@ -3056,8 +3297,24 @@ summary:focus-visible,
 }
 
 .trip-dives {
+  display: flex;
+  align-items: center;
   gap: 0.4rem;
   flex-wrap: wrap;
+}
+/* A phone: on one line that scrolls sideways to the screen's edge. */
+@media (max-width: 760px) {
+  .trip-dives {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-inline: calc(-1 * var(--space-4));
+    padding: 4px var(--space-4);
+  }
+  .trip-dives > * {
+    flex: none;
+    white-space: nowrap;
+  }
 }
 
 .trip-dives .button[aria-pressed="true"] {

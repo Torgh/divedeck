@@ -63,6 +63,17 @@ function DiverForm({ data, onSaved }: { data: Data; onSaved: () => void }) {
   );
 }
 
+/** What is rarely done to a row (removing it), behind "⋯" so it doesn't outshine the row itself. */
+function RowMenu({ label, children }: { label: string; children: ReactNode }) {
+  const t = useT();
+  return (
+    <details className="row-menu no-print">
+      <summary aria-label={t("logbook.moreFor", { name: label })}>⋯</summary>
+      {children}
+    </details>
+  );
+}
+
 /** A form that adds something, behind its button until it is needed. */
 function Adding({ label, children }: { label: string; children: (close: () => void) => ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -173,9 +184,11 @@ function Documents({ docs, onSaved }: { docs: TravelDocument[]; onSaved: () => v
                   {[t(`before.doc.${d.kind}`), d.number && `#${d.number}`, d.phone, d.expires && t("before.expires", { date: formatDate(d.expires, false, lang) })].filter(Boolean).join(" · ")}
                 </span>
               </span>
-              <button className="button small danger no-print" type="button" onClick={() => window.confirm(t("logbook.confirmRemove")) && void change(docs.filter((x) => x.id !== d.id))}>
-                {t("logbook.remove")}
-              </button>
+              <RowMenu label={d.name || t(`before.doc.${d.kind}`)}>
+                <button className="button small danger" type="button" onClick={() => window.confirm(t("logbook.confirmRemove")) && void change(docs.filter((x) => x.id !== d.id))}>
+                  {t("logbook.remove")}
+                </button>
+              </RowMenu>
             </li>
           ))}
         </ul>
@@ -304,9 +317,11 @@ export default function LogbookPage() {
                     {[c.number && `#${c.number}`, c.date && formatDate(c.date, false, lang), certDepth(c) !== null && t("logbook.upTo", { depth: show("depth", certDepth(c)) })].filter(Boolean).join(" · ")}
                   </span>
                 </span>
-                <button className="button small danger no-print" type="button" onClick={() => void removeCert(c.id)}>
-                  {t("logbook.remove")}
-                </button>
+                <RowMenu label={c.name || t(`certs.${c.level}`)}>
+                  <button className="button small danger" type="button" onClick={() => void removeCert(c.id)}>
+                    {t("logbook.remove")}
+                  </button>
+                </RowMenu>
               </li>
             ))}
           </ul>

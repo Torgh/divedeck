@@ -24,29 +24,58 @@ interface Ready {
   service: { item: GearItem; due: string; status: ServiceStatus }[];
 }
 
-/** Documents, suit, packing list and the emergency card for a trip. */
-export function TripReady({ tripId }: { tripId: string }) {
-  const t = useT();
-  const lang = useLang();
+/** What a trip still needs, and the packing list's ticks: asked for once, for every tab of the trip that shows it. */
+export function useTripReady(tripId: string) {
   const [water, setWater] = useState("");
   const query = water.trim() && Number.isFinite(Number(water.replace(",", "."))) ? `?water=${Number(water.replace(",", "."))}` : "";
   const { data } = useLive<Ready>(`/api/trips/${tripId}/ready${query}`);
   // Ticked here at once; saved on the trip, so the phone and the next visit have them too.
   const [ticks, setTicks] = useState<Record<string, boolean>>({});
   const saving = useSaveState();
-  if (!data) return null;
-  const packed = new Set([...data.packed.filter((k) => ticks[k] !== false), ...Object.keys(ticks).filter((k) => ticks[k])]);
-  const count = packedCount(data.packing, packed);
-  const docsWarn = data.missing.length > 0 || data.documents.some((d) => documentWarns(d.status));
+  const packed = new Set([...(data?.packed ?? []).filter((k) => ticks[k] !== false), ...Object.keys(ticks).filter((k) => ticks[k])]);
+  const count = packedCount(data?.packing ?? [], packed);
+  const docsWarn = !!data && (data.missing.length > 0 || data.documents.some((d) => documentWarns(d.status)));
   const toggle = (key: string) => {
     const done = !packed.has(key);
     setTicks((old) => ({ ...old, [key]: done }));
     void saving.run(() => api(`/api/trips/${tripId}/packed`, "PUT", { key, done })).then((ok) => ok || setTicks((old) => ({ ...old, [key]: !done })));
   };
 
+  return { data, water, setWater, packed, count, docsWarn, toggle, saving: saving.state };
+}
+
+/** The packing list, ticked as the bag fills. */
+export function TripPacking({ ready: { data, packed, count, toggle, saving } }: { ready: ReturnType<typeof useTripReady> }) {
+  const t = useT();
+  if (!data) return null;
   return (
-    <section className="card stack" aria-labelledby="ready-h" id="ready">
+    <section className="card stack" aria-labelledby="packing-h">
+      <div className="card-head">
+        <h2 id="packing-h">{t("before.packing")}</h2>
+        <span className="ready-aside">
+          <span className="badge">{t("before.packedCount", { done: count.done, total: count.total })}</span>
+          <SaveStatus state={saving} />
+        </span>
+      </div>
+      <SaveError state={saving} />
+      <PackingChecklist lines={data.packing} packed={packed} onToggle={toggle} />
+    </section>
+  );
+}
+
+/** The emergency card, documents, service and suit for a trip. */
+export function TripReady({ ready: { data, water, setWater, docsWarn } }: { ready: ReturnType<typeof useTripReady> }) {
+  const t = useT();
+  const lang = useLang();
+  if (!data) return null;
+  return (
+    <section className="card stack" aria-labelledby="ready-h">
       <h2 id="ready-h">{t("before.title")}</h2>
+
+      {/* First and always open: the one part that may be needed in a hurry. */}
+      <ReadySection id="emergency" title={t("before.emergency")} open>
+        <EmergencyCard emergency={data.emergency} />
+      </ReadySection>
 
       <ReadySection title={t("before.documents")} open={docsWarn}>
         <DocumentList documents={data.documents} />
@@ -110,24 +139,6 @@ export function TripReady({ tripId }: { tripId: string }) {
           ) : (
             <p className="muted">{t("before.noSuits")}</p>
           ))}
-      </ReadySection>
-
-      <ReadySection
-        title={t("before.packing")}
-        open={count.done < count.total}
-        aside={
-          <span className="ready-aside">
-            <span className="badge">{t("before.packedCount", { done: count.done, total: count.total })}</span>
-            <SaveStatus state={saving.state} />
-          </span>
-        }
-      >
-        <SaveError state={saving.state} />
-        <PackingChecklist lines={data.packing} packed={packed} onToggle={toggle} />
-      </ReadySection>
-
-      <ReadySection title={t("before.emergency")} open={!data.emergency}>
-        <EmergencyCard emergency={data.emergency} />
       </ReadySection>
     </section>
   );

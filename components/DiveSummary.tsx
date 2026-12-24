@@ -1,4 +1,4 @@
-import { RESERVE_WARN_BAR } from "@/lib/analysis";
+import { RESERVE_WARN_BAR, type Severity } from "@/lib/analysis";
 import { formatNumber, formatSeconds } from "@/lib/format";
 import type { T } from "@/lib/i18n";
 import { useLang, useT } from "@/lib/i18n/useLang";
@@ -7,8 +7,21 @@ import { useUnits } from "./Units";
 
 /* A dive's score, headline and metrics. Shared by the web app and the phone app. */
 
-/** The score on a ring, out of 100. */
-export function ScoreRing({ score }: { score: number }) {
+const RING: Partial<Record<Severity, string>> = { critical: "var(--critical)", warning: "var(--warning)" };
+
+/** The most serious finding, or null on a dive with nothing to report. */
+export function worstFinding(findings: DiveView["findings"]): DiveView["findings"][number] | null {
+  return (["critical", "warning"] as const).map((s) => findings.find((f) => f.severity === s)).find(Boolean) ?? null;
+}
+
+/** The score a debrief was written with ("65/100"), when it names one. */
+export function scoreInDebrief(markdown: string): number | null {
+  const found = markdown.match(/(?<![\d.,])(\d{1,3})\s*\/\s*100(?!\d)/);
+  return found && Number(found[1]) <= 100 ? Number(found[1]) : null;
+}
+
+/** The score on a ring, out of 100, in the colour of the dive's worst finding. */
+export function ScoreRing({ score, severity }: { score: number; severity?: Severity }) {
   const t = useT();
   const r = 50;
   const length = 2 * Math.PI * r;
@@ -20,7 +33,7 @@ export function ScoreRing({ score }: { score: number }) {
         cy="60"
         r={r}
         fill="none"
-        stroke="var(--accent)"
+        stroke={(severity && RING[severity]) ?? "var(--accent)"}
         strokeWidth="12"
         strokeLinecap="round"
         strokeDasharray={`${(length * Math.max(0, Math.min(score, 100))) / 100} ${length}`}

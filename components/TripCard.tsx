@@ -14,9 +14,9 @@ export function TripCard({ trip: t }: { trip: TripRow }) {
   const tr = useT();
   const lang = useLang();
   const left = t.cards - t.prepared;
-  // The whole preparation: the dive cards prepared and the to-dos done.
+  // The whole preparation: the dive cards with nothing left to check and the to-dos done.
   const total = t.cards + t.todoCount;
-  const ready = t.prepared + (t.todoCount - t.openTodos);
+  const ready = t.readyCards + (t.todoCount - t.openTodos);
   const depth = (s: TripRow["chosenSites"][number]) => range("depth", s.minDepthM, s.maxDepthM);
   const past = t.when === "past";
   return (
@@ -72,7 +72,7 @@ export function TripCard({ trip: t }: { trip: TripRow }) {
             <span style={{ width: `${(100 * ready) / total}%` }} />
           </div>
           <span className="muted" style={{ fontSize: "0.85rem" }}>
-            {t.todoCount ? tr("tripCard.ready", { done: ready, n: total }) : tr("tripCard.prepared", { done: t.prepared, n: t.cards })}
+            {t.todoCount ? tr("tripCard.ready", { done: ready, n: total }) : tr("tripCard.prepared", { done: ready, n: t.cards })}
           </span>
         </div>
       )}

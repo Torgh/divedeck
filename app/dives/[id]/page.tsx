@@ -13,7 +13,7 @@ import { useParams, useRouter } from "next/navigation";
 import { type MouseEvent, useState } from "react";
 import { DetailsForm } from "@/components/DetailsForm";
 import { DiveLead } from "@/components/DiveLead";
-import { headline, MetricCards, ScoreRing } from "@/components/DiveSummary";
+import { headline, MetricCards, scoreInDebrief, ScoreRing, worstFinding } from "@/components/DiveSummary";
 import { FindingBadge, Findings } from "@/components/Findings";
 import { FoldedMarkdown } from "@/components/FoldedMarkdown";
 import { ProfileCharts } from "@/components/ProfileCharts";
@@ -35,6 +35,14 @@ import type { DiveView } from "@/lib/views";
 import { Command } from "@/components/Command";
 
 type Data = DiveView & { version: string; siteSuggestions: SiteSuggestion[]; pastCert: { maxDepthM: number; cert: Cert } | null; lifeSuggestions: string[] };
+
+/** The debrief names another score than the app's own: which is which, so the two don't read as a mistake. */
+function ScoreNote({ data }: { data: Data }) {
+  const t = useT();
+  const said = data.review ? scoreInDebrief(data.review.markdown) : null;
+  if (said === null || said === data.metrics.score) return null;
+  return <p className="muted">{t("dive.scoreDiffers", { said, score: data.metrics.score })}</p>;
+}
 
 /** The companion's debrief, and a way to ask for one: here with an API key, or in Claude Code / Codex. */
 function Debrief({ data, onSaved }: { data: Data; onSaved: () => void }) {
@@ -62,6 +70,7 @@ function Debrief({ data, onSaved }: { data: Data; onSaved: () => void }) {
     <div className="review">
       {data.review ? (
         <>
+          <ScoreNote data={data} />
           <FoldedMarkdown key={data.review.savedAt} markdown={data.review.markdown} />
           <p className="muted">{t("common.savedOn", { date: formatDate(data.review.savedAt.slice(0, 19), true, lang) })}</p>
         </>
@@ -93,6 +102,7 @@ function PhoneDebrief({ data }: { data: Data }) {
     <div className="review">
       {data.review ? (
         <>
+          <ScoreNote data={data} />
           <FoldedMarkdown key={data.review.savedAt} markdown={data.review.markdown} />
           <p className="muted">{t("common.savedOn", { date: formatDate(data.review.savedAt.slice(0, 19), true, lang) })}</p>
         </>
@@ -214,7 +224,7 @@ function EarlierVersions({ id, onRestored }: { id: string; onRestored: () => voi
 
 /** Whether the dive counts in the stats, and deleting it (to the bin). */
 /** How it went, as the diver felt it: each choice is saved at once. */
-function HowItWent({ data, onChanged }: { data: Data; onChanged: () => void }) {
+function HowItWent({ data, more, onMore, onChanged }: { data: Data; more: boolean; onMore: (open: boolean) => void; onChanged: () => void }) {
   const t = useT();
   const d = data.details;
   const saving = useSaveState();
@@ -237,6 +247,7 @@ function HowItWent({ data, onChanged }: { data: Data; onChanged: () => void }) {
     </div>
   );
   const tags = d.tags ?? [];
+  const chosen = [...tags.map((x) => t(`tags.${x}`)), ...(d.drills ?? []).map((x) => t(`drills.${x}`))];
   return (
     <section className="card stack" aria-labelledby="went-h">
       <div className="card-head">
@@ -270,30 +281,11 @@ function HowItWent({ data, onChanged }: { data: Data; onChanged: () => void }) {
             </button>
           ))}
         </div>
-        <span className="muted">{t("went.kind")}</span>
-        <div className="chips" role="group">
-          {DIVE_TAGS.map((tag) => (
-            <button key={tag} type="button" className="chip" aria-pressed={tags.includes(tag)} onClick={() => void save({ tags: tags.includes(tag) ? tags.filter((x) => x !== tag) : [...tags, tag] })}>
-              {t(`tags.${tag}`)}
-            </button>
-          ))}
-        </div>
-        <span className="muted">{t("drills.title")}</span>
-        <div className="chips" role="group" aria-label={t("drills.title")}>
-          {DRILLS.map((drill) => {
-            const done = d.drills ?? [];
-            return (
-              <button key={drill} type="button" className="chip" aria-pressed={done.includes(drill)} onClick={() => void save({ drills: done.includes(drill) ? done.filter((x) => x !== drill) : [...done, drill] })}>
-                {t(`drills.${drill}`)}
-              </button>
-            );
-          })}
-        </div>
         <span className="muted">{t("went.site")}</span>
-        <div className="chips" role="group" aria-label={t("went.site")}>
+        <div className="stars" role="group" aria-label={t("went.site")}>
           {[1, 2, 3, 4, 5].map((n) => (
-            <button key={n} type="button" className="chip" aria-pressed={d.siteStars === n} aria-label={t("went.stars", { n })} onClick={() => void save({ siteStars: d.siteStars === n ? null : n })}>
-              {"★".repeat(n)}
+            <button key={n} type="button" className={n <= (d.siteStars ?? 0) ? "on" : ""} aria-pressed={d.siteStars === n} aria-label={t("went.stars", { n })} onClick={() => void save({ siteStars: d.siteStars === n ? null : n })}>
+              {n <= (d.siteStars ?? 0) ? "★" : "☆"}
             </button>
           ))}
         </div>
@@ -302,6 +294,34 @@ function HowItWent({ data, onChanged }: { data: Data; onChanged: () => void }) {
         <span className="muted">{t("went.again")}</span>
         {pick("wouldReturn", ["yes", "no"], (o) => t(`went.again_${o as "yes" | "no"}`))}
       </div>
+      {/* Long lists, filled in later rather than on the boat; what is chosen shows while they are folded. */}
+      <details className="ready-section" open={more} onToggle={(e) => e.currentTarget.open !== more && onMore(e.currentTarget.open)}>
+        <summary>
+          <h3>{t("went.more")}</h3>
+          {!more && chosen.length > 0 && <span className="muted">{chosen.join(", ")}</span>}
+        </summary>
+        <div className="went-grid">
+          <span className="muted">{t("went.kind")}</span>
+          <div className="chips" role="group" aria-label={t("went.kind")}>
+            {DIVE_TAGS.map((tag) => (
+              <button key={tag} type="button" className="chip" aria-pressed={tags.includes(tag)} onClick={() => void save({ tags: tags.includes(tag) ? tags.filter((x) => x !== tag) : [...tags, tag] })}>
+                {t(`tags.${tag}`)}
+              </button>
+            ))}
+          </div>
+          <span className="muted">{t("drills.title")}</span>
+          <div className="chips" role="group" aria-label={t("drills.title")}>
+            {DRILLS.map((drill) => {
+              const done = d.drills ?? [];
+              return (
+                <button key={drill} type="button" className="chip" aria-pressed={done.includes(drill)} onClick={() => void save({ drills: done.includes(drill) ? done.filter((x) => x !== drill) : [...done, drill] })}>
+                  {t(`drills.${drill}`)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </details>
       <SaveError state={saving.state} />
     </section>
   );
@@ -539,12 +559,15 @@ export default function DivePage() {
   const t = useT();
   const lang = useLang();
   const { data, error, loading, reload } = useLive<Data>(`/api/dives/${id}`);
+  // Kept here: the form is drawn anew after each save, and would fold up again.
+  const [moreWent, setMoreWent] = useState(false);
   const kit = useLive<Kit & { version: string; estimates: Record<string, Record<Water, WeightingEstimate>> }>("/api/kit").data;
   if (error && !data) return <div className="error">{error}</div>;
   if (!data) return <p className="muted">{t("dive.loading")}</p>;
   const { dive, metrics } = data;
   const site = [dive.site, dive.location].filter(Boolean).join(", ");
   const shown = data.findings;
+  const worst = worstFinding(shown);
   const copyPrevious = <CopyPrevious id={data.id} details={data.details} previous={data.previous} kit={kit ?? null} onChanged={reload} />;
   /** To another dive on the same tab: filling in several, one after another. */
   const keepTab = (to: string) => (e: MouseEvent) => {
@@ -554,8 +577,8 @@ export default function DivePage() {
   };
 
   return (
-    <div className={`stack ${loading ? "loading" : ""}`} style={{ gap: "1.25rem" }}>
-      <div className="dive-head">
+    <div className={`stack wide-page ${loading ? "loading" : ""}`} style={{ gap: "1.25rem" }}>
+      <div className="dive-head with-nav">
         <div>
           <Link className="back" href="/dives">
             ‹ {t("nav.log")}
@@ -621,31 +644,34 @@ export default function DivePage() {
           tab === "analysis" ? (
             <>
               <section className="card verdict" aria-label={t("dive.score")}>
-                <ScoreRing score={metrics.score} />
-                <div style={{ flex: "1 1 320px" }}>
-                  <p className="headline">{headline(shown, t)}</p>
-                  <div className="row" style={{ gap: "0.5rem" }}>
-                    {shown.map((f, i) => (
-                      <FindingBadge key={`${f.title}${i}`} finding={f} />
-                    ))}
-                  </div>
+                <ScoreRing score={metrics.score} severity={worst?.severity} />
+                <div className="verdict-text">
+                  {/* A serious problem by its name; otherwise the sentence that sums the dive up. */}
+                  <p className={`headline ${worst?.severity === "critical" ? "critical" : ""}`}>{worst?.severity === "critical" ? worst.title : headline(shown, t)}</p>
+                  {worst?.severity === "critical" && <p className="secondary">{headline(shown, t)}</p>}
+                </div>
+                <div className="row verdict-badges" style={{ gap: "0.5rem" }}>
+                  {shown.filter((f) => f !== worst || worst.severity !== "critical").map((f, i) => (
+                    <FindingBadge key={`${f.title}${i}`} finding={f} />
+                  ))}
                 </div>
               </section>
+
+              <MetricCards data={data} detailsHref="#details" />
 
               <section className="card" aria-labelledby="profile-h">
                 <h2 id="profile-h">{t("summary.profile")}</h2>
                 <ProfileCharts view={data} />
               </section>
 
-              <MetricCards data={data} detailsHref="#details" />
-
               <DebriefAndFindings data={data} onSaved={reload} />
             </>
           ) : tab === "went" ? (
             <>
               {copyPrevious}
-              <HowItWent key={JSON.stringify(data.details)} data={data} onChanged={reload} />
+              {/* The lead first: what is forgotten soonest after the dive. */}
               <DiveLead key={`lead:${data.details.ballastKg ?? ""}`} id={data.id} details={data.details} site={data.dive.site} kit={kit ?? null} onChanged={reload} />
+              <HowItWent key={JSON.stringify(data.details)} data={data} more={moreWent} onMore={setMoreWent} onChanged={reload} />
               <Conditions data={data} onChanged={reload} />
             </>
           ) : tab === "memories" ? (

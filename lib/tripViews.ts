@@ -27,6 +27,8 @@ export interface TripRow {
   /** Days with at least one dive card. */
   diveDays: number;
   prepared: number;
+  /** Cards prepared with nothing left to check. */
+  readyCards: number;
   /** Cards whose verdict says something is still to sort out. */
   toCheck: number;
   loggedDives: number;
@@ -134,6 +136,7 @@ export function tripRow(plan: TripPlan, today: Date = new Date()): TripRow {
     cards: plan.dives.length,
     diveDays: new Set(plan.dives.map((d) => d.date ?? `day ${d.day ?? d.itemId}`)).size,
     prepared: plan.dives.filter((d) => d.prep).length,
+    readyCards: plan.dives.filter((d) => d.prep && d.verdict?.status !== "check").length,
     toCheck: plan.dives.filter((d) => d.verdict?.status === "check").length,
     loggedDives: plan.dives.reduce((n, d) => n + d.loggedDiveIds.length, 0),
     chosenSites: (plan.sites ?? [])

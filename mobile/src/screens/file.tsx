@@ -1,6 +1,3 @@
-import { ThemePicker } from "@/components/ThemePicker";
-import { UnitsPicker } from "@/components/UnitsPicker";
-import { LanguagePicker } from "@/components/LanguagePicker";
 import type { DiveDeckExport } from "@/lib/exportFile";
 import { formatDate, localTime } from "@/lib/format";
 import { rich } from "@/lib/i18n/rich";
@@ -22,8 +19,6 @@ export function FileScreen({
   onSend,
   onExport,
   onForget,
-  boat,
-  onBoat,
 }: {
   log: DiveDeckExport;
   onPhone: number;
@@ -39,8 +34,6 @@ export function FileScreen({
   /** The log for other programs, through the share sheet. */
   onExport: (format: "csv" | "uddf") => void;
   onForget: () => void;
-  boat: boolean;
-  onBoat: (on: boolean) => void;
 }) {
   const t = useT();
   const lang = useLang();
@@ -129,18 +122,6 @@ export function FileScreen({
             {t("settings.exportUddf")}
           </button>
         </div>
-      </section>
-      <LanguagePicker phone />
-      <ThemePicker phone />
-      <UnitsPicker />
-      <section className="card stack" aria-labelledby="boat-h">
-        <h2 id="boat-h" style={{ margin: 0 }}>
-          {t("phone.boatTitle")}
-        </h2>
-        <label className="switch-row">
-          <input type="checkbox" role="switch" checked={boat} onChange={(e) => onBoat(e.target.checked)} />
-          <span>{t("phone.boatHelp")}</span>
-        </label>
       </section>
       <section className="danger-zone stack" style={{ gap: "0.5rem" }} aria-labelledby="remove-h">
         <h2 id="remove-h" className="visually-hidden">

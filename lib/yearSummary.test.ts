@@ -31,6 +31,9 @@ describe("a year of diving", () => {
     expect(s.deepest).toMatchObject({ seq: 3, maxDepthM: 30 });
     expect(s.longest).toMatchObject({ seq: 5, durationMin: 60 });
     expect(s.lead).toEqual({ first: 7.5, last: 6 });
+    // A dip in the pool, first of the year, changes nothing: the dashboard's trends leave it out too.
+    const pool = dive("2026-01-05T10:00", "Pool", 2.4, 25, { ballastKg: 1 });
+    expect(yearSummary([...log, pool], 2026)).toMatchObject({ dives: 5, lead: { first: 7.5, last: 6 } });
     expect(yearSummary(log, 2020)).toMatchObject({ dives: 0, deepest: null, rmv: null, lead: null });
   });
 });

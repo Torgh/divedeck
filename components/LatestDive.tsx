@@ -3,7 +3,6 @@ import { formatDate, formatNumber } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import type { DiveRow } from "@/lib/views";
 import { StatusBadge } from "./Findings";
-import { Icon } from "./Icons";
 import { Sparkline } from "./Sparkline";
 import { useUnits } from "./Units";
 
@@ -23,12 +22,7 @@ export function LatestDive({ dive: d }: { dive: DiveRow }) {
       <div className="foot">
         <span className="row" style={{ gap: "var(--space-2)" }}>
           <StatusBadge severity={d.worstSeverity} />
-          {d.hasReview && (
-            <span className="badge good">
-              {Icon.check}
-              {t("diveList.debrief")}
-            </span>
-          )}
+          {!d.hasReview && <span className="badge">{t("diveList.noDebrief")}</span>}
         </span>
         <span className="score" aria-label={t("diveList.score", { score: d.score })}>
           {d.score}

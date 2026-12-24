@@ -150,6 +150,9 @@ describe("before and after the trip", () => {
   it("puts both on the trip, and the cards to check on its row", () => {
     const view = tripView([thailand, mexico], records, "mx", TODAY)!;
     expect(view.toCheck).toBe(1);
+    // A card to check isn't ready, however well prepared: the bar isn't full while one is left.
+    expect(view.readyCards).toBe(view.dives.filter((d) => d.prep && d.verdict?.status !== "check").length);
+    expect(view.readyCards).toBeLessThan(view.cards);
     expect(view.breakBefore?.days).toBe(25);
     expect(view.flight?.hours).toBe(50.6);
     expect(view.dives[0].verdict).toMatchObject({ status: "check", summary: "First cenotes." });
