@@ -85,10 +85,10 @@ interface Goal {
 }
 
 const GOALS: Goal[] = [
-  { id: "ascent", missed: (m) => m.maxAscentRateMMin > ASCENT_CRIT_M_MIN || m.fastAscentSeconds > 20, counts: (m) => m.maxDepthM > 3 },
+  { id: "ascent", missed: (m) => (m.maxAscentRateMMin ?? 0) > ASCENT_CRIT_M_MIN || (m.fastAscentSeconds ?? 0) > 20, counts: (m) => !m.noProfile && m.maxDepthM > 3 },
   { id: "finalAscent", missed: (m) => (m.finalAscentRateMMin ?? 0) > FINAL_ASCENT_INFO_M_MIN, counts: (m) => m.finalAscentRateMMin !== undefined && m.finalAscentRateMMin !== null },
-  { id: "safetyStop", missed: (m) => m.safetyStopS < SAFETY_STOP_S, counts: (m) => m.maxDepthM >= 10 && !m.hadDeco },
-  { id: "sawtooth", missed: (m) => m.sawtoothCount >= 3, counts: (m) => m.maxDepthM > 3 },
+  { id: "safetyStop", missed: (m) => (m.safetyStopS ?? 0) < SAFETY_STOP_S, counts: (m) => !m.noProfile && m.maxDepthM >= 10 && !m.hadDeco },
+  { id: "sawtooth", missed: (m) => m.sawtoothCount >= 3, counts: (m) => !m.noProfile && m.maxDepthM > 3 },
 ];
 
 export interface GoalCheck {
@@ -108,7 +108,7 @@ export const GOAL_KEPT = 3;
  * are kept. Dives left out of the stats and ones without a profile don't count.
  */
 export function goalChecks(records: DiveRecord[]): GoalCheck[] {
-  const log = chronological(records).map((r, i) => ({ seq: i + 1, m: analyzeRecord(r).metrics, skip: !!r.details.leaveOut || !!r.dive.manual }));
+  const log = chronological(records).map((r, i) => ({ seq: i + 1, m: analyzeRecord(r).metrics, skip: !!r.details.leaveOut }));
   const out: GoalCheck[] = [];
   for (const g of GOALS) {
     let set = -1;

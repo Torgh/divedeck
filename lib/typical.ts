@@ -22,8 +22,8 @@ export const RMV_OK = 20;
 export function typicalLines(d: DiveRow): TypicalLine[] {
   const out: TypicalLine[] = [];
   if (d.rmvLMin !== null) out.push({ metric: "rmvLMin", value: d.rmvLMin, verdict: d.rmvLMin <= RMV_GOOD ? "good" : d.rmvLMin <= RMV_OK ? "ok" : "work" });
-  if (d.maxDepthM > 3) out.push({ metric: "maxAscentRateMMin", value: d.maxAscentRateMMin, verdict: d.maxAscentRateMMin <= ASCENT_WARN_M_MIN ? "good" : d.maxAscentRateMMin <= ASCENT_WARN_M_MIN * 1.5 ? "ok" : "work" });
-  if (d.maxDepthM >= 10) out.push({ metric: "safetyStopS", value: d.safetyStopS, verdict: d.safetyStopS >= SAFETY_STOP_S ? "good" : d.safetyStopS >= SAFETY_STOP_S / 2 ? "ok" : "work" });
+  if (d.maxDepthM > 3 && d.maxAscentRateMMin !== null) out.push({ metric: "maxAscentRateMMin", value: d.maxAscentRateMMin, verdict: d.maxAscentRateMMin <= ASCENT_WARN_M_MIN ? "good" : d.maxAscentRateMMin <= ASCENT_WARN_M_MIN * 1.5 ? "ok" : "work" });
+  if (d.maxDepthM >= 10 && d.safetyStopS !== null) out.push({ metric: "safetyStopS", value: d.safetyStopS, verdict: d.safetyStopS >= SAFETY_STOP_S ? "good" : d.safetyStopS >= SAFETY_STOP_S / 2 ? "ok" : "work" });
   return out;
 }
 

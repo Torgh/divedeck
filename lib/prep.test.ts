@@ -82,7 +82,7 @@ describe("prepareDive", () => {
     });
     expect(prep.notes).toContain("Gas plan: turn at 175 bar (thirds), start the ascent by 100 bar at the latest (rock bottom). From a 15 L tank at 210 bar and the diver's RMV of 19.3 L/min.");
     // Left out for a screen with a gas plan of its own; decimals as the language writes them.
-    expect(prepareDive(records, prep.plan, TODAY, "en", { gasNote: false }).notes).toEqual(prep.notes.filter((n) => !n.startsWith("Gas plan")));
+    expect(prepareDive(records, prep.plan, TODAY, "en", { gasNote: false }).notes).toEqual(prep.notes.filter((n) => !/^(Gas plan|ppO2)/.test(n)));
     expect(prepareDive(records, prep.plan, TODAY, "pl").notes.some((n) => n.includes("RMV nurka 19,3 L/min"))).toBe(true);
     // The plan's own tank, and one too small for the depth.
     expect(prepareDive(records, { maxDepthM: 18, gas: "air", tankL: 12, startBar: 200 }, TODAY).gasPlan).toMatchObject({ tankL: 12, startBar: 200, tankFrom: "plan" });

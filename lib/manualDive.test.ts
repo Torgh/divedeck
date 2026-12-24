@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { autoDebrief } from "./autoDebrief";
+import { typicalLines } from "./typical";
 import { ManualDiveError, manualDive, MANUAL_SOURCE } from "./manualDive";
 import { analyzeRecord } from "./record";
 import { logView } from "./views";
@@ -19,7 +21,7 @@ describe("a dive logged by hand", () => {
     const { metrics, findings } = analyzeRecord(manualDive({ ...base, avgDepthM: 12, tankVolumeL: 12, startBar: 200, endBar: 70 }, AT));
     // 130 bar × 12 L over 45 min at 12 m on average (2.2 bar): about 15.7 L/min.
     expect(metrics.rmvLMin).toBeCloseTo(15.7, 0);
-    expect(findings.map((f) => f.title)).toContain("Logged by hand");
+    expect(findings.map((f) => f.title)).toContain("No profile");
     expect(findings.map((f) => f.title)).not.toEqual(expect.arrayContaining(["Controlled ascent", "Short or missing safety stop"]));
     // Without the average depth, half the max depth stands in.
     expect(analyzeRecord(manualDive({ ...base, tankVolumeL: 12, startBar: 200, endBar: 70 }, AT)).metrics.avgDepthM).toBe(9);
@@ -27,7 +29,17 @@ describe("a dive logged by hand", () => {
 
   it("shows in the log like any other dive", () => {
     const view = logView([manualDive(base, AT)]);
-    expect(view.dives).toMatchObject([{ maxDepthM: 18, durationMin: 45 }]);
+    expect(view.dives).toMatchObject([{ maxDepthM: 18, durationMin: 45, score: null, maxAscentRateMMin: null, safetyStopS: null }]);
+    expect(view.totals.latestScore).toBeNull();
+    // Nothing measured: no verdict on the ascent or the stop, no goal, no point on their charts.
+    expect(typicalLines(view.dives[0])).toEqual([]);
+    expect(view.goals).toEqual([]);
+    expect(view.progress.filter((p) => p.metric !== "rmvLMin").every((p) => p.points.length === 0)).toBe(true);
+  });
+
+  it("gets a debrief that doesn't praise or blame what nobody measured", () => {
+    const text = autoDebrief(analyzeRecord(manualDive(base, AT)).metrics);
+    expect(text).not.toMatch(/ascent|safety stop|steady/i);
   });
 
   it("refuses values that can't be a dive", () => {

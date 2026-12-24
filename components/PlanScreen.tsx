@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ASCENT_RATE_M_MIN, planGas, rmvFromLog } from "@/lib/gasPlan";
+import { ASCENT_RATE_M_MIN, type GasPlan, planGas, rmvFromLog } from "@/lib/gasPlan";
 import { type Dive, gasLabel } from "@/lib/dive";
 import { formatDate, formatNumber } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n/useLang";
@@ -46,6 +46,12 @@ const num = (text: string) => {
   return text.trim() && Number.isFinite(n) ? n : null;
 };
 
+/** What each number can sensibly be: outside it there is no plan, and the field says why. */
+const RANGE = { depth: [1, 150], tank: [1, 60], start: [20, 300], rmv: [5, 100] } as const;
+
+/** Problems that mean "don't dive this plan"; the others are cautions. */
+const STOP = new Set<GasPlan["problems"][number]>(["ppo2Unsafe", "notEnoughGas", "noBottomTime"]);
+
 /** The gas of the last dive, as the gas field takes it; air when the log doesn't say. */
 function lastGas(dive: Dive | undefined): string {
   const mix = dive && (dive.gasMixes[dive.tanks[0]?.mixId ?? ""] ?? Object.values(dive.gasMixes)[0]);
@@ -89,10 +95,18 @@ export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRec
   const depthM = num(depth);
   const tankL = num(tank);
   const startBar = num(start);
-  const plan = mix && depthM && tankL && startBar && rmv ? planGas({ depthM, tankL, startBar, rmvLMin: rmv, o2: mix.o2, he: mix.he }) : null;
+  const typed: [keyof typeof RANGE, string, number | null][] = [
+    ["depth", depth, depthM],
+    ["tank", tank, tankL],
+    ["start", start, startBar],
+    ["rmv", useBottom ? "" : rmvText, rmv],
+  ];
+  const outside = typed.filter(([field, text, x]) => text.trim() && (x === null || x < RANGE[field][0] || x > RANGE[field][1])).map(([field]) => field);
+  const invalid = (field: keyof typeof RANGE) => (outside.includes(field) ? { "aria-invalid": true, "aria-describedby": `plan-bad-${field}` } : {});
+  const plan = !outside.length && mix && depthM && tankL && startBar && rmv ? planGas({ depthM, tankL, startBar, rmvLMin: rmv, o2: mix.o2, he: mix.he }) : null;
   // The gas is worked out above from the fields here: a second plan from the log's last tank would contradict it.
   // The React Compiler keeps these from being worked out again on every keystroke elsewhere.
-  const prep = prepareDive(records, { site: site.trim() || undefined, maxDepthM: depthM ?? undefined, gas }, now, lang, { gasNote: false });
+  const prep = prepareDive(records, { site: site.trim() || undefined, maxDepthM: outside.includes("depth") ? undefined : (depthM ?? undefined), gas }, now, lang, { gasNote: false });
   const siteWater = waterOf(kit, {}, site)?.water;
   const water = siteWater ?? set?.water ?? "salt";
   // Neither the site nor the set says: salt water is taken, which needs the most lead.
@@ -100,8 +114,9 @@ export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRec
   const estimate = set ? estimateWeighting(kit, records, set, water, undefined, null, lang) : null;
   const [ticks, toggle, reset] = useTicks();
   const n = (x: number, digits = 1) => formatNumber(x, digits, "", lang);
-  // Narcosis is in "From your log" already (on air, and the END of a trimix).
-  const shown = plan ? plan.problems.filter((p) => p !== "narcosis") : [];
+  // Beside the numbers they are about, and not again under "From your log".
+  const shown = plan ? plan.problems : [];
+  const stop = shown.some((p) => STOP.has(p));
   const gasName = mix ? gasLabel({ id: "", name: "", ...mix }) : gas;
 
   const checks: { id: string; text: string }[] = [
@@ -144,7 +159,7 @@ export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRec
       <div className="plan-grid">
         {/* The answer first, large: on a phone it stays in sight while the fields change. */}
         {plan && (
-          <section className={`card plan-result ${plan.notEnoughGas ? "warn" : ""}`} aria-label={t("plan.gasPlan")} aria-live="polite">
+          <section className={`card plan-result ${stop ? "stop" : shown.length ? "warn" : ""}`} aria-label={t("plan.gasPlan")} aria-live="polite">
             <div>
               <span className="label">{t("plan.rockBottom")}</span>
               <strong>
@@ -157,6 +172,15 @@ export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRec
                 {plan.thirdsTurnBar} <small>bar</small>
               </strong>
             </div>
+            {shown.length > 0 && (
+              <ul className="plan-problems">
+                {shown.map((p) => (
+                  <li key={p} className={STOP.has(p) ? "stop" : undefined}>
+                    {t(`plan.problem.${p}`, { ppo2: n(plan.ppo2, 2), depth: n(depthM!), start: startBar ?? 0, rb: plan.rockBottomBar, end: n(plan.endM, 0) })}
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         )}
 
@@ -172,7 +196,7 @@ export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRec
           </label>
           <label className="short">
             {t("plan.depth")}
-            <input value={depth} onChange={(e) => setDepth(e.target.value)} inputMode="decimal" />
+            <input value={depth} onChange={(e) => setDepth(e.target.value)} inputMode="decimal" {...invalid("depth")} />
           </label>
           <label className="short">
             {t("plan.gas")}
@@ -198,15 +222,15 @@ export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRec
           </label>
           <label className="short">
             {t("plan.tank")}
-            <input value={tank} onChange={(e) => setTank_(e.target.value)} inputMode="decimal" />
+            <input value={tank} onChange={(e) => setTank_(e.target.value)} inputMode="decimal" {...invalid("tank")} />
           </label>
           <label className="short">
             {t("plan.start")}
-            <input value={start} onChange={(e) => setStart(e.target.value)} inputMode="numeric" />
+            <input value={start} onChange={(e) => setStart(e.target.value)} inputMode="numeric" {...invalid("start")} />
           </label>
           <label>
             {t("plan.rmv")}
-            <input value={useBottom && bottomLog !== null ? n(bottomLog) : rmvText} onChange={(e) => setRmvText(e.target.value)} inputMode="decimal" disabled={useBottom} />
+            <input value={useBottom && bottomLog !== null ? n(bottomLog) : rmvText} onChange={(e) => setRmvText(e.target.value)} inputMode="decimal" disabled={useBottom} {...invalid("rmv")} />
             <span className="muted">{rmvLog !== null ? t("plan.rmvFrom", { n: fromLog.dives }) : t("plan.rmvNone")}</span>
           </label>
           {bottomLog !== null && (
@@ -214,6 +238,11 @@ export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRec
               <input type="checkbox" checked={useBottom} onChange={(e) => setUseBottom(e.target.checked)} /> {t("plan.useBottom", { rmv: n(bottomLog) })}
             </label>
           )}
+          {outside.map((field) => (
+            <p key={field} id={`plan-bad-${field}`} className="wide error" role="alert">
+              {t("plan.outside", { field: t(`plan.${field}`), min: RANGE[field][0], max: RANGE[field][1] })}
+            </p>
+          ))}
           {!mix && gas.trim() && <p className="wide error">{t("plan.badGas")}</p>}
           {set && waterAssumed && (
             <p className="wide muted" style={{ margin: 0 }}>
@@ -245,7 +274,7 @@ export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRec
                 <h3 id="oxygen-h">{t("plan.oxygen")}</h3>
                 <div className="kv">
                   <span>{t("plan.ppo2", { depth: n(depthM) })}</span>
-                  <strong className={plan.ppo2 > 1.4 ? "warn" : ""}>{n(plan.ppo2, 2)}</strong>
+                  <strong className={shown.includes("ppo2Unsafe") ? "critical" : shown.includes("ppo2High") ? "warn" : ""}>{n(plan.ppo2, 2)}</strong>
                 </div>
                 <div className="kv">
                   <span>{t("plan.mod")}</span>
@@ -256,19 +285,9 @@ export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRec
                   <strong>{n(plan.endM, 0)} m</strong>
                 </div>
               </section>
-
-              {shown.length > 0 && (
-                <div className="notice">
-                  {shown.map((p) => (
-                    <p key={p} style={{ margin: "0.25rem 0" }}>
-                      {t(`plan.problem.${p}`, { ppo2: n(plan.ppo2, 2), depth: n(depthM), start: startBar ?? 0, rb: plan.rockBottomBar, end: n(plan.endM, 0) })}
-                    </p>
-                  ))}
-                </div>
-              )}
             </>
           ) : (
-            <div className="notice">{t("plan.fillIn")}</div>
+            <div className="notice">{t(outside.length || (!mix && gas.trim()) ? "plan.fixFields" : "plan.fillIn")}</div>
           )}
         </div>
       </div>

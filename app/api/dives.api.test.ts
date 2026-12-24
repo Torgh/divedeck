@@ -216,7 +216,7 @@ describe("API: dives", () => {
       gas: { o2: 0.32, he: 0 },
     });
     expect(dive.findings.map((f: { title: string }) => f.title)).toContain(
-      "Logged by hand",
+      "No profile",
     );
     expect(
       (

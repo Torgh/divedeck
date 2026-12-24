@@ -71,9 +71,11 @@ describe("analyzeDive", () => {
 
   it("handles a dive without samples", () => {
     const dive = { ...makeDive([[0, 0]]), samples: [], maxDepthM: 2, durationS: 60 };
-    const { metrics } = analyzeDive(dive);
+    const { metrics, findings } = analyzeDive(dive);
     expect(metrics.avgDepthM).toBe(1);
-    expect(metrics.maxAscentRateMMin).toBe(0);
+    // Unknown, not a perfect ascent and a missed stop.
+    expect(metrics).toMatchObject({ noProfile: true, maxAscentRateMMin: null, safetyStopS: null, cnsPercent: null, score: null });
+    expect(findings.map((f) => f.title)).toContain("No profile");
     expect(metrics.gases).toEqual(["Air"]);
     expect(ascentRateSeries(dive)).toEqual([]);
   });

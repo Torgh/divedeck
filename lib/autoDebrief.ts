@@ -43,7 +43,9 @@ export function autoDebrief(m: DiveMetrics, averages: Partial<Record<keyof DiveM
     } else good.push(t("debrief.good.reserve", { bar: m.endPressureBar }));
   }
 
-  if (m.maxAscentRateMMin > ASCENT_CRIT_M_MIN || m.fastAscentSeconds > 20) {
+  if (m.maxAscentRateMMin === null || m.fastAscentSeconds === null) {
+    // No profile: the ascent isn't known.
+  } else if (m.maxAscentRateMMin > ASCENT_CRIT_M_MIN || m.fastAscentSeconds > 20) {
     work.push(t("debrief.work.fastAscent", { s: m.fastAscentSeconds, rate: n(m.maxAscentRateMMin), limit: ASCENT_WARN_M_MIN }));
     drills.push("ascent");
   } else if (m.maxDepthM > 3) good.push(t("debrief.good.ascent", { rate: n(m.maxAscentRateMMin) }));
@@ -53,7 +55,7 @@ export function autoDebrief(m: DiveMetrics, averages: Partial<Record<keyof DiveM
     if (!drills.includes("ascent")) drills.push("ascent");
   }
 
-  if (!m.hadDeco && m.maxDepthM >= 10) {
+  if (!m.hadDeco && m.maxDepthM >= 10 && m.safetyStopS !== null) {
     if (m.safetyStopS >= SAFETY_STOP_S) good.push(t("debrief.good.stop", { time: formatSeconds(m.safetyStopS, lang) }));
     else {
       work.push(t("debrief.work.stopShort", { time: formatSeconds(m.safetyStopS, lang) }));
@@ -79,12 +81,12 @@ export function autoDebrief(m: DiveMetrics, averages: Partial<Record<keyof DiveM
   }
 
   if (m.maxPpo2 !== null && m.maxPpo2 > PPO2_WORK_LIMIT) work.push(t("debrief.work.ppo2", { ppo2: n(m.maxPpo2, 2), limit: PPO2_WORK_LIMIT }));
-  if (m.cnsPercent >= 50) work.push(t("debrief.work.cns", { cns: n(m.cnsPercent) }));
+  if (m.cnsPercent !== null && m.cnsPercent >= 50) work.push(t("debrief.work.cns", { cns: n(m.cnsPercent) }));
 
   if (m.sawtoothCount >= 3) {
     work.push(t("debrief.work.sawtooth", { n: m.sawtoothCount }));
     drills.push("sawtooth");
-  } else if (m.maxDepthM >= 10 && m.sawtoothCount === 0) good.push(t("debrief.good.steady"));
+  } else if (!m.noProfile && m.maxDepthM >= 10 && m.sawtoothCount === 0) good.push(t("debrief.good.steady"));
 
   const lines = [t("debrief.intro"), "", `### ${t("debrief.wentWell")}`, ""];
   lines.push(...(good.length ? good : [t("debrief.good.none")]).map((x) => `- ${x}`));

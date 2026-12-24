@@ -1,6 +1,7 @@
 /**
  * The TypeScript port against the Python version: every test file must parse and analyse to the
  * same numbers and texts as in fixtures/golden/, written by the Python version (tag v0.1-python).
+ * One dive differs on purpose: without samples its ascent, stops and score are unknown, not zeros.
  * After a change meant to alter them, `bun run golden` rewrites the files from this version.
  */
 

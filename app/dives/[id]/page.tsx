@@ -40,7 +40,7 @@ type Data = DiveView & { version: string; siteSuggestions: SiteSuggestion[]; pas
 function ScoreNote({ data }: { data: Data }) {
   const t = useT();
   const said = data.review ? scoreInDebrief(data.review.markdown) : null;
-  if (said === null || said === data.metrics.score) return null;
+  if (said === null || data.metrics.score === null || said === data.metrics.score) return null;
   return <p className="muted">{t("dive.scoreDiffers", { said, score: data.metrics.score })}</p>;
 }
 
@@ -644,10 +644,10 @@ export default function DivePage() {
           tab === "analysis" ? (
             <>
               <section className="card verdict" aria-label={t("dive.score")}>
-                <ScoreRing score={metrics.score} severity={worst?.severity} />
+                {metrics.score !== null && <ScoreRing score={metrics.score} severity={worst?.severity} />}
                 <div className="verdict-text">
                   {/* A serious problem by its name; otherwise the sentence that sums the dive up. */}
-                  <p className={`headline ${worst?.severity === "critical" ? "critical" : ""}`}>{worst?.severity === "critical" ? worst.title : headline(shown, t)}</p>
+                  <p className={`headline ${worst?.severity === "critical" ? "critical" : ""}`}>{worst?.severity === "critical" ? worst.title : metrics.noProfile && !worst ? t("summary.noScore") : headline(shown, t)}</p>
                   {worst?.severity === "critical" && <p className="secondary">{headline(shown, t)}</p>}
                 </div>
                 <div className="row verdict-badges" style={{ gap: "0.5rem" }}>

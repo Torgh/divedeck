@@ -24,10 +24,12 @@ export function LatestDive({ dive: d }: { dive: DiveRow }) {
           <StatusBadge severity={d.worstSeverity} />
           {!d.hasReview && <span className="badge">{t("diveList.noDebrief")}</span>}
         </span>
-        <span className="score" aria-label={t("diveList.score", { score: d.score })}>
-          {d.score}
-          <small>{t("dash.scoreLabel")}</small>
-        </span>
+        {d.score !== null && (
+          <span className="score" aria-label={t("diveList.score", { score: d.score })}>
+            {d.score}
+            <small>{t("dash.scoreLabel")}</small>
+          </span>
+        )}
       </div>
     </Link>
   );

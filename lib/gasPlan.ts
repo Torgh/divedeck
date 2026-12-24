@@ -52,7 +52,7 @@ export interface GasPlan {
   endM: number;
   /** The start pressure doesn't even cover the rock bottom. */
   notEnoughGas: boolean;
-  problems: ("ppo2Unsafe" | "ppo2High" | "notEnoughGas" | "narcosis")[];
+  problems: ("ppo2Unsafe" | "ppo2High" | "notEnoughGas" | "noBottomTime" | "narcosis")[];
 }
 
 const roundUp10 = (bar: number) => Math.ceil(bar / 10) * 10;
@@ -77,10 +77,14 @@ export function planGas(input: GasPlanInput): GasPlan {
   const end = Math.max(0, (ambientBar(depth) * (1 - he) - SURFACE_BAR) * 10);
   const notEnough = input.startBar <= rockBottom;
 
+  const thirds = notEnough ? input.startBar : Math.ceil((input.startBar - usable / 3) / 5) * 5;
+  const minutes = atDepth > 0 ? Math.floor((usable * input.tankL) / atDepth) : 0;
+
   const problems: GasPlan["problems"] = [];
   if (ppo2 > PPO2_DECO_LIMIT) problems.push("ppo2Unsafe");
   else if (ppo2 > PPO2_WORK_LIMIT) problems.push("ppo2High");
   if (notEnough) problems.push("notEnoughGas");
+  if (!notEnough && (thirds >= input.startBar || minutes < 1)) problems.push("noBottomTime");
   if (end > 30) problems.push("narcosis");
 
   return {
@@ -89,9 +93,9 @@ export function planGas(input: GasPlanInput): GasPlan {
     rockBottomL: pyRound(litres, 0),
     sharedRmvLMin: pyRound(shared, 1),
     usableBar: usable,
-    thirdsTurnBar: notEnough ? input.startBar : Math.ceil((input.startBar - usable / 3) / 5) * 5,
+    thirdsTurnBar: thirds,
     atDepthLMin: pyRound(atDepth, 1),
-    minutesAtDepth: atDepth > 0 ? Math.floor((usable * input.tankL) / atDepth) : 0,
+    minutesAtDepth: minutes,
     ppo2: pyRound(ppo2, 2),
     mod14M: pyRound(Math.max(0, (PPO2_WORK_LIMIT / o2 - SURFACE_BAR) * 10), 1),
     mod16M: pyRound(Math.max(0, (PPO2_DECO_LIMIT / o2 - SURFACE_BAR) * 10), 1),

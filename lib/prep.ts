@@ -46,9 +46,9 @@ export interface LoggedDiveRow {
   durationMin: number;
   gases: string[];
   rmvLMin: number | null;
-  maxAscentRateMMin: number;
-  safetyStopS: number;
-  score: number;
+  maxAscentRateMMin: number | null;
+  safetyStopS: number | null;
+  score: number | null;
   issues: string[];
 }
 
@@ -260,7 +260,9 @@ export function prepareDive(records: DiveRecord[], plan: PlannedDive, today = ne
   const n = (x: number) => formatNumber(x, 2, "", lang);
   const family = gas ? t(`prep.gas.${gas.family}`) : "";
   if (!log.length) notes.push(t("prep.emptyLog"));
-  if (rawPpo2 !== null && rawPpo2 > PPO2_DECO_LIMIT)
+  if (!gasNote) {
+    // The caller shows its own oxygen and narcosis warnings with its gas plan.
+  } else if (rawPpo2 !== null && rawPpo2 > PPO2_DECO_LIMIT)
     notes.push(t("prep.ppo2Unsafe", { ppo2: n(ppo2!), depth: n(depth!), limit: n(PPO2_DECO_LIMIT), mod: n(mod!), work: n(PPO2_WORK_LIMIT) }));
   else if (rawPpo2 !== null && rawPpo2 > PPO2_WORK_LIMIT) notes.push(t("prep.ppo2High", { ppo2: n(ppo2!), depth: n(depth!), limit: n(PPO2_WORK_LIMIT), mod: n(mod!) }));
   if (depth !== null && deepest !== null && depth > deepest) notes.push(t("prep.deeper", { depth: n(depth), deepest: n(deepest) }));
@@ -272,8 +274,8 @@ export function prepareDive(records: DiveRecord[], plan: PlannedDive, today = ne
         : t("prep.mixUnknown", { gas: family }),
     );
   if (gas && log.length && withGas === 0) notes.push(t("prep.noDivesOnGas", { gas: family }));
-  if (gas?.family === "air" && depth !== null && depth > NARCOSIS_DEPTH_M) notes.push(t("prep.airNarcosis", { depth: n(depth), end: n(pyRound(depth, 1)) }));
-  if (end !== null && end > NARCOSIS_DEPTH_M) notes.push(t("prep.endNarcosis", { end: n(end), depth: n(depth!) }));
+  if (gasNote && gas?.family === "air" && depth !== null && depth > NARCOSIS_DEPTH_M) notes.push(t("prep.airNarcosis", { depth: n(depth), end: n(pyRound(depth, 1)) }));
+  if (gasNote && end !== null && end > NARCOSIS_DEPTH_M) notes.push(t("prep.endNarcosis", { end: n(end), depth: n(depth!) }));
   if (log.length && rmv === null) notes.push(t("prep.noRmv"));
   if (!gasNote) {
     // The caller shows its own gas plan.

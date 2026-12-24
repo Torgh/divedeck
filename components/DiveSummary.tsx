@@ -149,7 +149,7 @@ export function MetricCards({ data, detailsHref }: { data: DiveView; detailsHref
         <h3>{t("summary.safety")}</h3>
         <div className="kv">
           <span>{t("summary.timeAt", { range: system === "imperial" ? "10–20 ft" : "3–6 m" })}</span>
-          <strong>{formatSeconds(m.safetyStopS, lang)}</strong>
+          <strong>{m.safetyStopS === null ? "–" : formatSeconds(m.safetyStopS, lang)}</strong>
         </div>
         <div className="kv">
           <span>{t("summary.lowestNdl")}</span>
@@ -157,9 +157,9 @@ export function MetricCards({ data, detailsHref }: { data: DiveView; detailsHref
         </div>
         <div className="kv">
           <span>{t("summary.deco")}</span>
-          <strong>{m.hadDeco ? t("summary.yes") : t("common.none")}</strong>
+          <strong>{m.noProfile ? "–" : m.hadDeco ? t("summary.yes") : t("common.none")}</strong>
         </div>
-        <span className="foot">{safetyFoot.length ? safetyFoot.join(" · ") : t("summary.noBreaches")}</span>
+        <span className="foot">{safetyFoot.length ? safetyFoot.join(" · ") : t(m.noProfile ? "summary.notMeasured" : "summary.noBreaches")}</span>
       </div>
     </section>
   );

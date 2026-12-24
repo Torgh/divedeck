@@ -22,7 +22,7 @@ const SORTS: { id: SortKey; label: Key; value: (d: DiveRow) => number | string }
   { id: "site", label: "diveList.sort.site", value: (d) => (d.site ?? "").toLowerCase() },
   { id: "depth", label: "diveList.sort.depth", value: (d) => d.maxDepthM },
   { id: "time", label: "diveList.sort.time", value: (d) => d.durationMin },
-  { id: "score", label: "diveList.sort.score", value: (d) => d.score },
+  { id: "score", label: "diveList.sort.score", value: (d) => d.score ?? -1 },
 ];
 /** Names A–Z; numbers largest first (the newest, deepest, longest, best). */
 const firstWay = (key: SortKey) => (key === "site" ? 1 : -1);
@@ -143,8 +143,8 @@ export function DiveList({ log }: { log: Pick<LogView, "dives" | "todos"> }) {
                   {d.leftOut && <span className="badge">{t("log.leftOut")}</span>}
                   {!d.hasReview && <span className="badge">{t("diveList.noDebrief")}</span>}
                 </span>
-                <span className="score" aria-label={t("diveList.score", { score: d.score })}>
-                  {d.score}
+                <span className="score" aria-label={d.score === null ? t("diveList.noScore") : t("diveList.score", { score: d.score })}>
+                  {d.score ?? "–"}
                 </span>
               </Link>
             </li>

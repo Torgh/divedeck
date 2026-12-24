@@ -62,25 +62,29 @@ export interface DiveMetrics {
   /** Only for single-tank dives. */
   sacBarMin: number | null;
   endPressureBar: number | null;
-  maxAscentRateMMin: number;
-  avgAscentRateMMin: number;
-  fastAscentSeconds: number;
+  /** Null without a profile, like every figure below that is read from one. */
+  maxAscentRateMMin: number | null;
+  avgAscentRateMMin: number | null;
+  fastAscentSeconds: number | null;
   /** From 3 m to 1 m on the last way up; null when the dive never went below 5 m or didn't reach the surface. */
   finalAscentRateMMin: number | null;
-  maxDescentRateMMin: number;
+  maxDescentRateMMin: number | null;
   maxPpo2: number | null;
   minPpo2: number | null;
   maxEndM: number | null;
-  cnsPercent: number;
-  otu: number;
-  safetyStopS: number;
+  cnsPercent: number | null;
+  otu: number | null;
+  safetyStopS: number | null;
   hadDeco: boolean;
   ceilingViolationS: number;
   minNdlMin: number | null;
   sawtoothCount: number;
   gases: string[];
   alarms: string[];
-  score: number;
+  /** Null without a profile: a dive nobody measured gets no score. */
+  score: number | null;
+  /** No depth samples (logged by hand, or a file with a summary only): the ascent, stops and deco are unknown. */
+  noProfile?: true;
 }
 
 export interface DiveAnalysis {
@@ -273,6 +277,7 @@ export function analyzeDive(dive: Dive, lang: Lang = "en"): DiveAnalysis {
   const breathed = sorted(mixes.flatMap((m) => (m ? [gasLabel(m)] : [])));
   const gases = breathed.length ? breathed : sorted(Object.values(dive.gasMixes).map(gasLabel));
 
+  const profile = !dive.manual && s.length >= 2;
   const metrics: DiveMetrics = {
     durationMin: pyRound(durationMin, 1),
     maxDepthM: pyRound(dive.maxDepthM, 1),
@@ -301,9 +306,13 @@ export function analyzeDive(dive: Dive, lang: Lang = "en"): DiveAnalysis {
     gases,
     alarms,
     score: 100,
+    // Without a profile these came out as zeros, which read as a perfect ascent and a missed stop.
+    ...(profile
+      ? {}
+      : { maxAscentRateMMin: null, avgAscentRateMMin: null, fastAscentSeconds: null, maxDescentRateMMin: null, cnsPercent: null, otu: null, safetyStopS: null, score: null, noProfile: true as const }),
   };
-  const findings = diveFindings(metrics, lang, !dive.manual);
-  metrics.score = score(findings);
+  const findings = diveFindings(metrics, lang);
+  if (profile) metrics.score = score(findings);
   return { metrics, findings };
 }
 
@@ -369,14 +378,14 @@ const numbers = (lang: Lang) =>
 
 type FindingKey = keyof Messages["finding"];
 
-function diveFindings(m: DiveMetrics, lang: Lang, profile = true): Finding[] {
+function diveFindings(m: DiveMetrics, lang: Lang): Finding[] {
   const out: Finding[] = [];
   const { f, fixed0 } = numbers(lang);
   const add = (severity: Severity, key: FindingKey, params: Params = {}) =>
     out.push({ severity, title: translate(lang, `finding.${key}.title`), detail: translate(lang, `finding.${key}.detail`, params) });
 
-  // A dive logged by hand has no profile: its ascent, stops and descent can't be judged.
-  if (!profile) add("info", "noProfile");
+  // Without a profile the ascent, stops and descent can't be judged.
+  if (m.maxAscentRateMMin === null || m.fastAscentSeconds === null || m.safetyStopS === null) add("info", "noProfile");
   else {
     if (m.maxAscentRateMMin > ASCENT_CRIT_M_MIN) {
       add("critical", "veryFastAscent", { rate: f(m.maxAscentRateMMin), limit: fixed0(ASCENT_WARN_M_MIN) });
@@ -412,7 +421,9 @@ function diveFindings(m: DiveMetrics, lang: Lang, profile = true): Finding[] {
   }
   if (m.minPpo2 !== null && m.minPpo2 < PPO2_HYPOXIC) add("critical", "hypoxic", { ppo2: f(m.minPpo2) });
 
-  if (m.cnsPercent >= 80) add("critical", "cnsVeryHigh", { cns: f(m.cnsPercent) });
+  if (m.cnsPercent === null) {
+    // not known
+  } else if (m.cnsPercent >= 80) add("critical", "cnsVeryHigh", { cns: f(m.cnsPercent) });
   else if (m.cnsPercent >= 50) add("warning", "cnsElevated", { cns: f(m.cnsPercent) });
 
   if (m.maxEndM !== null && m.maxEndM > END_LIMIT_M) add("warning", "endHigh", { end: f(m.maxEndM) });
@@ -438,9 +449,9 @@ function diveFindings(m: DiveMetrics, lang: Lang, profile = true): Finding[] {
     else if (m.minNdlMin <= NDL_INFO_MIN) add("info", "nearNdl", { ndl: f(m.minNdlMin) });
   }
 
-  if (profile && m.sawtoothCount >= 3) add("warning", "sawtooth", { n: m.sawtoothCount });
+  if (!m.noProfile && m.sawtoothCount >= 3) add("warning", "sawtooth", { n: m.sawtoothCount });
 
-  if (profile && m.maxDescentRateMMin > 30) add("info", "fastDescent", { rate: f(m.maxDescentRateMMin) });
+  if (m.maxDescentRateMMin !== null && m.maxDescentRateMMin > 30) add("info", "fastDescent", { rate: f(m.maxDescentRateMMin) });
 
   for (const alarm of m.alarms) add("warning", "alarm", { alarm });
 

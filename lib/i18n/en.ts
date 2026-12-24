@@ -31,7 +31,7 @@ export const en = {
       title: "Last metres too fast",
       detail: "From 3 m to the surface at {rate} m/min. Take about a minute for the last 3 m: the pressure changes most there.",
     },
-    noProfile: { title: "Logged by hand", detail: "No profile from a dive computer, so the ascent, the stops and the descent can't be checked. Depth, time and gas are." },
+    noProfile: { title: "No profile", detail: "Without a profile from a dive computer the ascent, the stops and the descent can't be checked, so the dive gets no score. Depth, time and gas are checked." },
     controlledAscent: { title: "Controlled ascent", detail: "Ascent rate stayed within limits (peak {rate} m/min)." },
     ceilingViolated: {
       title: "Deco ceiling violated",
@@ -279,6 +279,7 @@ export const en = {
       "<b>Can't reach your log right now</b> (DiveDeck isn't running, or no connection to where it is kept). Showing what was kept at {when}; changes can't be saved until it's back.",
   },
   tiles: {
+    noScoreYet: "from a dive with a profile",
     summary: "Summary",
     dives: "Dives",
     since: "since {date}",
@@ -335,6 +336,7 @@ export const en = {
   severity: { critical: "Critical", warning: "Warning", info: "Note", good: "Good" },
   findings: { none: "No findings for this dive." },
   diveList: {
+    noScore: "No score",
     sortBy: "Sort",
     sort: { seq: "Dive", site: "Site", depth: "Depth", time: "Time", score: "Score" },
     col: { date: "Date", gas: "Gas" },
@@ -416,6 +418,8 @@ export const en = {
     deco: "Decompression",
     yes: "yes",
     noBreaches: "no ceiling breaches or alarms",
+    noScore: "No score: this dive has no profile to check.",
+    notMeasured: "not measured: no profile",
   },
   charts: {
     safetyStopShort: "Safety stop",
@@ -1566,6 +1570,8 @@ export const en = {
     rmvNone: "no RMV in your log yet: fill in tank sizes",
     useBottom: "Use your RMV at the bottom ({rmv} L/min)",
     badGas: "Can't read this gas: write air, EAN32 or Tx 18/45.",
+    outside: "{field}: a number from {min} to {max}, please.",
+    fixFields: "Fix the field marked above to see the plan.",
     fillIn: "Fill in the depth, the tank, the start pressure and your RMV.",
     gasPlan: "Gas",
     rockBottom: "Rock bottom",
@@ -1585,6 +1591,7 @@ export const en = {
       ppo2Unsafe: "ppO2 {ppo2} bar is over 1.6: this gas doesn't go to {depth} m.",
       ppo2High: "ppO2 {ppo2} bar is over 1.4: stay shallower or take a leaner mix.",
       notEnoughGas: "{start} bar doesn't even cover the rock bottom of {rb} bar: take a bigger tank or plan shallower.",
+      noBottomTime: "{start} bar leaves no time at {depth} m once the rock bottom is kept: take a bigger tank or plan shallower.",
       narcosis: "END {end} m: expect narcosis. Keep the tasks simple and the plan short.",
     },
     fromLog: "From your log",
