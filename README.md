@@ -59,7 +59,8 @@ gas plan can all be read and changed there, and both sides are merged.
   details, or by the kinds of dive you use.
 - **Dive sites** (*Sites*): one entry per site, built from the log (spellings that differ
   only in case, accents or spaces are one site), with every dive there, its water, stars, dive centres
-  and what you saw, on an OpenStreetMap map. Rename a site, or merge two names, on every dive at once.
+  and what you saw, on an OpenStreetMap map that stays readable
+  offline once seen. Rename a site, or merge two names, on every dive at once.
 - **Cards & documents:** your name, the dives before DiveDeck, your certification cards and documents
   (dive medical, insurance, nitrox card with their expiry). Print it or save it as a PDF for a dive
   centre. A dive deeper than your cards allow says so.
@@ -74,6 +75,10 @@ gas plan can all be read and changed there, and both sides are merged.
 | Dive log |
 |---|
 | ![The dive log: dives with profile thumbnails, scores, search and filters](docs/screenshots/dive-log.png) |
+
+| Dive sites | Cards & documents |
+|---|---|
+| ![The Sites page: the diver's sites on a map, each with its dives](docs/screenshots/sites.png) | ![Cards & documents: experience, certification cards, documents and the next course](docs/screenshots/cards.png) |
 
 ### After a dive
 
@@ -101,7 +106,7 @@ are filled in), *Memories* and *Details* (site, buddy, tank, gas, notes).
 
 | How it went, and the lead |
 |---|
-| ![A dive's How it went tab: warmth, current, visibility, kind of dive, skills, and the Lead card with the set, lead carried, feel and water](docs/screenshots/how-it-went.png) |
+| ![A dive's How it went tab: the Lead card with the set, lead carried, feel and water, then warmth, current, visibility, the site's stars and the dive centre](docs/screenshots/how-it-went.png) |
 
 ### Analysis
 
@@ -209,17 +214,19 @@ cards.
   (OpenStreetMap plus the shop's own list) and proposes the ones that suit your log. You choose on the
   trip's page; only then does it research them (conditions for your dates, depths, what it takes,
   boat time, fees), each fact with its source, plus the sea's forecast within 16 days of the dive.
-- **The trip's page:** to sort out before you go (the companion's and your own to-dos), the break
-  before it, what keeps coming back, your gas plan, the hours from the last dive to the flight against
-  DAN's guidance, and the dive days with each card's verdict and preparation.
-- **Ready to go:** documents checked against the trip's last day, gear service due before it ends,
+- **The trip's page** has tabs. *Dives*: the break before the trip, what keeps coming back, your gas
+  plan, the hours from the last dive to the flight against DAN's guidance, and the dive days with each
+  card's verdict and preparation. *Ready to go*, *Packing* and *Sites and notes* hold the rest, and a
+  dot shows where something is still to sort out.
+- **Ready to go:** the companion's and your own to-dos, documents checked against the trip's
+  last day, gear service due before it ends,
   each suit against the water temperature (from how it felt before), a packing list from your set
   plus what the cards ask for (SMB, torch, nitrox card), and an emergency card (nearest chamber,
   DAN's line, local number) researched by your companion. All of it is on the phone, offline.
 
 | A trip | A trip added here |
 |---|---|
-| ![A trip's page: to sort out, the checks before you go, and Ready to go with documents, service, suit and packing list](docs/screenshots/trip.png) | ![The trip form: name, dates, flight home and two planned dives](docs/screenshots/trip-form.png) |
+| ![A trip's page: its tabs, the break before, gas plan and flying after diving, and the dive days with each card's verdict](docs/screenshots/trip.png) | ![The trip form: name, dates, flight home and two planned dives](docs/screenshots/trip-form.png) |
 
 ### The app
 
@@ -231,8 +238,9 @@ cards.
 - **English, Polish or Spanish** (*Settings → Language*); findings, progress notes, trip preparation
   and the lead estimate follow it. The MCP server keeps English; your companion answers in the
   language you write in.
-- **Metric or imperial** (m, bar, °C, L or ft, psi, °F, cu ft) for the figures the pages show, the plan and a dive added by
-  hand, where a tank can be named (AL80, HP100…). The texts of the analysis stay metric.
+- **Metric or imperial** (m, bar, °C, L or ft, psi, °F, cu ft) for the figures the pages show, the plan
+  and a dive added by hand, where a tank can be named (AL80, HP100…). The texts of the analysis stay
+  metric.
 - **Light or dark,** by the system or chosen in *Settings → Appearance*.
 - **Live:** changes from your companion appear within seconds; every command has a copy button; saving a
   value for several dives can be undone.
@@ -240,7 +248,7 @@ cards.
 - **Offline:** pages and dives you opened stay readable when the log can't be reached, and catch up
   once it is back.
 - **Get started** on the dashboard until the first steps are done: where the log lives, the first
-  dives, and connecting your companion.
+  dives, and connecting your companion. Once there are dives, what is left is one line at the end.
 
 | Dark mode |
 |---|
@@ -408,7 +416,7 @@ looks the same on both. It needs Android 8.0 or newer.
 
 | Dashboard | How it went | A trip | Plan, in dark mode |
 |---|---|---|---|
-| ![The phone app's dashboard: what needs attention, trips and the latest dive](docs/screenshots/phone.png) | ![A dive's How it went tab on the phone](docs/screenshots/phone-dive.png) | ![A trip on the phone: to sort out and the checks before you go](docs/screenshots/phone-trip.png) | ![The Plan screen on the phone in dark mode, with the trips' next dives to pick from](docs/screenshots/phone-dark.png) |
+| ![The phone app's dashboard: what needs attention, trips and the latest dive](docs/screenshots/phone.png) | ![A dive's How it went tab on the phone](docs/screenshots/phone-dive.png) | ![A trip on the phone: its tabs, the break before, gas plan and flying after diving](docs/screenshots/phone-trip.png) | ![The Plan screen on the phone in dark mode, with the trips' next dives to pick from](docs/screenshots/phone-dark.png) |
 
 - **Getting your log onto the phone:** DiveDeck keeps one file for the phone up to date in its
   folder: `phone/DiveDeck.divedeck.json` (on Google Drive *My Drive › DiveDeck › phone*, in OneDrive
@@ -422,8 +430,9 @@ looks the same on both. It needs Android 8.0 or newer.
   its bin, dives logged by hand, a dive's analysis, how it went, memories, details and earlier
   versions, *Plan*, trips (adding one, to-dos, sites, packing, dive cards), gear and sets, dive sites,
   cards and documents, and the year. All of it can be changed on the phone, offline;
-  only the weather and sea conditions need the internet, and the site map until you have seen it once. *Your file* also exports
-  the log (CSV, UDDF) and sets the language, light or dark, the units and boat mode.
+  only the weather and sea conditions need the internet, and the site map until you have seen it once.
+  *Your file* also exports the log (CSV, UDDF); *Settings* has the language, light or dark, the units,
+  the reminders and boat mode.
 - **Without AI, on the phone:** an automatic debrief written from the numbers stands in until your
   companion's comes from the PC. **Ask Claude** shares a question with a dive's figures (or the
   log's) as text to the Claude app; the buddy and your notes only when you tick them.
@@ -433,7 +442,6 @@ looks the same on both. It needs Android 8.0 or newer.
   service 14 days ahead, a document a month before it runs out, and a trip with things still to do. The
   phone works them out itself, also offline; Android may show one up to an hour late.
 - **Cards & documents as a PDF:** *Print or save as PDF* opens Android's print window.
-- **Without a PC,** the phone's copy on Google Drive holds its bin and the earlier versions too.
 - **Back to the PC:** **Send to PC** shares one `.divedeck.json` file (Google Drive, Gmail, Quick
   Share…) with the original files and your changes: drop it on the PC's Import page. Changes made on
   both sides are merged field by field, and where both changed the same thing the later one stays.
@@ -442,8 +450,8 @@ looks the same on both. It needs Android 8.0 or newer.
 - **Keep the app and the PC in step:** a file from a newer DiveDeck asks for the newer app, and the
   other way round.
 
-What stays on the PC: your companion (debriefs, trip preparation, looking for dive sites), storage
-and settings.
+What stays on the PC: your companion (debriefs, trip preparation, looking for dive sites) and choosing
+where the log is stored.
 
 To build it you need JDK 21 and Android Studio (SDK with Android 17, API 37, and an emulator). Start an
 emulator or connect a phone with USB debugging, then:
@@ -489,7 +497,8 @@ shown on request, on this computer only, and hides after 3 minutes.
 own log in *My Drive › DiveDeck › phone › from-phone.divedeck.json* and updates it after each change.
 A new phone connected to the same account offers to restore it. A phone never writes over another
 log's copy: it offers to join the two first. When DiveDeck on a PC starts using that Google Drive, it
-takes the copy in like anything else the phone sends. Dives in the phone's bin aren't in the copy.
+takes the copy in like anything else the phone sends. The copy also holds the phone's bin and the
+earlier versions of what you filled in, which a new phone gets back.
 
 **Your own build, with your Google Drive already in it ("for me").** `bun run android:release` carries no key or
 credential at all. `bun run android:me` builds the same signed release for your own phone with the
@@ -546,6 +555,8 @@ DiveDeck is a **personal, local app**:
   Google Drive there again. They are never synced to OneDrive or Google Drive, and Settings only
   shows a key's last four characters. With a subscription no key is stored at all.
 - Google Drive access is limited to the files the app created (`drive.file`).
+- The phone app asks before it imports a file another app hands it, and asks for the camera and for
+  notifications only when you use them. Its reminders are worked out on the phone.
 
 Do not expose the app to the internet as it is.
 
@@ -579,7 +590,8 @@ lib/
   weighting.ts   the lead for a set in a water: every part's buoyancy, corrected by your dives
   gearService.ts, kitReminders.ts   service due; gear and documents running out
   usualTank.ts   the one tank every gas plan counts with
-  gasPlan.ts     rock bottom, the turn, gas at depth, ppO2/MOD; your RMV from real dives
+  gasPlan.ts, twoDives.ts   rock bottom, the turn, gas at depth, ppO2/MOD, your RMV from real dives; a
+                 second dive that day
   prep.ts        getting ready for a planned dive: experience, gas plan, ppO2/MOD, recurring problems
   trip.ts, ownTrip.ts   a trip's dive cards with the preparation, to-dos and the logged dives; a trip
                  added here, without TripDeck
@@ -590,9 +602,12 @@ lib/
   views.ts       what the pages show: the log, totals, trends, to-do list, profile thumbnails; one dive
   providers.ts   how the companion runs: Claude Code, Codex, or a Claude or ChatGPT API key
   exportFile.ts, phoneDives.ts, phoneEdits.ts   the phone's file; dives and changes made on the phone
+  phoneCopy.ts, phoneNotices.ts   a phone's own copy on Google Drive; what the phone reminds of
+  driveSignIn.ts Google's sign-in, the parts the PC and the phone share
   claudeText.ts  a dive or the log as text, for asking the Claude app on the phone
   phoneLog.ts, phoneChanges.ts, phoneSync.ts, merge3.ts   the log on the phone, and merging it with the PC's
   logExport.ts   the log as CSV or one UDDF file
+  diveSearch.ts, errorText.ts   what a dive is found by; error messages in the diver's language
   format.ts, units.ts, measure.ts, py.ts, sha256.ts   formatting; SI units; metric or imperial;
                  Python-compatible rounding; SHA-256
   theme.ts       light, dark or the system's
@@ -622,11 +637,13 @@ app/             the web app (Next.js): dashboard, dive log, a dive, plan, trips
                  logbook (Cards & documents), year, import, companion, settings; api/
 components/      shared pieces: charts (LineChart, ProfileCharts, Sparkline), the dive page's cards,
                  DetailsForm, DiveLead, gear/ (balance, result, dives behind the lead), PlanScreen,
-                 AttentionStrip, CopyPrevious, TripForm, Trip*; most are shared with the phone app
+                 AttentionStrip, CopyPrevious, SiteMap, TripForm, Trip*; most are shared with the phone app;
+                 kept.ts (what was typed), mapTiles.ts (map tiles kept once seen)
 mobile/
   src/           the Android app (Vite + React): App.tsx; screens/ the phone's own (welcome, home, Your
                  file, Ask Claude), the rest are app/'s pages; server/ answers their API requests on the
-                 phone; log.ts the log kept there; shell.ts (boat mode, back button, pull to refresh)
+                 phone; log.ts the log kept there; shell.ts (boat mode, back button, pull to refresh);
+                 drive.ts Google Drive; notices.ts reminders; tools.ts printing and files from other apps
   android/       Capacitor's Android project (capacitor.config.ts at the repo root)
   scripts/       launcher icons and splash screens; debug install, signed release and the release key
 scripts/         migrate-from-python.ts, export-golden.ts, screenshots.ts
