@@ -265,6 +265,12 @@ async function devtools(exe: string, profile: string) {
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const evaluate = (page: { send: (method: string, params?: Record<string, unknown>) => Promise<unknown> }, expression: string) => page.send("Runtime.evaluate", { expression });
+/** Runs a function of the page with a value handed over as data, never written into the code. */
+async function call(page: Parameters<typeof evaluate>[0], functionDeclaration: string, value: string) {
+  const { result } = (await evaluate(page, "window")) as { result: { objectId: string } };
+  const { exceptionDetails } = (await page.send("Runtime.callFunctionOn", { objectId: result.objectId, functionDeclaration, arguments: [{ value }] })) as { exceptionDetails?: { exception?: { description?: string }; text: string } };
+  if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
+}
 
 async function shoot() {
   const env = { ...process.env, DIVEDECK_HOME: HOME, DIVEDECK_SECRET_STORE: "off", PORT: String(PORT) };
@@ -292,7 +298,7 @@ async function shoot() {
       // The phone app has its data at hand; the web app compiles and asks for it.
       await wait(s.file.startsWith("phone") ? 2500 : 6000);
       if (s.press) {
-        await evaluate(page, `[...document.querySelectorAll("button")].find((b) => b.textContent.trim() === ${JSON.stringify(s.press)}).click()`);
+        await call(page, '(label) => [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === label).click()', s.press);
         await wait(1000);
       }
       const { data } = (await page.send("Page.captureScreenshot", { format: "png" })) as { data: string };
@@ -323,7 +329,7 @@ async function shoot() {
     const { nodeId } = (await page.send("DOM.querySelector", { nodeId: root.nodeId, selector: "input[type=file]" })) as { nodeId: number };
     await page.send("DOM.setFileInputFiles", { nodeId, files: [file] });
     await wait(3000);
-    for (const s of PHONE_SHOTS) await take(s, () => evaluate(page, `location.hash = ${JSON.stringify(s.url.replace("{latest}", latest))}`));
+    for (const s of PHONE_SHOTS) await take(s, () => call(page, "(hash) => { location.hash = hash; }", s.url.replace("{latest}", latest)));
   } finally {
     page.close();
     for (const server of [phone, args.has("--keep") ? null : app]) {
