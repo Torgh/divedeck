@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import { rich } from "@/lib/i18n/rich";
 import { useT } from "@/lib/i18n/useLang";
 import { Command } from "./Command";
@@ -31,7 +31,7 @@ type Storage = { active: "local" | "onedrive" | "google"; location: string };
  * The first steps, on the dashboard until they are done or dismissed: where the log lives, the
  * first dives, and a companion that can reach them. Each step says whether it is done.
  */
-export function GetStarted({ dives, onImported }: { dives: number; onImported: () => void }) {
+export function GetStarted({ dives, onImported, hidden = null }: { dives: number; onImported: () => void; /** Shown instead once the steps are hidden. */ hidden?: ReactNode }) {
   const { settings } = useSettings();
   const t = useT();
   const [storage, setStorage] = useState<Storage | null>(null);
@@ -50,7 +50,7 @@ export function GetStarted({ dives, onImported }: { dives: number; onImported: (
   const app = settings.provider === "codex" ? settings.apps.codex : settings.apps.claudeCode;
   const connected = provider.usesApi ? !!provider.key : app.runs === "typescript";
   const steps = [true, dives > 0, connected];
-  if (dismissed || steps.every(Boolean)) return null;
+  if (dismissed || steps.every(Boolean)) return hidden;
 
   function dismiss() {
     try {

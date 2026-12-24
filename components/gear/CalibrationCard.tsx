@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { useState } from "react";
+import { FoldCard } from "@/components/FoldCard";
 import { useUnits } from "@/components/Units";
 import { api } from "@/components/useLive";
 import { formatDate } from "@/lib/format";
@@ -30,8 +31,7 @@ export function CalibrationCard({ estimate, onSaved }: { estimate: WeightingEsti
   }
 
   return (
-    <section className="card" aria-labelledby="calib-h">
-      <h2 id="calib-h">{t("gear.calib.title")}</h2>
+    <FoldCard id="calib-h" title={t("gear.calib.title")}>
       <p className="secondary" style={{ fontSize: "0.9rem" }}>
         {t("gear.calib.help")}
       </p>
@@ -52,7 +52,9 @@ export function CalibrationCard({ estimate, onSaved }: { estimate: WeightingEsti
               return (
                 <tr key={d.id} className={d.ignored ? "ignored" : undefined}>
                   <td>
-                    <Link href={`/dives/${d.id}`}>{label}</Link>
+                    <Link href={`/dives/${d.id}`} title={label} style={{ whiteSpace: "nowrap" }}>
+                      {formatDate(d.start, false, lang)}
+                    </Link>
                     <span className="muted" style={{ fontSize: "0.85rem" }}>
                       {" · "}
                       {[t(`water.name.${d.water}`), d.sameSet ? null : t("gear.calib.otherSet", { set: d.set.name })].filter(Boolean).join(" · ")}
@@ -64,13 +66,15 @@ export function CalibrationCard({ estimate, onSaved }: { estimate: WeightingEsti
                     <strong>{show("weight", d.suggestsKg)}</strong>
                   </td>
                   <td className="num">
-                    <input
+                    <label className="tap">
+                      <input
                       type="checkbox"
                       checked={!d.ignored}
                       disabled={busy !== null}
                       aria-label={t("gear.calib.countAria", { dive: label })}
                       onChange={(e) => void count(d.id, e.target.checked)}
-                    />
+                      />
+                    </label>
                   </td>
                 </tr>
               );
@@ -84,6 +88,6 @@ export function CalibrationCard({ estimate, onSaved }: { estimate: WeightingEsti
           {failure}
         </span>
       )}
-    </section>
+    </FoldCard>
   );
 }

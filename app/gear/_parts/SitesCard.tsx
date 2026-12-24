@@ -1,3 +1,4 @@
+import { FoldCard } from "@/components/FoldCard";
 import { type Water, WATERS } from "@/lib/kit";
 import { type Data, Failure, useSave } from "@/components/gear/shared";
 import { useT } from "@/lib/i18n/useLang";
@@ -11,10 +12,7 @@ export function SitesCard({ data, onSaved }: { data: Data; onSaved: () => void }
     if (await save({ sites: [{ name, water: waterAt(name) === water ? null : water }] })) onSaved();
   }
   return (
-    <section className="card stack" aria-labelledby="sites-h">
-      <h2 id="sites-h" style={{ margin: 0 }}>
-        {t("gearPage.sitesTitle")}
-      </h2>
+    <FoldCard id="sites-h" title={t("gearPage.sitesTitle")}>
       <p className="muted" style={{ margin: 0 }}>
         {t("gearPage.sitesHelp")}
       </p>
@@ -37,6 +35,6 @@ export function SitesCard({ data, onSaved }: { data: Data; onSaved: () => void }
         </ul>
       )}
       <Failure text={failure} />
-    </section>
+    </FoldCard>
   );
 }

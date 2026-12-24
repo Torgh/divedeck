@@ -37,6 +37,8 @@ export const MORE_GROUPS: { label: Key; links: typeof LINKS }[] = [
   },
 ];
 const MORE_LINKS = MORE_GROUPS.flatMap((g) => g.links);
+/** Every page of the menu. */
+export const ALL_LINKS = [...LINKS, ...MORE_LINKS];
 
 type Storage = { active: "local" | "onedrive" | "google"; location: string };
 

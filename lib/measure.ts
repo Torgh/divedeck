@@ -65,13 +65,14 @@ export function formatRange(
   max: number | null | undefined,
   system: UnitSystem,
   number: (value: number, digits: number) => string,
+  words: { to: (value: string) => string; from: (value: string) => string } = { to: (v) => `to ${v}`, from: (v) => `from ${v}` },
 ): string | null {
   const known = (v: number | null | undefined): v is number => v !== null && v !== undefined && Number.isFinite(v);
   const digits = digitsFor(quantity, system, 0);
   const text = (v: number) => number(convert(quantity, v, system), digits);
   const unit = unitOf(quantity, system);
   if (known(min) && known(max)) return min === max ? `${text(max)} ${unit}` : `${text(min)}–${text(max)} ${unit}`;
-  if (known(max)) return `to ${text(max)} ${unit}`;
-  if (known(min)) return `from ${text(min)} ${unit}`;
+  if (known(max)) return words.to(`${text(max)} ${unit}`);
+  if (known(min)) return words.from(`${text(min)} ${unit}`);
   return null;
 }

@@ -32,6 +32,8 @@ export interface DiveRow {
   seq: number;
   start: string | null;
   site: string | null;
+  location: string | null;
+  buddy: string | null;
   maxDepthM: number;
   durationMin: number;
   rmvLMin: number | null;
@@ -116,6 +118,8 @@ export function logView(records: DiveRecord[], lang: Lang = "en"): LogView {
       seq: i + 1,
       start: dive.start,
       site: dive.site,
+      location: dive.location,
+      buddy: r.details.buddy ?? null,
       maxDepthM: m.maxDepthM,
       durationMin: m.durationMin,
       rmvLMin: m.rmvLMin,

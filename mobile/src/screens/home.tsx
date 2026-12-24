@@ -64,8 +64,13 @@ export function Home({ dives, onPhone, signIn, onReconnect, reconnecting, now }:
       {latest ? (
         <FinishDive dive={latest} seq={dives.length} now={now} />
       ) : (
-        <EmptyState title={t("phone.noDivesTitle")} action={<a className="button primary" href="#/file">{t("phone.importUddf")}</a>}>
-          {t("phone.noDives")}
+        <EmptyState title={t("phone.noDivesTitle")} action={
+            <>
+              <a className="button primary" href="#/dives/new">{t("manual.title")}</a>
+              <a className="button" href="#/file">{t("phone.importUddf")}</a>
+            </>
+          }>
+          {t("log.emptyPhone")}
         </EmptyState>
       )}
       {/* Left open overnight, it starts again on the new day. */}

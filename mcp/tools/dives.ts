@@ -8,7 +8,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import { DESCRIPTIONS, snakeKeys, diveAnalysis, diveGear, diveProfile, listDives, overview, progressTrend } from "../../lib/coach";
-import { manualDive } from "../../lib/manualDive";
+import { manualDive, refuseFuture } from "../../lib/manualDive";
 import { siteCatalogue } from "../../lib/siteCatalogue";
 import { renameSite } from "../../lib/server/siteRename";
 import { fillInNewDives } from "../../lib/server/newDives";
@@ -354,6 +354,7 @@ export function registerDiveTools(server: McpServer) {
     }) => {
       const gas = args.gas?.trim() ? parseGas(args.gas) : undefined;
       if (gas === null) throw new Error(`Can't read the gas "${args.gas}". Write it like air, EAN32 or Tx 18/45.`);
+      refuseFuture(args.start, new Date().toISOString());
       const record = await store().addManual(
         manualDive(
           {

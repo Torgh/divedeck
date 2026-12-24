@@ -1,6 +1,6 @@
 import { drillsToPractise } from "@/lib/drills";
 import { z } from "zod";
-import { manualDive } from "@/lib/manualDive";
+import { manualDive, refuseFuture, sameTimeDive } from "@/lib/manualDive";
 import { parseGas } from "@/lib/record";
 import { DiveStore } from "@/lib/server/diveStore";
 import { assertLocal, handle, HttpError, langOf, readBody } from "@/lib/server/http";
@@ -34,14 +34,22 @@ const manual = z.object({
   location: text,
   buddy: text,
   notes: text,
+  /** Add it although another dive is at the same time. */
+  anyway: z.boolean().optional(),
 });
 
 /** Adds a dive logged by hand, without a dive computer's file. */
 export const POST = handle(async (req) => {
   assertLocal(req);
-  const { gas: gasText, ...input } = await readBody(req, manual);
+  const { gas: gasText, anyway, ...input } = await readBody(req, manual);
   const gas = gasText?.trim() ? parseGas(gasText) : undefined;
   if (gas === null) throw new HttpError(400, `Can't read the gas "${gasText}". Write it like air, EAN32 or Tx 18/45.`);
-  const record = await new DiveStore().addManual(manualDive({ ...input, ...(gas ? { gas } : {}) }, new Date().toISOString()));
+  const store = new DiveStore();
+  const at = new Date().toISOString();
+  refuseFuture(input.start, at);
+  const made = manualDive({ ...input, ...(gas ? { gas } : {}) }, at);
+  const same = anyway ? null : sameTimeDive(await store.list(), input);
+  if (same !== null) throw new HttpError(409, `There is a dive at that time already: #${same}.`);
+  const record = await store.addManual(made);
   return { id: record.id };
 });

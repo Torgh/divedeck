@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icons";
 import { Glyph } from "@/components/NavIcons";
 import { UnitsProvider } from "@/components/Units";
+import { errorText } from "@/lib/errorText";
 import { readExport } from "@/lib/exportFile";
 import { formatShortDate, localTime } from "@/lib/format";
 import type { Key } from "@/lib/i18n";
@@ -17,7 +18,7 @@ import { ScreenError } from "./ScreenError";
 import { Home } from "./screens/home";
 import { Welcome } from "./screens/welcome";
 import { shareFile } from "./share";
-import { PULL_PX, useBackButton, useBoatMode, useInScreenLinks, usePhoneUnits, usePullToRefresh, useScrollToPlace, useSystemBars } from "./shell";
+import { PULL_PX, useBackButton, useBoatMode, useInScreenLinks, useKeepPlace, usePhoneUnits, usePullToRefresh, useScrollToPlace, useSystemBars } from "./shell";
 import { go, useHashPath } from "./useHashPath";
 
 // The home screen comes with the app; the others load when first opened, so the app starts on less
@@ -37,6 +38,7 @@ const TripPage = lazy(() => import("@/app/trips/[id]/page"));
 const Gear = lazy(() => import("@/app/gear/page"));
 const Sites = lazy(() => import("@/app/sites/page"));
 const Logbook = lazy(() => import("@/app/logbook/page"));
+const NotFound = lazy(() => import("@/app/not-found"));
 const Year = lazy(() => import("@/app/year/page"));
 
 interface NavLink {
@@ -117,6 +119,7 @@ export function App() {
   const loaded = log !== undefined;
 
   useBackButton(path, () => setNow(new Date()));
+  useKeepPlace(path);
   useScrollToPlace(path, anchor);
   useInScreenLinks();
   useSystemBars();
@@ -287,7 +290,7 @@ export function App() {
       // One new dive: straight to how it went (lead, how it felt) while it is fresh.
       go(fresh.length === 1 ? `/dives/${fresh[0].id}#went` : "/dives");
     } catch (e) {
-      setNotice(e instanceof SyntaxError ? t("phone.badJson") : (e as Error).message, "warn");
+      setNotice(e instanceof SyntaxError ? t("phone.badJson") : errorText((e as Error).message, lang), "warn");
     }
   }
 
@@ -418,6 +421,7 @@ export function App() {
         onForget={forget}
       />
     );
+  else if (path !== "/") screen = <NotFound />;
   else screen = <Home dives={log.content.dives} onPhone={log.phoneOnly.size} signIn={!!drive && !!driveState.signIn} onReconnect={onReconnect} reconnecting={waitingGoogle} now={now} />;
 
   // What the PC still has to get: the diver's own build sends it by itself.

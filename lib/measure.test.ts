@@ -40,6 +40,7 @@ describe("formatRange", () => {
   it("says which end is known, or nothing", () => {
     expect(formatRange("depth", undefined, 35, "metric", number)).toBe("to 35 m");
     expect(formatRange("depth", 5, null, "metric", number)).toBe("from 5 m");
+    expect(formatRange("depth", undefined, 35, "metric", number, { to: (v) => `do ${v}`, from: (v) => `od ${v}` })).toBe("do 35 m");
     expect(formatRange("depth", undefined, undefined, "metric", number)).toBeNull();
     expect(formatRange("depth", Number.NaN, undefined, "metric", number)).toBeNull();
   });

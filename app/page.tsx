@@ -15,6 +15,7 @@ import { onPhone } from "@/components/phone";
 import { api, useLive } from "@/components/useLive";
 import { localNow, OnTripNow } from "@/components/OnTripNow";
 import { AttentionStrip } from "@/components/AttentionStrip";
+import { TREND_MIN_DEPTH_M } from "@/lib/analysis";
 import { attentionItems } from "@/lib/attention";
 import { ClockCheck } from "@/components/ClockCheck";
 import type { ClockFinding } from "@/lib/clockCheck";
@@ -70,10 +71,14 @@ function UpcomingTrips() {
 
 /** During a trip (or the day before it): today's or tomorrow's dives, at the top. */
 /** Flying after diving, days in a row, and what the last day's dives still miss. */
-function TripNow() {
+function TripNow({ latest }: { latest: string }) {
   const [now] = useState(() => localNow());
   const { data } = useLive<{ version: string; noFly: NoFly | null; streak: ReturnType<typeof diveStreak>; toFill: ReturnType<typeof stillToFill> }>(`/api/dives/today?now=${now}`);
-  return data ? <OnTripNow noFly={data.noFly} streak={data.streak} toFill={data.toFill} diveHref={(id) => `/dives/${id}#went`} /> : null;
+  const trips = useLive<{ version: string; trips: TripRow[] }>("/api/trips").data?.trips;
+  if (!data || !trips) return null;
+  // On the phone the latest dive has its own card on top (mobile/src/screens/home.tsx).
+  const toFill = onPhone() ? data.toFill.filter((d) => d.id !== latest) : data.toFill;
+  return <OnTripNow noFly={data.noFly} streak={data.streak} toFill={toFill} onTrip={trips.some((x) => x.when === "now")} diveHref={(id) => `/dives/${id}#went`} />;
 }
 
 function DiveDay() {
@@ -526,17 +531,19 @@ export default function Dashboard() {
     return (
       <div className="stack">
         {head}
-        <GetStarted dives={0} onImported={reload} />
+        <GetStarted dives={0} onImported={reload} hidden={<div className="notice">{rich(t("dash.empty"), { a: (s) => <Link href="/import">{s}</Link> })}</div>} />
         <UpcomingTrips />
-        <div className="notice">
-          {rich(t("dash.empty"), { a: (s) => <Link href="/import">{s}</Link> })}
-        </div>
         <p className="muted">{t("dash.dataFolder", { folder: data.dataFolder })}</p>
       </div>
     );
   }
   const { dives } = data;
-  const missing = data.todos.filter((todo) => todo.kind !== "review");
+  const latest = dives[dives.length - 1];
+  // The first dives: the page is short, so nothing is said twice (no line on the strip about a card in
+  // sight, no empty trends), and what the phone's own card on top asks for isn't asked again.
+  const few = dives.filter((d) => !d.leftOut && d.maxDepthM >= TREND_MIN_DEPTH_M).length < 3;
+  const askedOnTop = (todo: Todo) => phone && todo.kind !== "gas" && todo.dives.every((id) => id === latest.id) && (daysSince(latest.start, today) ?? 99) < 2;
+  const missing = data.todos.filter((todo) => todo.kind !== "review" && !askedOnTop(todo));
   const undebriefed = data.todos.find((todo) => todo.kind === "review");
   return (
     <div className={`stack wide-page ${loading ? "loading" : ""}`} style={{ gap: "1.25rem" }}>
@@ -547,18 +554,18 @@ export default function Dashboard() {
           dives,
           clock: data.clock,
           reminders: data.reminders,
-          todoDives: divesMissingData(data.todos),
-          daysSinceLastDive: daysSince(dives[dives.length - 1].start, today),
+          todoDives: few ? 0 : divesMissingData(data.todos),
+          daysSinceLastDive: daysSince(latest.start, today),
           refresherDays: REFRESHER_DAYS,
           drills: data.drills,
         })}
         href={(i) => (i.kind === "safety" ? `/dives/${i.id}` : i.kind === "clock" ? "#clock-h" : i.kind === "service" ? "/gear" : i.kind === "document" ? "/logbook#documents" : i.kind === "todos" ? "#todo-h" : "#goals-h")}
       />
-      <TripNow />
+      <TripNow latest={latest.id} />
       <DiveDay />
       <div className="dash-top">
         <UpcomingTrips />
-        <LatestDive dive={dives[dives.length - 1]} />
+        <LatestDive dive={latest} />
       </div>
       <SummaryTiles log={data} />
       <FewDives data={data} />
@@ -588,7 +595,7 @@ export default function Dashboard() {
 
       {undebriefed && <Debriefs todo={undebriefed} onSaved={reload} />}
 
-      <Progress data={data} />
+      {!few && <Progress data={data} />}
     </div>
   );
 }

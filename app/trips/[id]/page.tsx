@@ -8,6 +8,8 @@ import { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Icon } from "@/components/Icons";
+import { usePageTitle } from "@/components/LangAgent";
+import { LoadFailed } from "@/components/LoadFailed";
 import { TripForm } from "@/components/TripForm";
 import { TripPrepHint } from "@/components/TripPrepHint";
 import { BeforeYouGo, DiveDays, RecurringIssues, tripLine } from "@/components/TripPrep";
@@ -46,7 +48,8 @@ export default function TripPage() {
     // Only when the trip first shows: not again at midnight or after a save.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
-  if (error && !data) return <div className="error">{error}</div>;
+  usePageTitle(data?.name ?? null);
+  if (error && !data) return <LoadFailed error={error} back="/trips" />;
   if (!data) return <p className="muted">{t("trip.loading")}</p>;
 
   async function forget() {

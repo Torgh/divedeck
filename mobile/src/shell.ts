@@ -92,14 +92,81 @@ export function useBackButton(path: string, onResume: () => void) {
   }, []);
 }
 
-/** A new screen starts at its top, or at the place its address names. */
+/** How far down a screen was, kept with its entry in the history: a new entry has none, one gone back to has its own. */
+const keptPlace = () => (history.state as { y?: number } | null)?.y ?? 0;
+/** While a screen gone back to loads, its first short drafts must not overwrite the place kept. */
+let returning = false;
+/** The screen before this one, for the "‹ Log" links. */
+let before: string | null = null;
+
+/** Down to where the screen was left, once it is long enough again (its data loads after it opens). */
+function returnTo(y: number): () => void {
+  returning = true;
+  const giveUp = Date.now() + 2000;
+  const timer = setInterval(() => {
+    const there = document.documentElement.scrollHeight - window.innerHeight >= y;
+    if (!there && Date.now() < giveUp) return;
+    window.scrollTo(0, y);
+    done();
+  }, 30);
+  const done = () => {
+    clearInterval(timer);
+    window.removeEventListener("touchstart", done);
+    returning = false;
+  };
+  // The diver scrolls already: leave the screen where they take it.
+  window.addEventListener("touchstart", done, { passive: true });
+  return done;
+}
+
+/** Notes how far down each screen is, and turns a link back to the screen before into going back there. */
+export function useKeepPlace(path: string) {
+  useEffect(() => {
+    history.scrollRestoration = "manual";
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const note = () => {
+      clearTimeout(timer);
+      if (returning) return;
+      timer = setTimeout(() => history.replaceState({ ...(history.state as object | null), y: Math.round(window.scrollY) }, ""), 100);
+    };
+    // Left for another screen: what is still to be noted belongs to the one left.
+    const left = () => clearTimeout(timer);
+    const back = (e: MouseEvent) => {
+      const link = (e.target as Element).closest?.("a.back");
+      if (!link || link.getAttribute("href") !== `#${before}`) return;
+      e.preventDefault();
+      history.back();
+    };
+    window.addEventListener("scroll", note, { passive: true });
+    window.addEventListener("hashchange", left);
+    document.addEventListener("click", back);
+    return () => {
+      left();
+      window.removeEventListener("scroll", note);
+      window.removeEventListener("hashchange", left);
+      document.removeEventListener("click", back);
+    };
+  }, []);
+  useEffect(
+    () => () => {
+      before = path;
+    },
+    [path],
+  );
+}
+
+/** A new screen starts at its top, or at the place its address names; one gone back to, where it was left. */
 export function useScrollToPlace(path: string, anchor: string | null) {
   useEffect(() => {
     // Not `return window.scrollTo(…)`: newer WebViews (Chrome 159) answer it with a Promise, which React
     // then calls as the effect's cleanup on the next screen change, taking the whole app down.
     if (!anchor) {
-      window.scrollTo(0, 0);
-      return;
+      const place = keptPlace();
+      if (!place) {
+        window.scrollTo(0, 0);
+        return;
+      }
+      return returnTo(place);
     }
     // After the screen has laid out (its charts take a moment).
     const timer = setTimeout(() => document.getElementById(anchor)?.scrollIntoView({ block: "start" }), 250);

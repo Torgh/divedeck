@@ -18,7 +18,7 @@ export function LatestDive({ dive: d }: { dive: DiveRow }) {
       <span className="secondary figures">
         {[formatDate(d.start, true, lang), show("depth", d.maxDepthM), formatNumber(d.durationMin, 0, "min", lang), d.gases.join(", ") || null].filter(Boolean).join(" · ")}
       </span>
-      <Sparkline depths={d.sparkline} width={320} height={56} />
+      {d.sparkline.length > 1 && <Sparkline depths={d.sparkline} width={320} height={56} />}
       <div className="foot">
         <span className="row" style={{ gap: "var(--space-2)" }}>
           <StatusBadge severity={d.worstSeverity} />
