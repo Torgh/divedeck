@@ -79,6 +79,9 @@ export function settleUpgrades(): Promise<void> {
   return upgrades;
 }
 
+/** A record for a caller to change, sharing the profile: by far the largest part, and never changed in place. */
+const handOut = (r: DiveRecord): DiveRecord => ({ ...r, source: { ...r.source }, details: structuredClone(r.details), review: r.review && { ...r.review } });
+
 /** The newest record of each dive: a file can exist twice (a rename in progress, a OneDrive conflict copy). */
 function newestPerDive(records: DiveRecord[]): DiveRecord[] {
   const newest = new Map<string, DiveRecord>();
@@ -107,8 +110,9 @@ export class DiveStore {
     if (cached && cached.version === file.version) return cached.record;
     let record: DiveRecord | null = null;
     try {
-      const data = await this.backend.read("dives", file.name);
-      const json = data && JSON.parse(new TextDecoder().decode(data));
+      const held = this.backend.dive?.(file.name);
+      const data = held ? undefined : await this.backend.read("dives", file.name);
+      const json = held ? { ...held } : data && JSON.parse(new TextDecoder().decode(data));
       record = json?.format === RECORD_FORMAT ? (json as DiveRecord) : null;
     } catch {
       record = null; // not a dive file, or half-written by another program
@@ -143,9 +147,9 @@ export class DiveStore {
     for (const key of parsed.keys()) if (key.startsWith(prefix) && !present.has(key)) parsed.delete(key);
   }
 
-  /** Every dive, oldest first. Dives read by an older parser come parsed again from their original file. */
+  /** Every dive, oldest first; what the computer recorded (`dive`) is shared, not to be changed. Dives read by an older parser come parsed again from their original file. */
   async list(): Promise<DiveRecord[]> {
-    return chronological(newestPerDive((await this.records()).map((e) => e.record)).map((r) => structuredClone(r)));
+    return chronological(newestPerDive((await this.records()).map((e) => e.record)).map(handOut));
   }
 
   async get(id: string): Promise<DiveRecord | undefined> {
