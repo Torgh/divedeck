@@ -77,6 +77,43 @@ export function newRefreshToken(answer: TokenAnswer, email?: string): string {
   return answer.refresh_token;
 }
 
+/** The diver's own OAuth client, from Google Cloud. */
+export interface OAuthClient {
+  clientId: string;
+  clientSecret: string;
+}
+
+export const validClient = (c: OAuthClient): boolean => /^[\w-]+\.apps\.googleusercontent\.com$/.test(c.clientId) && /^\S+$/.test(c.clientSecret);
+
+/** The client from the JSON file Google Cloud offers when a web client is made, or null. */
+export function readClientFile(text: string): OAuthClient | null {
+  try {
+    const web = (JSON.parse(text) as { web?: { client_id?: unknown; client_secret?: unknown } } | null)?.web;
+    const client = { clientId: String(web?.client_id ?? ""), clientSecret: String(web?.client_secret ?? "") };
+    return validClient(client) ? client : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A connection set up on the phone itself: the diver's own client with the sign-in made through it. */
+export interface OwnDrive extends OAuthClient {
+  refreshToken: string;
+  email?: string;
+}
+
+export const keepOwnDrive = (own: OwnDrive): string => JSON.stringify({ own });
+
+export function keptOwnDrive(text: string | null | undefined): OwnDrive | null {
+  try {
+    const own = (JSON.parse(text ?? "") as { own?: Partial<OwnDrive> } | null)?.own;
+    if (!own?.clientId || !own.clientSecret || !own.refreshToken) return null;
+    return { clientId: own.clientId, clientSecret: own.clientSecret, refreshToken: own.refreshToken, ...(own.email ? { email: own.email } : {}) };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * The sign-in made on the phone is kept with the one its build came with: a newer build brings a
  * newer sign-in, which then counts.
