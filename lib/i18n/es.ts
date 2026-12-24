@@ -375,7 +375,7 @@ export const es: Messages = {
     noDebrief: "Sin análisis",
     missing: "Faltan datos",
     search: "Buscar",
-    searchPlaceholder: "Buscar por sitio, fecha, gas o #",
+    searchPlaceholder: "Sitio, fecha, gas o #",
     show: "Mostrar",
     noSite: "Sin sitio",
     gasUnknown: "gas desconocido",

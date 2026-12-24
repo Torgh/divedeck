@@ -70,3 +70,20 @@ export function localTime(iso: string): string | null {
   if (isNaN(t.getTime())) return null;
   return new Date(t.getTime() - t.getTimezoneOffset() * 60_000).toISOString().slice(0, 19);
 }
+
+/**
+ * The dive computer as a diver would say it: its file joins maker, model and name, which often repeat
+ * ("Shearwater Research, Inc Peregrine TX Peregrine TX" → "Shearwater Peregrine TX").
+ */
+export function computerName(text: string | null): string | null {
+  if (!text) return null;
+  const words = text
+    .replace(/^Shearwater Research\b/i, "Shearwater")
+    .replace(/,?\s+(Inc|Ltd|LLC|GmbH|Corp|Oy)\b\.?/gi, "")
+    .split(/\s+/);
+  for (let n = Math.floor(words.length / 2); n > 0; n--) {
+    const [last, before] = [words.slice(-n), words.slice(-2 * n, -n)];
+    if (last.join(" ").toLowerCase() === before.join(" ").toLowerCase()) return words.slice(0, -n).join(" ");
+  }
+  return words.join(" ");
+}

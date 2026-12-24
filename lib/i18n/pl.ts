@@ -412,7 +412,7 @@ export const pl: Messages = {
     noDebrief: "Bez omówienia",
     missing: "Brakujące dane",
     search: "Szukaj",
-    searchPlaceholder: "Szukaj po miejscu, dacie, gazie lub #",
+    searchPlaceholder: "Miejsce, data, gaz lub #",
     show: "Pokaż",
     noSite: "Bez miejsca",
     gasUnknown: "gaz nieznany",
