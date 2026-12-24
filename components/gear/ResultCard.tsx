@@ -1,10 +1,9 @@
 import { useUnits } from "@/components/Units";
 import { type GearSet, type Water, WATERS } from "@/lib/kit";
 import { useT } from "@/lib/i18n/useLang";
-import type { WeightingEstimate } from "@/lib/weighting";
+import { MODEL_OFF_KG, type WeightingEstimate } from "@/lib/weighting";
 
 /** From this far off on average, the model alone is not worth much: say so, and what would help. */
-const MODEL_OFF_KG = 3;
 
 export function ResultCard({
   estimate,

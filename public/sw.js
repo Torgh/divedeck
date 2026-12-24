@@ -4,6 +4,8 @@
 // answers with an error.
 
 const CACHE = "divedeck-v1";
+/** The map's tiles, kept by the page itself (components/mapTiles.ts). */
+const MAP = "divedeck-map";
 /** Kept copies beyond this are dropped, oldest first. */
 const MAX_ENTRIES = 400;
 /** The live stream, signing in, the companion and model lists are never kept. */
@@ -16,7 +18,7 @@ self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      for (const key of await caches.keys()) if (key !== CACHE) await caches.delete(key);
+      for (const key of await caches.keys()) if (key !== CACHE && key !== MAP) await caches.delete(key);
       await self.clients.claim();
     })(),
   );

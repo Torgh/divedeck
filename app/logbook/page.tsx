@@ -23,6 +23,13 @@ interface Data {
   dives: { id: string; number: number; start: string | null; site: string | null; location: string | null; maxDepthM: number; durationMin: number; gas: string; buddy: string | null; centre: string | null; manual: boolean }[];
 }
 
+/** The name is the PDF's file name on the phone; a browser takes the page's title. */
+async function print(name: string) {
+  const phone = onPhone();
+  if (phone) await phone.print(`DiveDeck ${name}`);
+  else window.print();
+}
+
 const save = (change: object) => api("/api/kit", "PUT", change);
 
 /** The diver's name and the dives before DiveDeck. */
@@ -171,7 +178,7 @@ function Documents({ docs, onSaved }: { docs: TravelDocument[]; onSaved: () => v
     }
   }
   return (
-    <section className="card stack" id="documents">
+    <section className={`card stack ${docs.length ? "" : "no-print"}`} id="documents">
       <h2>{t("logbook.documents")}</h2>
       {docs.length ? (
         <ul className="row-list with-action">
@@ -273,11 +280,9 @@ export default function LogbookPage() {
           {t("logbook.title")}
           {data.name ? `: ${data.name}` : ""}
         </h1>
-        {!onPhone() && (
-          <button className="button primary no-print" type="button" onClick={() => window.print()}>
-            {t("logbook.print")}
-          </button>
-        )}
+        <button className="button primary no-print" type="button" onClick={() => void print(t("logbook.title"))}>
+          {t("logbook.print")}
+        </button>
       </div>
       <p className="secondary no-print">{t("logbook.help")}</p>
 

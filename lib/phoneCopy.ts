@@ -8,25 +8,48 @@
 import { type DiveDeckExport, ExportFileError, readExport } from "./exportFile";
 import { changeKey, type PhoneChange, sentCopy } from "./phoneChanges";
 import { isPhoneDives, PHONE_DIVES_VERSION, type PhoneDives, type PhoneFile, readPhoneChanges } from "./phoneDives";
+import type { OwnFiles } from "./phoneLog";
 import type { PhoneState } from "./phoneSync";
 
 export interface PhoneCopy {
   /** The PC's export the phone had, when it had one. */
   log: DiveDeckExport | null;
   state: PhoneState;
+  /** The dives in its bin and the earlier versions of what was filled in. */
+  own: OwnFiles;
 }
 
-/** The file for Drive with the PC's export the changes were made on. */
-export const withLog = (file: PhoneDives, pc: DiveDeckExport): PhoneDives & { log?: DiveDeckExport } => (pc.exportedAt ? { ...file, log: pc } : file);
+/** The file for Drive with the PC's export the changes were made on, and what only the phone has (its bin). */
+export const withLog = (file: PhoneDives, pc: DiveDeckExport, own: OwnFiles = {}): PhoneDives & { log?: DiveDeckExport; own?: OwnFiles } => ({
+  ...file,
+  ...(pc.exportedAt ? { log: pc } : {}),
+  ...(Object.keys(own).length ? { own } : {}),
+});
+
+/** Only what the app itself writes there: a file on Drive could hold anything. */
+function readOwn(own: unknown): OwnFiles {
+  if (typeof own !== "object" || own === null) return {};
+  return Object.fromEntries(
+    Object.entries(own).filter(([name, text]) => {
+      if (!/^(bin|history)\/[\w][\w .-]*$/.test(name) || typeof text !== "string") return false;
+      try {
+        return typeof JSON.parse(text) === "object";
+      } catch {
+        return false;
+      }
+    }),
+  ) as OwnFiles;
+}
 
 export function readCopy(json: unknown): PhoneCopy {
   if (!isPhoneDives(json)) throw new ExportFileError("This isn't a file from the DiveDeck phone app. On the phone, use Your file → Send to PC.");
-  const { version, files, log } = json as { version?: unknown; files?: unknown; log?: unknown };
+  const { version, files, log, own } = json as { version?: unknown; files?: unknown; log?: unknown; own?: unknown };
   if (typeof version === "number" && version > PHONE_DIVES_VERSION) throw new ExportFileError("This export comes from a newer DiveDeck. Update the phone app, then import it again.");
   const { changes, sentAt } = readPhoneChanges(json);
   const text = (v: unknown) => typeof v === "string";
   return {
     log: log ? readExport(log) : null,
+    own: readOwn(own),
     state: {
       files: (Array.isArray(files) ? files : []).filter((f): f is PhoneFile => text(f?.fileName) && text(f?.sha256) && text(f?.importedAt) && text(f?.data)),
       changes,

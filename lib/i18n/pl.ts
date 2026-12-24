@@ -291,6 +291,7 @@ export const pl: Messages = {
       dives: "kilka nurkowań z tym zestawem, balast, który miałeś, i jak się czułeś (dopasowują wynik do Ciebie)",
     },
     confidence: {
+      modelOff: "dane sprzętu nie zgadzają się z Twoimi nurkowaniami",
       noTank: "brak butli w zestawie",
       typical: plural({ one: "{n} wartość typowa", few: "{n} wartości typowe", many: "{n} wartości typowych", other: "{n} wartości typowej" }),
       unknown: plural({ one: "{n} nieznana", few: "{n} nieznane", many: "{n} nieznanych", other: "{n} nieznanej" }),
@@ -451,6 +452,8 @@ export const pl: Messages = {
     }),
   },
   start: {
+    onlyCompanion: "Został jeden krok: kompan, który pisze omówienia i przygotowuje wyjazdy.",
+    setUp: "Skonfiguruj",
     title: "Pierwsze kroki",
     hide: "Ukryj",
     done: "Gotowe",
@@ -1424,6 +1427,23 @@ export const pl: Messages = {
     cnsValue: "{first}% → {start}% → {end}%",
     computer: "Zegar tlenowy liczony jest tak, jakby całe nurkowanie było na największej głębokości: po pierwszym nurkowaniu, na starcie drugiego i po nim. Czas bezdekompresyjny poda tylko komputer, który był z Tobą na pierwszym nurkowaniu; będzie krótszy.",
   },
+  notices: {
+    today: "Dziś mija termin.",
+    title: "Przypomnienia",
+    help: "Telefon przypomni, kiedy po nurkowaniu można lecieć, 14 dni przed terminem serwisu sprzętu, miesiąc przed końcem ważności dokumentu i przed wyjazdem, na który zostało coś do zrobienia. Wszystko liczy ten telefon, także offline.",
+    denied: "Android nie pozwala DiveDeck na powiadomienia: włącz je w ustawieniach telefonu.",
+    flyTitle: "Minął czas oczekiwania na lot",
+    flyBody: "{hours} h od ostatniego nurkowania, zgodnie z zaleceniami DAN. Źle się czujesz? Nie leć, zadzwoń do DAN.",
+    serviceTitle: "{name}: serwis",
+    serviceBody: plural({ one: "Termin za {n} dzień.", few: "Termin za {n} dni.", many: "Termin za {n} dni.", other: "Termin za {n} dnia." }),
+    documentTitle: "{name}: koniec ważności",
+    documentBody: plural({ one: "Za {n} dzień.", few: "Za {n} dni.", many: "Za {n} dni.", other: "Za {n} dnia." }),
+    tripTitle: plural({ one: "{trip}: jutro", few: "{trip}: za {n} dni", many: "{trip}: za {n} dni", other: "{trip}: za {n} dnia" }),
+    tripBody: plural({ one: "Przed wyjazdem została {n} rzecz do zrobienia.", few: "Przed wyjazdem zostały {n} rzeczy do zrobienia.", many: "Przed wyjazdem zostało {n} rzeczy do zrobienia.", other: "Przed wyjazdem zostało {n} rzeczy do zrobienia." }),
+  },
+  sitesPage: {
+    mapOffline: "Bez internetu nie ma jeszcze mapy, widać tylko położenie miejsc. Mapa raz obejrzana online zostaje.",
+  },
   manual: {
     restored: "Wróciło niezapisane nurkowanie z {when}.",
     clear: "Wyczyść formularz",
@@ -1512,7 +1532,7 @@ export const pl: Messages = {
     phoneSkipped: "niezapisane: {list}",
     phoneTitle: "Z telefonu",
     phoneHelp: "Aplikacja na telefon wysyła zaimportowane tam nurkowania oraz wszystko, co tam zmieniono, w jednym pliku .divedeck.json (Twój plik → Wyślij na komputer). Upuść go w polu powyżej: nurkowania, które już są w dzienniku, zostaną pominięte, a zmiany zapisane.",
-    phoneAuto: "Twoja własna wersja na telefon wysyła go przez Dysk Google, a DiveDeck zapisuje go sam: zobacz <a>Ustawienia › Na telefonie</a>.",
+    phoneAuto: "Telefon połączony z Dyskiem Google wysyła go sam, a DiveDeck go zapisuje: zobacz <a>Ustawienia › Na telefonie</a>.",
   },
   companion: {
     starter: {
@@ -1594,7 +1614,7 @@ export const pl: Messages = {
     install: "Zainstaluj polecenie /dive-review",
     thenAsk: "Potem zapytaj w {app}: „Omów moje ostatnie nurkowanie i zapisz to” albo uruchom <cmd></cmd>. Omówienia pojawią się tu w ciągu kilku sekund.",
     phone: "Na telefonie",
-    phoneHelp: "Aplikacja DiveDeck na telefon pokazuje nurkowania, omówienia, wyjazdy i sprzęt offline, także na łodzi. DiveDeck po każdej zmianie sam odświeża dla niej jeden plik w swoim folderze, tak jak TripDeck pliki wyjazdów. Twoja własna wersja na telefon („dla mnie”) sama pobiera go z Dysku Google; każda inna otwiera go z Dysku Google lub OneDrive w Twój plik → Importuj nowszy plik.",
+    phoneHelp: "Aplikacja DiveDeck na telefon pokazuje nurkowania, omówienia, wyjazdy i sprzęt offline, także na łodzi. Po każdej zmianie DiveDeck odświeża dla niej jeden plik w swoim folderze. Jeśli dziennik jest na Dysku Google, połącz telefon raz: na telefonie Więcej › Dysk Google i zeskanuj kod z części o miejscu przechowywania nurkowań, wyżej na tej stronie. Od tej pory telefon sam pobiera plik. Bez Dysku otwórz go na telefonie w Twój plik → Importuj nowszy plik.",
     phoneFile: "Plik dla telefonu:",
     phoneFileNow: "Zapisz teraz",
     phoneFileWritten: "Zapisane. Otwórz go na telefonie.",
@@ -1605,7 +1625,7 @@ export const pl: Messages = {
     onThisPage: "Na tej stronie",
     phoneWrittenAt: "Ostatnio zapisany {date}.",
     fromPhoneTitle: "Z telefonu",
-    fromPhoneHelp: "Nurkowania zaimportowane na telefonie i to, co tam zmieniono (nurkowania, wyjazdy, sprzęt, logbook), wracają w jednym pliku. Twoja własna wersja kładzie go na Dysku Google obok pliku dla telefonu, a DiveDeck sam go zapisuje w ciągu minuty, gdy otwarta jest któraś z jego stron. Z każdej innej wersji użyj na telefonie Wyślij na komputer i upuść plik na stronie Import.",
+    fromPhoneHelp: "Nurkowania zaimportowane na telefonie i to, co tam zmieniono (nurkowania, wyjazdy, sprzęt, logbook), wracają w jednym pliku. Telefon połączony z Dyskiem Google kładzie go obok pliku dla telefonu, a DiveDeck sam go zapisuje w ciągu minuty, gdy otwarta jest któraś z jego stron. Bez Dysku użyj na telefonie Wyślij na komputer i upuść plik na stronie Import.",
     fromPhoneLast: "Ostatnio z telefonu, {date}: {what}.",
     fromPhoneError: "Nie udało się sprawdzić, czy jest plik z telefonu: {error}",
   },
@@ -1656,6 +1676,8 @@ export const pl: Messages = {
     log: "Spójrz na moje nurkowania: jak idą mi postępy i nad czym teraz popracować?",
   },
   phone: {
+    importShared: "Zaimportować „{name}” do dziennika?",
+    openFailed: "Nie udało się odczytać tego pliku. Zapisz go na telefonie i zaimportuj w Twój plik.",
     scan: "Zeskanuj kod z komputera",
     scanIntro: "DiveDeck na komputerze już korzysta z Dysku Google? W jego Ustawieniach, przy Dysku Google, pokaż kod dla telefonu i zeskanuj go: nic nie trzeba przepisywać.",
     scanHelp: "Skieruj aparat na kod w DiveDeck na komputerze: Ustawienia → Gdzie są zapisane Twoje nurkowania → Pokaż kod dla telefonu.",

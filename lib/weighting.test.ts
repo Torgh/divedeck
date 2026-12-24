@@ -211,6 +211,8 @@ describe("parts and how sure", () => {
     expect(unsure).toMatchObject({ level: "low", score: 43 });
     expect(unsure.reasons).toEqual(["no tank in the set", "1 unknown", "corrected by 1 of your dives"]);
     expect(confidenceOf([], false, null)).toMatchObject({ level: "low", score: 40 });
+    // The dives pull the number far from what the gear's figures give: one of the two is wrong.
+    expect(confidenceOf([], true, { dives: 8, offsetKg: -7.8 })).toMatchObject({ level: "medium", reasons: [expect.stringContaining("8"), expect.stringContaining("don't agree")] });
   });
 });
 

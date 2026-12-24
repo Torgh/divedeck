@@ -65,3 +65,27 @@ describe("the phone's copy on Drive", () => {
     expect(() => readCopy({ format: "divedeck/phone-dives", version: 99 })).toThrow();
   });
 });
+
+describe("the bin in the copy", () => {
+  const binned = (d: ReturnType<typeof dive>) => ({ [`bin/${d.id}.dive.json`]: JSON.stringify({ format: "divedeck/binned-dive", deletedAt: at(1), record: d }) });
+
+  it("comes back with it, but not for a dive that is in the log", async () => {
+    const [kept, gone] = [dive("a", "2026-12-01T10:00", "Hańcza"), dive("b", "2026-12-02T10:00", "Koparki")];
+    const state = await phoneWith(noExportYet(), [kept]);
+    const copy = readCopy(json(withLog(packForPc(state, noExportYet(), at(1)).file, noExportYet(), { ...binned(gone), ...binned(kept) })));
+    const log = new PhoneLog({}, async () => undefined);
+    log.open(baseOf(noExportYet(), copy.state.files), copy.state.changes, copy.state.sent);
+    log.addOwn(copy.own);
+    expect((await log.list("bin")).map((f) => f.name)).toEqual([`${gone.id}.dive.json`]);
+    // A second time changes nothing.
+    log.addOwn(copy.own);
+    expect(Object.keys(log.own())).toHaveLength(1);
+  });
+
+  it("takes only what the app itself writes there", async () => {
+    const file = packForPc(emptyState(), noExportYet(), at(1)).file;
+    const own = { "bin/x.dive.json": "{}", "dives/x.dive.json": "{}", "bin/../kit/kit.json": "{}", "bin/broken.json": "{", "history/y.json": 5 };
+    expect(readCopy(json({ ...file, own })).own).toEqual({ "bin/x.dive.json": "{}" });
+    expect(readCopy(json(file)).own).toEqual({});
+  });
+});

@@ -1,6 +1,7 @@
 import { runOnPhone } from "@/components/phone";
 import { subscribeLog } from "../log";
 import { shareText } from "../share";
+import { printPage } from "../tools";
 
 /** The pages' requests are answered here; the handlers load with the first one. */
 export function answerHere() {
@@ -8,5 +9,6 @@ export function answerHere() {
     answer: async (url, init) => (await import("./routes")).answer(url, init),
     subscribe: subscribeLog,
     shareText,
+    print: printPage,
   });
 }

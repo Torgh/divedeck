@@ -256,6 +256,11 @@ export const leadAsBuoyancy = (leadKg: number, density: number) => leadKg * (1 -
  */
 export const correctionAsBuoyancy = (e: Pick<WeightingEstimate, "calibration" | "density">) => (e.calibration ? leadAsBuoyancy(e.calibration.offsetKg, e.density) : null);
 
+/** A correction this large says the figures of the gear are wrong somewhere, kg of lead. */
+export const MODEL_OFF_KG = 3;
+/** Then the number rests on the logged dives alone: never "high". */
+const MODEL_OFF_SCORE = 60;
+
 /**
  * How far to trust the number: a missing tank, typical figures (the bigger, the less), unknown ones
  * and no dives to correct it all take some away.
@@ -287,6 +292,10 @@ export function confidenceOf(parts: Part[], hasTank: boolean, calibration: Weigh
   } else {
     if (calibration.dives < 3) score -= 10;
     reasons.push(t("weighting.confidence.corrected", { n: calibration.dives }));
+    if (Math.abs(calibration.offsetKg) >= MODEL_OFF_KG) {
+      score = Math.min(score, MODEL_OFF_SCORE);
+      reasons.push(t("weighting.confidence.modelOff"));
+    }
   }
   score = Math.max(5, Math.min(100, score));
   return { level: score >= 75 ? "high" : score >= 45 ? "medium" : "low", score, reasons };

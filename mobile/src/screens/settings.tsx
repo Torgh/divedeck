@@ -1,11 +1,25 @@
+import { useState } from "react";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { ThemePicker } from "@/components/ThemePicker";
 import { UnitsPicker } from "@/components/UnitsPicker";
 import { useT } from "@/lib/i18n/useLang";
+import { canNotify } from "../notices";
 
 /** How the app looks and speaks on this phone; boat mode first, the one switched on the way to a dive. */
-export function SettingsScreen({ boat, onBoat }: { boat: boolean; onBoat: (on: boolean) => void }) {
+export function SettingsScreen({
+  boat,
+  onBoat,
+  reminders,
+  onReminders,
+}: {
+  boat: boolean;
+  onBoat: (on: boolean) => void;
+  reminders: boolean;
+  /** Answers false when Android doesn't allow them. */
+  onReminders: (on: boolean) => Promise<boolean>;
+}) {
   const t = useT();
+  const [denied, setDenied] = useState(false);
   return (
     <div className="stack" style={{ gap: "1.25rem" }}>
       <div className="page-head">
@@ -20,6 +34,22 @@ export function SettingsScreen({ boat, onBoat }: { boat: boolean; onBoat: (on: b
           <span>{t("phone.boatHelp")}</span>
         </label>
       </section>
+      {canNotify() && (
+        <section className="card stack" aria-labelledby="notices-h">
+          <h2 id="notices-h" style={{ margin: 0 }}>
+            {t("notices.title")}
+          </h2>
+          <label className="switch-row">
+            <input type="checkbox" role="switch" checked={reminders} onChange={(e) => void onReminders(e.target.checked).then((ok) => setDenied(!ok))} />
+            <span>{t("notices.help")}</span>
+          </label>
+          {denied && (
+            <p className="error" role="alert" style={{ margin: 0 }}>
+              {t("notices.denied")}
+            </p>
+          )}
+        </section>
+      )}
       <LanguagePicker phone />
       <ThemePicker phone />
       <UnitsPicker />

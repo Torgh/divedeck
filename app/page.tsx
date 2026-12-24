@@ -548,7 +548,6 @@ export default function Dashboard() {
   return (
     <div className={`stack wide-page ${loading ? "loading" : ""}`} style={{ gap: "1.25rem" }}>
       {head}
-      {!phone && <GetStarted dives={dives.length} onImported={reload} />}
       <AttentionStrip
         items={attentionItems({
           dives,
@@ -596,6 +595,7 @@ export default function Dashboard() {
       {undebriefed && <Debriefs todo={undebriefed} onSaved={reload} />}
 
       {!few && <Progress data={data} />}
+      {!phone && <GetStarted dives={dives.length} onImported={reload} />}
     </div>
   );
 }

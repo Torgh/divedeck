@@ -94,6 +94,15 @@ export class PhoneLog implements Backend {
     return changesSince(this.base, this.content(), this.sent, this.removedAt);
   }
 
+  /** Adds another phone's bin and earlier versions; what is here already stays, and a dive in the log isn't in the bin too. */
+  addOwn(own: OwnFiles) {
+    const ids = new Set(this.values<DiveRecord>("dives").map((r) => r.id));
+    for (const [name, text] of Object.entries(own)) {
+      if (this.files.has(name) || (name.startsWith("bin/") && [...ids].some((id) => name.includes(id)))) continue;
+      this.files.set(name, { version: `${++versions}`, text });
+    }
+  }
+
   own(): OwnFiles {
     return Object.fromEntries([...this.files].filter(([name]) => OWN.some((a) => name.startsWith(`${a}/`))).map(([name, f]) => [name, f.text!]));
   }
