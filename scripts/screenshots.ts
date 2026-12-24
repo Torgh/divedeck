@@ -219,6 +219,8 @@ async function shots(): Promise<Shot[]> {
     { file: "how-it-went.png", url: `/dives/${latest.id}#went`, size: [1280, 1350] },
     { file: "dive-log.png", url: "/dives", size: [1280, 1000] },
     { file: "gear.png", url: "/gear", size: [1280, 1500] },
+    { file: "sites.png", url: "/sites", size: [1280, 1100] },
+    { file: "cards.png", url: "/logbook", size: [1280, 1100] },
     { file: "plan.png", url: "/plan", size: [1280, 1500] },
     { file: "trip.png", url: "/trips/red-sea-2027", size: [1280, 1500] },
     ...(own ? [{ file: "trip-form.png", url: `/trips/${own.id}`, size: [1280, 960] as [number, number], press: "Edit trip" }] : []),
@@ -279,7 +281,7 @@ async function shoot() {
   // next dev adds its build folder's types to tsconfig.json; that stays out of the repository.
   const tsconfig = readFileSync(path.join(ROOT, "tsconfig.json"), "utf8");
   const app = up ? null : spawn("bunx", ["next", "dev", "-H", "127.0.0.1", "-p", String(PORT)], { cwd: ROOT, env: { ...env, NEXT_DIST_DIR: ".next-screenshots" }, stdio: "ignore", shell: true });
-  const phone = spawn("bunx", ["vite", "--config", "mobile/vite.config.mts", "--host", "127.0.0.1", "--port", String(PHONE_PORT), "--strictPort"], { cwd: ROOT, stdio: "ignore", shell: true });
+  const phone = spawn("bunx", ["vite", "--config", "mobile/vite.config.mts", "--host", "127.0.0.1", "--port", String(PHONE_PORT), "--strictPort", "--bypass-lock"], { cwd: ROOT, stdio: "ignore", shell: true });
   const page = await (async () => {
     await waitFor(`${BASE}/api/dives`);
     return devtools(browser(), path.join(HOME, "browser"));
