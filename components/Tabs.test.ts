@@ -10,6 +10,7 @@ describe("Tabs", () => {
     expect(tabFromHash("#details", tabs)).toBe("details");
     expect(tabFromHash("#details-h", tabs)).toBe("details");
     expect(tabFromHash("#conditions", tabs, { conditions: "went" })).toBe("went");
+    expect(tabFromHash("#card-c1", tabs, { "card-*": "went" })).toBe("went");
     expect(tabFromHash("", tabs)).toBe("analysis");
     expect(tabFromHash("#nowhere", tabs)).toBe("analysis");
   });

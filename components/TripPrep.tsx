@@ -16,7 +16,7 @@ import { rich } from "@/lib/i18n/rich";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import { REFRESHER_DAYS } from "@/lib/prep";
 import type { TripSite } from "@/lib/trip";
-import type { LoggedDiveLink, TripCardView, TripView } from "@/lib/tripViews";
+import { localDay, type LoggedDiveLink, type TripCardView, type TripView } from "@/lib/tripViews";
 
 /**
  * A trip's preparation, shared by the web app and the phone app. `edit` (the web app) adds what changes
@@ -368,9 +368,9 @@ export function BeforeYouGo({ data, edit }: { data: TripView; edit?: boolean }) 
           </>
         )}
       </div>
-      <div className={`card tile ${data.prepared < data.cards || data.toCheck ? "warn" : ""}`}>
+      <div className={`card tile ${data.readyCards < data.cards ? "warn" : ""}`}>
         <div className="label">{t("prep.ui.preparedTile")}</div>
-        <div className="value">{t("prep.ui.of", { done: data.prepared, n: data.cards })}</div>
+        <div className="value">{t("prep.ui.of", { done: data.readyCards, n: data.cards })}</div>
         <div className="note">{data.toCheck ? t("tripCard.toCheck", { n: data.toCheck }) : t("prep.ui.diveCards")}</div>
       </div>
     </section>
@@ -400,8 +400,9 @@ export function DiveDays({ data, edit, noCardsAction }: { data: TripView; edit?:
     );
   const dated = data.dives.filter((d) => d.date).sort((a, b) => a.date!.localeCompare(b.date!) || (a.startTime ?? "").localeCompare(b.startTime ?? ""));
   const undated = data.dives.filter((d) => !d.date);
-  // Open the first card to check or still to prepare, else the first one.
-  const openFirst = (data.dives.find((d) => d.verdict?.status === "check" || !d.prep) ?? dated[0] ?? undated[0])?.itemId;
+  // Every card shows its verdict; the whole preparation opens by itself for today's dives, or an only one.
+  const today = localDay(new Date());
+  const starts = (card: TripCardView) => card.date === today || data.dives.length === 1;
   return (
     <section className="stack" style={{ gap: "0.75rem" }} aria-labelledby="days-h">
       <h2 id="days-h" style={{ margin: 0 }}>
@@ -414,7 +415,7 @@ export function DiveDays({ data, edit, noCardsAction }: { data: TripView; edit?:
             {gap > 0 && (
               <div className="gap-divider">{t("prep.ui.gap", { n: gap })}</div>
             )}
-            <DayCard card={card} sites={data.sites} open={card.itemId === openFirst} edit={edit} />
+            <DayCard card={card} sites={data.sites} open={starts(card)} edit={edit} />
           </div>
         );
       })}
@@ -422,7 +423,7 @@ export function DiveDays({ data, edit, noCardsAction }: { data: TripView; edit?:
         <>
           {dated.length > 0 && <div className="gap-divider">{t("prep.ui.notScheduled")}</div>}
           {undated.map((card) => (
-            <DayCard key={card.itemId} card={card} sites={data.sites} open={card.itemId === openFirst} edit={edit} />
+            <DayCard key={card.itemId} card={card} sites={data.sites} open={starts(card)} edit={edit} />
           ))}
         </>
       )}

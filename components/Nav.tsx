@@ -7,7 +7,7 @@ import type { Key, T } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useLang";
 import { Glyph } from "./NavIcons";
 import { useKeptCopy } from "./Offline";
-import { syncProblem, usePhoneStatus } from "./PhoneStatus";
+import { fromPhoneSummary, syncProblem, useFromPhone, usePhoneStatus } from "./PhoneStatus";
 
 /** On a phone the first ones are the tab bar; the rest open from More. */
 const LINKS: { href: string; label: Key; icon: string }[] = [
@@ -53,6 +53,7 @@ export function Nav() {
   const [storage, setStorage] = useState<Storage | null>(null);
   const kept = useKeptCopy();
   const problem = syncProblem(usePhoneStatus());
+  const sent = useFromPhone();
   // More stays open on the page it was opened on; going to another page closes it.
   const [moreOn, setMoreOn] = useState<string | null>(null);
   const moreOpen = moreOn === path;
@@ -83,6 +84,17 @@ export function Nav() {
         <strong>{kept ? t("nav.offline") : problem ? t("sync.attention") : t("nav.live")}</strong>
       </span>
       {storage && <span title={storage.location}>{storageLabel(storage, t)}</span>}
+      {/* What the phone sent, saved without trouble; trouble is said on the page (SyncNotices). */}
+      {sent && !sent.failed && (
+        <span className="from-phone" role="status">
+          <Link href="/dives" onClick={sent.dismiss}>
+            {t("sync.fromPhone")} {fromPhoneSummary(sent.lines, t)}
+          </Link>
+          <button type="button" onClick={sent.dismiss} aria-label={t("dash.dismiss")}>
+            ×
+          </button>
+        </span>
+      )}
     </div>
   );
   const link = (l: (typeof LINKS)[number]) => (

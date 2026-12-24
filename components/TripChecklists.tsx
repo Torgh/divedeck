@@ -13,9 +13,9 @@ export function packedCount(lines: PackingLine[], packed: Set<string>): { done: 
 export const documentWarns = (status: DocumentStatus) => status !== "ok" && status !== "noDate";
 
 /** A part of the "ready to go" card that folds away; `open` is how it starts (a warning keeps it open). */
-export function ReadySection({ title, aside, open, children }: { title: string; aside?: ReactNode; open: boolean; children: ReactNode }) {
+export function ReadySection({ id, title, aside, open, children }: { id?: string; title: string; aside?: ReactNode; open: boolean; children: ReactNode }) {
   return (
-    <details className="ready-section" open={open}>
+    <details className="ready-section" id={id} open={open}>
       <summary>
         <h3>{title}</h3>
         {aside}

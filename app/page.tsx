@@ -539,7 +539,7 @@ export default function Dashboard() {
   const missing = data.todos.filter((todo) => todo.kind !== "review");
   const undebriefed = data.todos.find((todo) => todo.kind === "review");
   return (
-    <div className={`stack ${loading ? "loading" : ""}`} style={{ gap: "1.25rem" }}>
+    <div className={`stack wide-page ${loading ? "loading" : ""}`} style={{ gap: "1.25rem" }}>
       {head}
       {!phone && <GetStarted dives={dives.length} onImported={reload} />}
       <AttentionStrip

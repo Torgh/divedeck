@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatDateRange, formatMinutes, formatNumber, formatSeconds, formatShortDate, formatTripWhen } from "./format";
+import { computerName, formatDate, formatDateRange, formatMinutes, formatNumber, formatSeconds, formatShortDate, formatTripWhen } from "./format";
 
 describe("format", () => {
   it("leaves this year out of a short date", () => {
@@ -41,5 +41,15 @@ describe("format", () => {
     expect(formatTripWhen({ when: "past", daysUntil: -9, endDate: "2026-10-20" }, today)).toBe("Ended 5 days ago");
     expect(formatTripWhen({ when: "past", daysUntil: -9, endDate: null }, today)).toBe("Ended");
     expect(formatTripWhen({ when: "undated", daysUntil: null, endDate: null }, today)).toBe("No dates yet");
+  });
+});
+
+describe("the dive computer's name", () => {
+  it("drops the company's form and what repeats", () => {
+    expect(computerName("Shearwater Research, Inc Peregrine TX Peregrine TX")).toBe("Shearwater Peregrine TX");
+    expect(computerName("Suunto Oy D5 D5")).toBe("Suunto D5");
+    expect(computerName("Garmin Descent Mk3")).toBe("Garmin Descent Mk3");
+    expect(computerName("Subsurface 6.0")).toBe("Subsurface 6.0");
+    expect(computerName(null)).toBeNull();
   });
 });

@@ -125,7 +125,7 @@ export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRec
       </p>
 
       {tripDives.length > 0 && (
-        <div className="row trip-dives" role="group" aria-label={t("plan.fromTrip")}>
+        <div className="trip-dives" role="group" aria-label={t("plan.fromTrip")}>
           <span className="muted">{t("plan.fromTrip")}</span>
           {tripDives.map((d) => (
             <button
@@ -141,122 +141,137 @@ export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRec
         </div>
       )}
 
-      <form className="form card" onSubmit={(e) => e.preventDefault()}>
-        <label className="wide">
-          {t("plan.site")}
-          <input value={site} onChange={(e) => setSite(e.target.value)} list="plan-sites" />
-          <datalist id="plan-sites">
-            {sites.map((s) => (
-              <option key={s} value={s} />
-            ))}
-          </datalist>
-        </label>
-        <label className="short">
-          {t("plan.depth")}
-          <input value={depth} onChange={(e) => setDepth(e.target.value)} inputMode="decimal" />
-        </label>
-        <label className="short">
-          {t("plan.gas")}
-          <input value={gas} onChange={(e) => setGas(e.target.value)} placeholder="air, EAN32" />
-        </label>
-        <label>
-          {t("plan.set")}
-          <select
-            value={setId}
-            onChange={(e) => {
-              setSetId(e.target.value);
-              const v = setTankL(kit, e.target.value);
-              if (v) setTank_(String(v));
-            }}
-          >
-            <option value="">{t("plan.noSet")}</option>
-            {kit.sets.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="short">
-          {t("plan.tank")}
-          <input value={tank} onChange={(e) => setTank_(e.target.value)} inputMode="decimal" />
-        </label>
-        <label className="short">
-          {t("plan.start")}
-          <input value={start} onChange={(e) => setStart(e.target.value)} inputMode="numeric" />
-        </label>
-        <label>
-          {t("plan.rmv")}
-          <input value={useBottom && bottomLog !== null ? n(bottomLog) : rmvText} onChange={(e) => setRmvText(e.target.value)} inputMode="decimal" disabled={useBottom} />
-          <span className="muted">{rmvLog !== null ? t("plan.rmvFrom", { n: fromLog.dives }) : t("plan.rmvNone")}</span>
-        </label>
-        {bottomLog !== null && (
-          <label className="wide check">
-            <input type="checkbox" checked={useBottom} onChange={(e) => setUseBottom(e.target.checked)} /> {t("plan.useBottom", { rmv: n(bottomLog) })}
-          </label>
-        )}
-        {!mix && gas.trim() && <p className="wide error">{t("plan.badGas")}</p>}
-        {set && waterAssumed && (
-          <p className="wide muted" style={{ margin: 0 }}>
-            {site.trim() ? t("plan.waterAssumedSite", { site: site.trim() }) : t("plan.waterAssumed")}
-          </p>
-        )}
-      </form>
-
-      {plan && depthM ? (
-        <>
-          <section className="card metric-card" aria-labelledby="gas-plan-h">
-            <h3 id="gas-plan-h">{t("plan.gasPlan")}</h3>
-            <div className="kv">
-              <span>{t("plan.rockBottom")}</span>
-              <strong className={plan.notEnoughGas ? "warn" : ""}>{plan.rockBottomBar} bar</strong>
+      <div className="plan-grid">
+        {/* The answer first, large: on a phone it stays in sight while the fields change. */}
+        {plan && (
+          <section className={`card plan-result ${plan.notEnoughGas ? "warn" : ""}`} aria-label={t("plan.gasPlan")} aria-live="polite">
+            <div>
+              <span className="label">{t("plan.rockBottom")}</span>
+              <strong>
+                {plan.rockBottomBar} <small>bar</small>
+              </strong>
             </div>
-            <div className="kv">
-              <span>{t("plan.turn")}</span>
-              <strong>{plan.thirdsTurnBar} bar</strong>
-            </div>
-            <div className="kv">
-              <span>{t("plan.atDepth", { depth: n(depthM) })}</span>
-              <strong>{t("plan.atDepthValue", { lmin: n(plan.atDepthLMin) })}</strong>
-            </div>
-            <div className="kv">
-              <span>{t("plan.gasLasts")}</span>
-              <strong>{t("plan.gasLastsValue", { min: plan.minutesAtDepth })}</strong>
-            </div>
-            <span className="foot">
-              {t("plan.rockBottomHelp", { depth: n(depthM), litres: plan.rockBottomL, shared: n(plan.sharedRmvLMin, 0), rate: ASCENT_RATE_M_MIN })} {t("plan.turnHelp")}
-            </span>
-          </section>
-
-          <section className="card metric-card" aria-labelledby="oxygen-h">
-            <h3 id="oxygen-h">{t("plan.oxygen")}</h3>
-            <div className="kv">
-              <span>{t("plan.ppo2", { depth: n(depthM) })}</span>
-              <strong className={plan.ppo2 > 1.4 ? "warn" : ""}>{n(plan.ppo2, 2)}</strong>
-            </div>
-            <div className="kv">
-              <span>{t("plan.mod")}</span>
-              <strong>{t("plan.modValue", { mod14: n(plan.mod14M, 0), mod16: n(plan.mod16M, 0) })}</strong>
-            </div>
-            <div className="kv">
-              <span>{t("plan.end")}</span>
-              <strong>{n(plan.endM, 0)} m</strong>
+            <div>
+              <span className="label">{t("plan.turn")}</span>
+              <strong>
+                {plan.thirdsTurnBar} <small>bar</small>
+              </strong>
             </div>
           </section>
+        )}
 
-          {shown.length > 0 && (
-            <div className="notice">
-              {shown.map((p) => (
-                <p key={p} style={{ margin: "0.25rem 0" }}>
-                  {t(`plan.problem.${p}`, { ppo2: n(plan.ppo2, 2), depth: n(depthM), start: startBar ?? 0, rb: plan.rockBottomBar, end: n(plan.endM, 0) })}
-                </p>
+        <form className="form card" onSubmit={(e) => e.preventDefault()}>
+          <label className="wide">
+            {t("plan.site")}
+            <input value={site} onChange={(e) => setSite(e.target.value)} list="plan-sites" />
+            <datalist id="plan-sites">
+              {sites.map((s) => (
+                <option key={s} value={s} />
               ))}
-            </div>
+            </datalist>
+          </label>
+          <label className="short">
+            {t("plan.depth")}
+            <input value={depth} onChange={(e) => setDepth(e.target.value)} inputMode="decimal" />
+          </label>
+          <label className="short">
+            {t("plan.gas")}
+            <input value={gas} onChange={(e) => setGas(e.target.value)} placeholder="air, EAN32" />
+          </label>
+          <label>
+            {t("plan.set")}
+            <select
+              value={setId}
+              onChange={(e) => {
+                setSetId(e.target.value);
+                const v = setTankL(kit, e.target.value);
+                if (v) setTank_(String(v));
+              }}
+            >
+              <option value="">{t("plan.noSet")}</option>
+              {kit.sets.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="short">
+            {t("plan.tank")}
+            <input value={tank} onChange={(e) => setTank_(e.target.value)} inputMode="decimal" />
+          </label>
+          <label className="short">
+            {t("plan.start")}
+            <input value={start} onChange={(e) => setStart(e.target.value)} inputMode="numeric" />
+          </label>
+          <label>
+            {t("plan.rmv")}
+            <input value={useBottom && bottomLog !== null ? n(bottomLog) : rmvText} onChange={(e) => setRmvText(e.target.value)} inputMode="decimal" disabled={useBottom} />
+            <span className="muted">{rmvLog !== null ? t("plan.rmvFrom", { n: fromLog.dives }) : t("plan.rmvNone")}</span>
+          </label>
+          {bottomLog !== null && (
+            <label className="wide check">
+              <input type="checkbox" checked={useBottom} onChange={(e) => setUseBottom(e.target.checked)} /> {t("plan.useBottom", { rmv: n(bottomLog) })}
+            </label>
           )}
-        </>
-      ) : (
-        <div className="notice">{t("plan.fillIn")}</div>
-      )}
+          {!mix && gas.trim() && <p className="wide error">{t("plan.badGas")}</p>}
+          {set && waterAssumed && (
+            <p className="wide muted" style={{ margin: 0 }}>
+              {site.trim() ? t("plan.waterAssumedSite", { site: site.trim() }) : t("plan.waterAssumed")}
+            </p>
+          )}
+        </form>
+
+        <div className="stack plan-more">
+          {plan && depthM ? (
+            <>
+              <section className="card metric-card" aria-labelledby="gas-plan-h">
+                <h3 id="gas-plan-h">{t("plan.gasPlan")}</h3>
+                <div className="kv">
+                  <span>{t("plan.atDepth", { depth: n(depthM) })}</span>
+                  <strong>{t("plan.atDepthValue", { lmin: n(plan.atDepthLMin) })}</strong>
+                </div>
+                <div className="kv">
+                  <span>{t("plan.gasLasts")}</span>
+                  <strong>{t("plan.gasLastsValue", { min: plan.minutesAtDepth })}</strong>
+                </div>
+                <span className="foot">
+                  <strong>{t("plan.rockBottom")}:</strong> {t("plan.rockBottomHelp", { depth: n(depthM), litres: plan.rockBottomL, shared: n(plan.sharedRmvLMin, 0), rate: ASCENT_RATE_M_MIN })}{" "}
+                <strong>{t("plan.turn")}:</strong> {t("plan.turnHelp")}
+                </span>
+              </section>
+
+              <section className="card metric-card" aria-labelledby="oxygen-h">
+                <h3 id="oxygen-h">{t("plan.oxygen")}</h3>
+                <div className="kv">
+                  <span>{t("plan.ppo2", { depth: n(depthM) })}</span>
+                  <strong className={plan.ppo2 > 1.4 ? "warn" : ""}>{n(plan.ppo2, 2)}</strong>
+                </div>
+                <div className="kv">
+                  <span>{t("plan.mod")}</span>
+                  <strong>{t("plan.modValue", { mod14: n(plan.mod14M, 0), mod16: n(plan.mod16M, 0) })}</strong>
+                </div>
+                <div className="kv">
+                  <span>{t("plan.end")}</span>
+                  <strong>{n(plan.endM, 0)} m</strong>
+                </div>
+              </section>
+
+              {shown.length > 0 && (
+                <div className="notice">
+                  {shown.map((p) => (
+                    <p key={p} style={{ margin: "0.25rem 0" }}>
+                      {t(`plan.problem.${p}`, { ppo2: n(plan.ppo2, 2), depth: n(depthM), start: startBar ?? 0, rb: plan.rockBottomBar, end: n(plan.endM, 0) })}
+                    </p>
+                  ))}
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="notice">{t("plan.fillIn")}</div>
+          )}
+        </div>
+      </div>
 
       {prep.notes.length > 0 && (
         <section className="card stack" aria-labelledby="from-log-h">

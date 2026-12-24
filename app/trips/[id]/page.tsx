@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { TripReady } from "@/components/TripReady";
+import { Tabs } from "@/components/Tabs";
+import { TripPacking, TripReady, useTripReady } from "@/components/TripReady";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
@@ -16,27 +17,34 @@ import { onPhone, pageHash } from "@/components/phone";
 import { api, useLive } from "@/components/useLive";
 import { formatDate } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n/useLang";
-import type { TripView } from "@/lib/tripViews";
+import { localDay, type TripView } from "@/lib/tripViews";
 
 type Data = TripView & { version: string };
 
 /** TripDeck's web app, for the "Open in TripDeck" link. */
 const TRIPDECK_URL = process.env.NEXT_PUBLIC_TRIPDECK_URL ?? "http://localhost:3000";
 
+/** The parts of a trip a link may point at, and the tab that holds them ("*": anything after it). */
+const TAB_ALIASES: Record<string, string> = { days: "dives", "card-*": "dives", todos: "ready", emergency: "ready", documents: "ready", notes: "sites", "site-*": "sites" };
+
 export default function TripPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { data, error, loading, reload } = useLive<Data>(`/api/trips/${id}`);
+  const prep = useTripReady(id);
   const [failure, setFailure] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const t = useT();
   const lang = useLang();
   // A link to a part of the trip ("#todos", "#card-…"): there once the trip is on screen.
+  // Without one, on the trip: today's first dive.
   const ready = !!data;
+  const today = data?.dives.find((d) => d.date === localDay(new Date()))?.itemId;
   useEffect(() => {
-    const hash = pageHash();
-    if (!ready || !hash) return;
-    document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ block: "start" });
+    const place = decodeURIComponent(pageHash().slice(1)) || (today && `card-${today}`);
+    if (ready && place) document.getElementById(place)?.scrollIntoView({ block: "start" });
+    // Only when the trip first shows: not again at midnight or after a save.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
   if (error && !data) return <div className="error">{error}</div>;
   if (!data) return <p className="muted">{t("trip.loading")}</p>;
@@ -83,45 +91,72 @@ export default function TripPage() {
           <h1>{data.name}</h1>
           <div className="secondary">{tripLine(data, t, lang)}</div>
         </div>
-        {data.own && <div className="row">{editButton("button")}</div>}
-        {tripDeck && (
-          <div className="row">
+        <div className="row">
+          {/* One tap away on every tab; before the trip it says when the card is still empty. */}
+          {prep.data && (prep.data.emergency || data.when !== "past") && (
+            <a className={`button emergency ${prep.data.emergency ? "" : "missing"}`} href="#emergency">
+              {prep.data.emergency ? Icon.stop : Icon.alert}
+              {t(prep.data.emergency ? "before.emergency" : "trip.emergencyMissing")}
+            </a>
+          )}
+          {data.own && editButton("button")}
+          {tripDeck && (
             <a className="button" href={tripDeck}>
               {Icon.external}
               <span style={{ marginLeft: "0.4rem" }}>{t("trip.openTripDeck")}</span>
             </a>
-          </div>
-        )}
+          )}
+        </div>
       </div>
       {failure && <div className="error">{failure}</div>}
 
-      <TripTodos todos={data.todos} cards={data.dives.map((d) => ({ itemId: d.itemId, title: d.date ? `${d.title} (${formatDate(d.date, false, lang)})` : d.title }))} edit={edit} />
+      <Tabs
+        label={t("trip.tabs")}
+        tabs={[
+          { id: "dives", label: t("trip.tab.dives") },
+          { id: "ready", label: t("trip.tab.ready"), dot: data.openTodos > 0 || prep.docsWarn },
+          { id: "packing", label: `${t("trip.tab.packing")}${prep.count.total ? ` ${prep.count.done}/${prep.count.total}` : ""}` },
+          { id: "sites", label: t("trip.tab.sites") },
+        ]}
+        aliases={TAB_ALIASES}
+      >
+        {(tab) =>
+          tab === "dives" ? (
+            <>
+              <BeforeYouGo data={data} edit />
+              <DiveDays
+                data={data}
+                edit={edit}
+                noCardsAction={
+                  data.own ? editButton("button primary") : tripDeck && (
+                    <a className="button primary" href={tripDeck}>
+                      {t("trip.openTripDeck")}
+                    </a>
+                  )
+                }
+              />
+              <RecurringIssues data={data} />
+            </>
+          ) : tab === "ready" ? (
+            <>
+              <TripTodos todos={data.todos} cards={data.dives.map((d) => ({ itemId: d.itemId, title: d.date ? `${d.title} (${formatDate(d.date, false, lang)})` : d.title }))} edit={edit} />
+              <TripReady ready={prep} />
+            </>
+          ) : tab === "packing" ? (
+            <TripPacking ready={prep} />
+          ) : (
+            <>
+              <section className="card review" aria-labelledby="notes-h">
+                <h2 id="notes-h">{t("trip.notes")}</h2>
+                {data.summary ? <ReactMarkdown remarkPlugins={[remarkGfm]}>{data.summary.markdown}</ReactMarkdown> : <p className="muted">{onPhone() ? t("phone.noNotes") : t("trip.noNotes")}</p>}
+                <TripPrepHint trip={data.name} own={data.own} />
+              </section>
 
-      <BeforeYouGo data={data} edit />
-
-      <TripReady tripId={data.id} />
-
-      <RecurringIssues data={data} />
-
-      <section className="card review" aria-labelledby="notes-h">
-        <h2 id="notes-h">{t("trip.notes")}</h2>
-        {data.summary ? <ReactMarkdown remarkPlugins={[remarkGfm]}>{data.summary.markdown}</ReactMarkdown> : <p className="muted">{onPhone() ? t("phone.noNotes") : t("trip.noNotes")}</p>}
-        <TripPrepHint trip={data.name} own={data.own} />
-      </section>
-
-      <TripSites trip={data.name} shop={data.shop} sites={data.sites} notes={data.siteNotes} edit={edit} />
-
-      <DiveDays
-        data={data}
-        edit={edit}
-        noCardsAction={
-          data.own ? editButton("button primary") : tripDeck && (
-            <a className="button primary" href={tripDeck}>
-              {t("trip.openTripDeck")}
-            </a>
+              <TripSites trip={data.name} shop={data.shop} sites={data.sites} notes={data.siteNotes} edit={edit} />
+            </>
           )
         }
-      />
+      </Tabs>
 
       <section className="danger-zone stack" style={{ gap: "0.5rem" }} aria-labelledby="forget-h">
         <h2 id="forget-h" className="visually-hidden">

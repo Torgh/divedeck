@@ -25,6 +25,7 @@ import { go, useHashPath } from "./useHashPath";
 // requests answered on the phone (server/routes.ts).
 const PlanScreen = lazy(() => import("@/components/PlanScreen").then((m) => ({ default: m.PlanScreen })));
 const FileScreen = lazy(() => import("./screens/file").then((m) => ({ default: m.FileScreen })));
+const SettingsScreen = lazy(() => import("./screens/settings").then((m) => ({ default: m.SettingsScreen })));
 const AskScreen = lazy(() => import("./screens/ask").then((m) => ({ default: m.AskScreen })));
 const DiveLog = lazy(() => import("@/app/dives/page"));
 const NewDive = lazy(() => import("@/app/dives/new/page"));
@@ -55,6 +56,7 @@ const MORE: NavLink[] = [
   { href: "/year", label: "nav.year", icon: "year" },
   { href: "/ask", label: "ask.title", icon: "companion" },
   { href: "/file", label: "phone.yourFile", icon: "import" },
+  { href: "/settings", label: "nav.settings", icon: "settings" },
 ];
 
 /** Changes come in bursts (a form, then the lead): sent to Google Drive once they settle. */
@@ -347,6 +349,7 @@ export function App() {
   else if (path === "/logbook") screen = <Logbook />;
   else if (path === "/year") screen = <Year />;
   else if (path === "/ask") screen = <AskScreen dives={log.content.dives} />;
+  else if (path === "/settings") screen = <SettingsScreen boat={boat} onBoat={setBoat} />;
   else if (path === "/file")
     screen = (
       <FileScreen
@@ -362,8 +365,6 @@ export function App() {
         onSend={() => void sendToPc()}
         onExport={(format) => void exportLog(format)}
         onForget={forget}
-        boat={boat}
-        onBoat={setBoat}
       />
     );
   else screen = <Home dives={log.content.dives} onPhone={log.phoneOnly.size} signIn={!!drive && !!driveState.signIn} onReconnect={onReconnect} reconnecting={waitingGoogle} now={now} />;
@@ -394,8 +395,8 @@ export function App() {
                 <DriveLive state={driveState} />
               ) : (
                 <>
-                  <span className={`status ${toSend ? "waiting" : ""}`}>
-                    <span className={`dot ${toSend ? "warning" : "good"}`} />
+                  <span className={`status ${toSend ? "waiting" : "idle"}`}>
+                    <span className={`dot ${toSend ? "warning" : "idle"}`} />
                     <strong>{t("nav.offline")}</strong>
                   </span>
                   <span>{fileState}</span>

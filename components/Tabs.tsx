@@ -10,10 +10,14 @@ export interface Tab {
   dot?: boolean;
 }
 
-/** The tab a hash opens: "#details" or "#details-h" open "details"; anything else, the first. */
+/**
+ * The tab a hash opens: "#details" or "#details-h" open "details"; anything else, the first. An alias
+ * ending in "*" stands for every hash that starts so ("card-*": "#card-c1").
+ */
 export function tabFromHash(hash: string, tabs: { id: string }[], aliases: Record<string, string> = {}): string {
   const h = hash.replace(/^#/, "").replace(/-h$/, "");
-  return tabs.find((t) => t.id === h)?.id ?? aliases[h] ?? tabs[0].id;
+  const prefix = Object.keys(aliases).find((a) => a.endsWith("*") && h.startsWith(a.slice(0, -1)));
+  return tabs.find((t) => t.id === h)?.id ?? aliases[h] ?? (prefix && aliases[prefix]) ?? tabs[0].id;
 }
 
 /** Marks the sides where tabs are hidden; the stylesheet fades them out. */
@@ -67,7 +71,14 @@ export function Tabs({ tabs, label, aliases, children }: { tabs: Tab[]; label: s
     latest.current = { tabs, aliases };
   });
   useEffect(() => {
-    const follow = () => setTab(tabFromHash(pageHash(), latest.current.tabs, latest.current.aliases));
+    const follow = () => {
+      const hash = pageHash();
+      const id = decodeURIComponent(hash.slice(1));
+      const there = !id || !!document.getElementById(id);
+      setTab(tabFromHash(hash, latest.current.tabs, latest.current.aliases));
+      // The place is on a tab that opens only now: to it once it is drawn.
+      if (!there) setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: "start" }), 50);
+    };
     window.addEventListener("hashchange", follow);
     return () => window.removeEventListener("hashchange", follow);
   }, []);

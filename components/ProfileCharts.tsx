@@ -8,6 +8,9 @@ import { LineChart } from "./LineChart";
 import { useOpenTabInView } from "./Tabs";
 import { useUnits } from "./Units";
 
+/** Water this even (°C from the coldest to the warmest) is one figure, not a chart. */
+const EVEN_TEMP_C = 1;
+
 /** A phone's width, where the charts become tabs (the same breakpoint as the tab bar). */
 const NARROW = "(max-width: 760px)";
 const subscribeNarrow = (onChange: () => void) => {
@@ -45,8 +48,12 @@ export function ProfileCharts({ view }: { view: DiveView }) {
   const shared = { x, formatX: minutes, xUnit: t("charts.time"), hover, onHover: setHover, labelMargin: !narrow, selection: range, onSelect: setRange };
   const ascent = (i: number) => [{ label: t("charts.ascentRate"), value: show("speed", Math.max(0, profile[i].ascentMMin)) }];
 
+  const temps = profile.flatMap((p) => (p.tempC === null ? [] : [p.tempC]));
+  const [coldest, warmest] = [Math.min(...temps), Math.max(...temps)];
+  const evenTemp = temps.length > 0 && warmest - coldest < EVEN_TEMP_C;
+
   if (!profile.length) return <p className="muted">{t("charts.noProfile")}</p>;
-  const charts: ChartKey[] = ["depth", ...(has("tankBar") ? (["tank"] as const) : []), ...(has("ppo2") ? (["ppo2"] as const) : []), ...(has("tempC") ? (["temp"] as const) : [])];
+  const charts: ChartKey[] = ["depth", ...(has("tankBar") ? (["tank"] as const) : []), ...(has("ppo2") ? (["ppo2"] as const) : []), ...(has("tempC") && !evenTemp ? (["temp"] as const) : [])];
   const showing = (key: ChartKey) => !narrow || (charts.includes(tab) ? tab : "depth") === key;
   return (
     <div className="stack">
@@ -109,7 +116,12 @@ export function ProfileCharts({ view }: { view: DiveView }) {
           />
         </div>
       )}
-      {has("tempC") && showing("temp") && (
+      {evenTemp && (
+        <p style={{ margin: 0 }}>
+          {t("charts.waterTemp")}: <strong>{show("temperature", (coldest + warmest) / 2)}</strong> <span className="muted">· {t("charts.evenTemp")}</span>
+        </p>
+      )}
+      {has("tempC") && !evenTemp && showing("temp") && (
         <div>
           <h3>{t("charts.waterTemp")}</h3>
           <LineChart {...shared} title={t("charts.waterTemp")} height={120} formatY={(v) => `${num(v, 1)} ${unit("temperature")}`} series={[{ key: "temp", label: t("charts.temperature"), color: "var(--series-1)", values: profile.map((p) => to("temperature", p.tempC)) }]} />

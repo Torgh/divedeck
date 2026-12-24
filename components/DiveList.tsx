@@ -6,7 +6,6 @@ import { useLang, useT } from "@/lib/i18n/useLang";
 import type { DiveRow, LogView } from "@/lib/views";
 import { DIVE_TAGS } from "@/lib/record";
 import { StatusBadge } from "./Findings";
-import { Icon } from "./Icons";
 import { Sparkline } from "./Sparkline";
 import { useUnits } from "./Units";
 
@@ -142,12 +141,7 @@ export function DiveList({ log }: { log: Pick<LogView, "dives" | "todos"> }) {
                 <span className="side">
                   <StatusBadge severity={d.worstSeverity} />
                   {d.leftOut && <span className="badge">{t("log.leftOut")}</span>}
-                  {d.hasReview && (
-                    <span className="badge good" title={t("diveList.debriefed")}>
-                      {Icon.check}
-                      {t("diveList.debrief")}
-                    </span>
-                  )}
+                  {!d.hasReview && <span className="badge">{t("diveList.noDebrief")}</span>}
                 </span>
                 <span className="score" aria-label={t("diveList.score", { score: d.score })}>
                   {d.score}

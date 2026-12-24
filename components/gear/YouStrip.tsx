@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { useUnits } from "@/components/Units";
-import { useT } from "@/lib/i18n/useLang";
+import { formatNumber } from "@/lib/format";
+import { useLang, useT } from "@/lib/i18n/useLang";
 import type { Kit, Water } from "@/lib/kit";
 import type { Part } from "@/lib/weighting";
 import { BuoyancyPill, Failure, num, str, useSave } from "./shared";
@@ -46,11 +47,12 @@ export function YouStrip({ kit, you, water, startEditing = false, onSaved }: { k
   const [editing, setEditing] = useState(startEditing);
   const { show } = useUnits();
   const t = useT();
+  const lang = useLang();
   const d = kit.diver;
   const facts = [
     d.massKg !== undefined ? show("weight", d.massKg) : null,
     d.heightCm !== undefined ? `${d.heightCm} cm` : null,
-    d.bodyFatPercent !== undefined ? t("gear.you.fatValue", { fat: d.bodyFatPercent }) : null,
+    d.bodyFatPercent !== undefined ? t("gear.you.fatValue", { fat: formatNumber(d.bodyFatPercent, 1, "", lang) }) : null,
   ].filter(Boolean);
   return (
     <section className="card you-strip" aria-label={t("weighting.you")}>
@@ -60,12 +62,12 @@ export function YouStrip({ kit, you, water, startEditing = false, onSaved }: { k
           <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
         </svg>
       </span>
-      <div style={{ flex: "1 1 240px" }}>
+      <div className="you-facts">
         <strong>{t("weighting.you")}</strong>
         <div className="secondary">{facts.length ? facts.join(" · ") : t("gear.you.massNeeded")}</div>
       </div>
       {you && (
-        <div style={{ flex: "1 1 240px", fontSize: "0.9rem" }}>
+        <div className="you-own">
           <div className="secondary">{t("gear.you.own")}</div>
           <div>
             <BuoyancyPill part={you} /> {t("gear.you.inWater", { water: t(`water.long.${water}`) })}

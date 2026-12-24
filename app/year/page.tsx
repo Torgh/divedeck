@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { Measure } from "@/components/Measure";
 import { useUnits } from "@/components/Units";
 import { useLive } from "@/components/useLive";
-import { formatMinutes } from "@/lib/format";
+import { formatMinutes, formatNumber } from "@/lib/format";
 import type { Key } from "@/lib/i18n";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import type { YearSummary } from "@/lib/yearSummary";
@@ -131,7 +131,7 @@ export default function YearPage() {
               <div className="tiles roomy">
                 <Change label={t("year.rmv")} change={s.rmv} show={(n) => show("flow", n)} unit={unit("flow")} betterLower />
                 <Change label={t("year.lead")} change={s.lead} show={(n) => show("weight", n)} unit={unit("weight")} betterLower />
-                <Change label={t("year.score")} change={s.score} show={(n) => String(n)} />
+                <Change label={t("year.score")} change={s.score} show={(n) => formatNumber(n, 1, "", lang)} />
               </div>
               <p className="muted">{t("year.changeHelp")}</p>
             </section>

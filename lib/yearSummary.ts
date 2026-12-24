@@ -3,6 +3,7 @@
  * and how the diver changed from its first dives to its last (gas, lead, score).
  */
 
+import { forTrends } from "./analysis";
 import { lifeSeen, siteKey } from "./siteCatalogue";
 import { analyzeRecord, chronological, cleanLife, type DiveRecord, effectiveDive } from "./record";
 
@@ -22,7 +23,10 @@ export interface YearSummary {
   places: string[];
   species: number;
   newSpecies: string[];
-  /** The median of the year's first three dives against its last three; null when either has none. */
+  /**
+   * The year's first dives against its last (medians of up to three, none counted on both sides). A dip in
+   * the pool doesn't count, as in the dashboard's trends, so the two never disagree over it.
+   */
   rmv: { first: number; last: number } | null;
   lead: { first: number; last: number } | null;
   score: { first: number; last: number } | null;
@@ -67,6 +71,8 @@ export function yearSummary(records: DiveRecord[], year: number): YearSummary {
   const tags: Record<string, number> = {};
   for (const d of inYear) for (const t of d.r.details.tags ?? []) tags[t] = (tags[t] ?? 0) + 1;
 
+  const compared = forTrends(rows.map((x) => ({ ...x.m, ballastKg: x.r.details.ballastKg ?? null })));
+
   return {
     year,
     dives: rows.length,
@@ -80,9 +86,9 @@ export function yearSummary(records: DiveRecord[], year: number): YearSummary {
     places: [...new Set(inYear.flatMap((d) => (d.dive.location?.trim() ? [d.dive.location.trim()] : [])))],
     species: life.length,
     newSpecies: life.filter((l) => !knownLife.has(l.name.toLowerCase())).map((l) => l.name),
-    rmv: change(rows.map((x) => x.m.rmvLMin)),
-    lead: change(rows.map((x) => x.r.details.ballastKg ?? null)),
-    score: change(rows.map((x) => x.m.score)),
+    rmv: change(compared.map((x) => x.rmvLMin)),
+    lead: change(compared.map((x) => x.ballastKg)),
+    score: change(compared.map((x) => x.score)),
     tags,
   };
 }

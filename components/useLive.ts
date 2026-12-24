@@ -12,6 +12,25 @@ const versionListeners = new Set<VersionListener>();
 let source: EventSource | null = null;
 let phoneChanges = 0;
 
+/**
+ * Numbers the requests, so that only the answer to the latest one is shown. The page asks in English first
+ * (the server doesn't know the language) and again in the diver's: an English answer coming last is dropped.
+ */
+export function latestOnly() {
+  let last = 0;
+  return {
+    /** Starts a request; answers whether it is still the latest. */
+    start() {
+      const mine = ++last;
+      return () => mine === last;
+    },
+    /** Whatever is under way no longer counts. */
+    drop() {
+      last++;
+    },
+  };
+}
+
 /** One connection to /api/events for the page, however many parts of it are live. */
 function onVersion(listener: VersionListener): () => void {
   // The phone has no server to listen to: every change there is a new version.
@@ -58,10 +77,9 @@ export function useLive<T extends { version: string }>(path: string) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const version = useRef<string | null>(null);
-  const alive = useRef(true);
+  const [requests] = useState(latestOnly);
 
   const apply = useCallback((answer: Answer<T>) => {
-    if (!alive.current) return;
     if ("data" in answer) {
       version.current = answer.data.version;
       setData(answer.data);
@@ -74,34 +92,35 @@ export function useLive<T extends { version: string }>(path: string) {
 
   const reload = useCallback(async () => {
     setLoading(true);
-    apply(await request<T>(url));
-  }, [url, apply]);
+    const current = requests.start();
+    const answer = await request<T>(url);
+    if (current()) apply(answer);
+  }, [url, apply, requests]);
 
   useEffect(() => {
-    alive.current = true;
-    request<T>(url).then(apply);
+    const first = requests.start();
+    void request<T>(url).then((answer) => first() && apply(answer));
     let stale = false;
-    const load = () => {
+    const again = () => {
       stale = false;
-      setLoading(true);
-      request<T>(url).then(apply);
+      void reload();
     };
     const stop = onVersion((v) => {
       // Back after a kept copy was shown: the server answers again, so load even the same version.
       if (v === version.current && !showingKeptCopy()) return;
-      if (document.visibilityState === "visible") load();
+      if (document.visibilityState === "visible") again();
       else stale = true;
     });
     const shown = () => {
-      if (stale && document.visibilityState === "visible") load();
+      if (stale && document.visibilityState === "visible") again();
     };
     document.addEventListener("visibilitychange", shown);
     return () => {
-      alive.current = false;
+      requests.drop();
       stop();
       document.removeEventListener("visibilitychange", shown);
     };
-  }, [url, apply]);
+  }, [url, apply, reload, requests]);
 
   return { data, error, loading, reload };
 }
