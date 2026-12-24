@@ -31,37 +31,37 @@ export function Welcome({ onReconnect, reconnecting, onImport, onByHand, onDrive
           <span>{t("phone.welcomeOffline")}</span>
         </div>
       )}
-      {/* At the bottom, in reach of a thumb: the language, then the buttons, the main ones first. */}
-      <div className="stack welcome-bottom">
-        <LanguagePicker phone compact />
-        <div className="stack actions-stack">
-          {/* Also while Drive is asked: the file can always be opened by hand. */}
-          <button type="button" className={`button ${onDrive && !waiting ? "" : "primary"}`} onClick={onImport}>
-            {t("phone.importFile")}
+      {/* One main button: Drive where it is connected, else the PC's file. */}
+      <div className="stack actions-stack">
+        {onDrive && !waiting && (
+          <button type="button" className="button primary" onClick={onDrive}>
+            {t("phone.fromDrive")}
           </button>
-          {!drive && (
-            <a className="button" href="#/drive">
-              {t("storage.connect")}
-            </a>
-          )}
-          {onDrive && !waiting && (
-            <button type="button" className="button primary" onClick={onDrive}>
-              {t("phone.fromDrive")}
-            </button>
-          )}
+        )}
+        {/* Also while Drive is asked: the file can always be opened by hand. */}
+        <button type="button" className={`button ${onDrive && !waiting ? "" : "primary"}`} onClick={onImport}>
+          {t("phone.importFile")}
+        </button>
+        {!drive && (
+          <a className="button" href="#/drive">
+            {t("storage.connect")}
+          </a>
+        )}
+      </div>
+      {/* The PC isn't needed to start: a dive computer's file, or a dive typed in. */}
+      <div className="stack without-pc">
+        <span className="secondary">{t("phone.withoutPc")}</span>
+        <div className="row">
+          <button type="button" className="link-button" onClick={onImport}>
+            {t("phone.importUddf")}
+          </button>
+          <button type="button" className="link-button" onClick={onByHand}>
+            {t("phone.addByHand")}
+          </button>
         </div>
-        {/* The PC isn't needed to start: a dive computer's file, or a dive typed in. */}
-        <div className="stack without-pc">
-          <span className="muted">{t("phone.withoutPc")}</span>
-          <div className="row actions">
-            <button type="button" className="button" onClick={onImport}>
-              {t("phone.importUddf")}
-            </button>
-            <button type="button" className="button" onClick={onByHand}>
-              {t("phone.addByHand")}
-            </button>
-          </div>
-        </div>
+      </div>
+      <div className="welcome-bottom">
+        <LanguagePicker phone compact />
       </div>
     </div>
   );

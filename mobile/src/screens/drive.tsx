@@ -10,6 +10,7 @@ import { ReconnectButton, SignInNotice } from "./notices";
 /** Google Drive on this phone: the diver's own OAuth client and sign-in, or what is connected now. */
 export function DriveScreen({
   account,
+  logFrom,
   state,
   supported,
   connecting,
@@ -19,6 +20,8 @@ export function DriveScreen({
   onRefresh,
 }: {
   account: string | null;
+  /** When the PC wrote the log this phone has. */
+  logFrom?: string;
   state: DriveState;
   /** Signing in needs the installed app (its Android side); a desktop browser can't. */
   supported: boolean;
@@ -43,6 +46,11 @@ export function DriveScreen({
           {state.checkedAt && !state.signIn && (
             <p className="secondary" style={{ margin: 0 }}>
               {t(state.ok ? "phone.lastCheckOk" : "phone.lastCheckFailed", { date: formatDate(localTime(state.checkedAt), true, lang) })}
+            </p>
+          )}
+          {logFrom && !state.ok && (
+            <p className="secondary" style={{ margin: 0 }}>
+              {t("phone.logFrom", { date: formatDate(localTime(logFrom), true, lang) })}
             </p>
           )}
           <div className="row actions">

@@ -94,7 +94,17 @@
 }
 .welcome-bottom {
   margin-top: auto;
-  gap: var(--space-5);
+}
+.without-pc {
+  gap: 0;
+}
+.without-pc .row {
+  gap: 0 var(--space-5);
+}
+/* Text, but as easy to hit as a button. */
+.without-pc .link-button {
+  min-height: 44px;
+  font-size: 1rem;
 }
 .actions-stack {
   gap: var(--space-3);

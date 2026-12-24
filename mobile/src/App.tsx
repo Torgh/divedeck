@@ -376,6 +376,7 @@ export function App() {
         )}
         <DriveScreen
           account={drive}
+          logFrom={log?.pc.exportedAt || undefined}
           state={driveState}
           supported={canSignIn()}
           connecting={waitingGoogle}
