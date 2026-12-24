@@ -5058,17 +5058,17 @@
      "bottom_rmv_l_min": null,
      "sac_bar_min": null,
      "end_pressure_bar": null,
-     "max_ascent_rate_m_min": 0.0,
-     "avg_ascent_rate_m_min": 0.0,
-     "fast_ascent_seconds": 0,
+     "max_ascent_rate_m_min": null,
+     "avg_ascent_rate_m_min": null,
+     "fast_ascent_seconds": null,
      "final_ascent_rate_m_min": null,
-     "max_descent_rate_m_min": -0.0,
+     "max_descent_rate_m_min": null,
      "max_ppo2": null,
      "min_ppo2": null,
      "max_end_m": null,
-     "cns_percent": 0.0,
-     "otu": 0.0,
-     "safety_stop_s": 0,
+     "cns_percent": null,
+     "otu": null,
+     "safety_stop_s": null,
      "had_deco": false,
      "ceiling_violation_s": 0,
      "min_ndl_min": null,
@@ -5081,9 +5081,16 @@
       "Tx 21/35"
      ],
      "alarms": [],
-     "score": 100
+     "score": null,
+     "no_profile": true
     },
-    "findings": []
+    "findings": [
+     {
+      "severity": "info",
+      "title": "No profile",
+      "detail": "Without a profile from a dive computer the ascent, the stops and the descent can't be checked, so the dive gets no score. Depth, time and gas are checked."
+     }
+    ]
    }
   }
  ]

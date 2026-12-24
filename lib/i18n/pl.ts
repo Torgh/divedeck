@@ -37,7 +37,7 @@ export const pl: Messages = {
       title: "Ostatnie metry za szybko",
       detail: "Od 3 m do powierzchni z prędkością {rate} m/min. Ostatnie 3 m pokonuj przez około minutę: tam ciśnienie zmienia się najbardziej.",
     },
-    noProfile: { title: "Wpisane ręcznie", detail: "Bez profilu z komputera nurkowego nie da się sprawdzić wynurzania, przystanków ani zanurzania. Głębokość, czas i gaz tak." },
+    noProfile: { title: "Bez profilu", detail: "Bez profilu z komputera nurkowego nie da się sprawdzić wynurzania, przystanków ani zanurzania, więc nurkowanie nie dostaje oceny. Głębokość, czas i gaz są sprawdzane." },
     controlledAscent: { title: "Kontrolowane wynurzanie", detail: "Prędkość wynurzania mieściła się w limitach (szczyt {rate} m/min)." },
     ceilingViolated: {
       title: "Przekroczony sufit dekompresyjny",
@@ -348,6 +348,7 @@ export const pl: Messages = {
       "<b>Nie można teraz dostać się do dziennika</b> (DiveDeck nie działa albo brak połączenia z miejscem, gdzie jest zapisany). Pokazuję kopię z {when}; zmian nie da się zapisać, dopóki nie wróci.",
   },
   tiles: {
+    noScoreYet: "z nurkowania z profilem",
     summary: "Podsumowanie",
     dives: "Nurkowania",
     since: "od {date}",
@@ -404,6 +405,7 @@ export const pl: Messages = {
   severity: { critical: "Krytyczne", warning: "Uwaga", info: "Informacja", good: "Dobrze" },
   findings: { none: "Brak uwag do tego nurkowania." },
   diveList: {
+    noScore: "Bez oceny",
     sortBy: "Sortuj",
     sort: { seq: "Nurkowanie", site: "Miejsce", depth: "Głębokość", time: "Czas", score: "Ocena" },
     col: { date: "Data", gas: "Gaz" },
@@ -525,6 +527,8 @@ export const pl: Messages = {
     deco: "Dekompresja",
     yes: "tak",
     noBreaches: "bez przekroczeń sufitu i alarmów",
+    noScore: "Bez oceny: to nurkowanie nie ma profilu, który można sprawdzić.",
+    notMeasured: "nie zmierzono: brak profilu",
   },
   charts: {
     safetyStopShort: "Przystanek",
@@ -1751,6 +1755,8 @@ export const pl: Messages = {
     rmvNone: "w logu nie ma jeszcze RMV: uzupełnij pojemności butli",
     useBottom: "Użyj RMV z dna ({rmv} L/min)",
     badGas: "Nie mogę odczytać tego gazu: wpisz powietrze, EAN32 albo Tx 18/45.",
+    outside: "{field}: wpisz liczbę od {min} do {max}.",
+    fixFields: "Popraw zaznaczone pole, żeby zobaczyć plan.",
     fillIn: "Uzupełnij głębokość, butlę, ciśnienie początkowe i swoje RMV.",
     gasPlan: "Gaz",
     rockBottom: "Rock bottom",
@@ -1770,6 +1776,7 @@ export const pl: Messages = {
       ppo2Unsafe: "ppO2 {ppo2} bar przekracza 1,6: ten gaz nie nadaje się na {depth} m.",
       ppo2High: "ppO2 {ppo2} bar przekracza 1,4: zostań płycej albo weź uboższą mieszankę.",
       notEnoughGas: "{start} bar nie pokrywa nawet rock bottom {rb} bar: weź większą butlę albo zaplanuj płycej.",
+      noBottomTime: "{start} bar nie zostawia czasu na {depth} m, jeśli zachowasz rock bottom: weź większą butlę albo zaplanuj płycej.",
       narcosis: "END {end} m: spodziewaj się narkozy. Proste zadania i krótki plan.",
     },
     fromLog: "Z Twojego logu",

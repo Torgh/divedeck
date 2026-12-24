@@ -36,6 +36,14 @@ describe("planGas", () => {
     expect(small.minutesAtDepth).toBe(0);
   });
 
+  it("says when keeping the rock bottom leaves no time at depth", () => {
+    // 200 bar covers the rock bottom of 190, but the turn would be at the start pressure.
+    const p = planGas({ depthM: 60, tankL: 12, startBar: 200, rmvLMin: 19.3 });
+    expect(p).toMatchObject({ notEnoughGas: false, thirdsTurnBar: 200, minutesAtDepth: 0 });
+    expect(p.problems).toEqual(["ppo2High", "noBottomTime", "narcosis"]);
+    expect(planGas({ depthM: 40, tankL: 12, startBar: 200, rmvLMin: 19.3 }).problems).toEqual(["narcosis"]);
+  });
+
   it("counts helium out of the narcotic depth", () => {
     expect(planGas({ depthM: 50, tankL: 24, startBar: 200, rmvLMin: 20, o2: 0.18, he: 0.45 }).endM).toBeLessThan(30);
   });

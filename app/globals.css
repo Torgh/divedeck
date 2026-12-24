@@ -1613,6 +1613,36 @@ details.table-view .table-scroll {
 .plan-result.warn {
   border-color: var(--warning);
 }
+.plan-result.stop {
+  border-color: var(--critical);
+}
+/* What is wrong with the plan, in the same card as its numbers: on a phone the card stays in sight. */
+.plan-problems {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-2);
+}
+.plan-problems > li {
+  padding: 0.4rem 0.6rem;
+  border-left: 3px solid var(--warning);
+  background: var(--warning-wash);
+  border-radius: 0 8px 8px 0;
+  font-size: 0.9rem;
+}
+.plan-problems > li.stop {
+  border-left-color: var(--critical);
+  background: color-mix(in srgb, var(--critical) 10%, transparent);
+  font-weight: 650;
+}
+.kv strong.critical {
+  color: var(--critical);
+}
+.form input[aria-invalid="true"] {
+  border-color: var(--critical);
+}
 .plan-result > div {
   display: flex;
   flex-direction: column;

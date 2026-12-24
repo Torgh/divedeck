@@ -25,7 +25,7 @@ export interface SiteDive {
   start: string | null;
   maxDepthM: number;
   durationMin: number;
-  score: number;
+  score: number | null;
 }
 
 export interface SiteEntry {

@@ -35,9 +35,10 @@ export interface DiveRow {
   maxDepthM: number;
   durationMin: number;
   rmvLMin: number | null;
-  maxAscentRateMMin: number;
-  safetyStopS: number;
-  score: number;
+  /** Null without a profile, like the stop and the score. */
+  maxAscentRateMMin: number | null;
+  safetyStopS: number | null;
+  score: number | null;
   gases: string[];
   findingTitles: string[];
   worstSeverity: Severity;
@@ -147,7 +148,7 @@ export function logView(records: DiveRecord[], lang: Lang = "en"): LogView {
       dives: dives.length,
       minutes: dives.reduce((s, d) => s + d.durationMin, 0),
       deepestM: dives.length ? Math.max(...dives.map((d) => d.maxDepthM)) : null,
-      latestScore: dives.length ? dives[dives.length - 1].score : null,
+      latestScore: dives.findLast((d) => d.score !== null)?.score ?? null,
     },
     todos: logTodos(log).map((t) => ({ ...t, seqs: t.dives.map((id) => seqOf.get(id)!) })),
     insights: progressInsights(h, lang, RECURRING_DIVES),

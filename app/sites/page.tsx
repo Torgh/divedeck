@@ -184,7 +184,7 @@ export default function SitesPage() {
                   #{d.seq} · {formatDate(d.start, false, lang)}
                 </Link>
                 <span className="muted">
-                  {show("depth", d.maxDepthM)} · {Math.round(d.durationMin)} min · {t("mySites.score", { score: d.score })}
+                  {show("depth", d.maxDepthM)} · {Math.round(d.durationMin)} min · {t("mySites.score", { score: d.score ?? "–" })}
                 </span>
               </li>
             ))}

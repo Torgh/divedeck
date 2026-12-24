@@ -79,8 +79,8 @@ describe("diveView", () => {
       const stopped = view.safetyStops.reduce((s, x) => s + (x.toMin - x.fromMin) * 60, 0);
       expect(view.safetyStops.every((x) => x.toMin - x.fromMin >= 1)).toBe(true);
       // A stop of three minutes or more always shows; the bands never add up to more than was counted.
-      if (view.metrics.safetyStopS >= 180) expect(view.safetyStops.length).toBeGreaterThan(0);
-      expect(stopped).toBeLessThanOrEqual(view.metrics.safetyStopS + 60);
+      if (view.metrics.safetyStopS! >= 180) expect(view.safetyStops.length).toBeGreaterThan(0);
+      expect(stopped).toBeLessThanOrEqual(view.metrics.safetyStopS! + 60);
     }
   });
 });

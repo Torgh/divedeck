@@ -63,6 +63,8 @@ export function yearSummary(records: DiveRecord[], year: number): YearSummary {
   const top = <T,>(pick: (x: (typeof rows)[number]) => number, make: (x: (typeof rows)[number]) => T): T | null =>
     rows.length ? make(rows.reduce((a, b) => (pick(b) > pick(a) ? b : a))) : null;
 
+  const scored = rows.flatMap((x) => (x.m.score === null ? [] : [{ seq: x.seq, id: x.r.id, score: x.m.score }]));
+
   const siteNames = new Map<string, string>();
   for (const d of inYear) if (d.dive.site?.trim()) siteNames.set(siteKey(d.dive.site), siteNames.get(siteKey(d.dive.site)) ?? d.dive.site.trim());
   const knownSites = new Set(before.flatMap((d) => (d.dive.site ? [siteKey(d.dive.site)] : [])));
@@ -79,7 +81,7 @@ export function yearSummary(records: DiveRecord[], year: number): YearSummary {
     minutes: Math.round(rows.reduce((s, x) => s + x.m.durationMin, 0)),
     deepest: top((x) => x.m.maxDepthM, (x) => ({ seq: x.seq, id: x.r.id, maxDepthM: x.m.maxDepthM })),
     longest: top((x) => x.m.durationMin, (x) => ({ seq: x.seq, id: x.r.id, durationMin: Math.round(x.m.durationMin) })),
-    best: top((x) => x.m.score, (x) => ({ seq: x.seq, id: x.r.id, score: x.m.score })),
+    best: scored.length ? scored.reduce((a, b) => (b.score > a.score ? b : a)) : null,
     days: new Set(inYear.map((d) => d.dive.start!.slice(0, 10))).size,
     sites: siteNames.size,
     newSites: [...siteNames].filter(([k]) => !knownSites.has(k)).map(([, name]) => name),

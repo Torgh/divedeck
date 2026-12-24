@@ -15,7 +15,8 @@ export function SummaryTiles({ log }: { log: Pick<LogView, "dives" | "totals"> }
   const lang = useLang();
   const { totals, dives } = log;
   if (!dives.length) return null;
-  const latest = dives[dives.length - 1];
+  // The latest dive with a score: one logged by hand has none.
+  const latest = dives.findLast((d) => d.score !== null) ?? dives[dives.length - 1];
   const deepest = dives.reduce((a, b) => (b.maxDepthM > a.maxDepthM ? b : a));
   return (
     <section className="tiles" aria-label={t("tiles.summary")}>
@@ -41,7 +42,7 @@ export function SummaryTiles({ log }: { log: Pick<LogView, "dives" | "totals"> }
       <Link href={`/dives/${latest.id}`} className="card tile">
         <div className="label">{t("tiles.latestScore")}</div>
         <div className="value">{totals.latestScore ?? "–"}</div>
-        <div className="note">{t("tiles.dive", { seq: latest.seq })}</div>
+        <div className="note">{totals.latestScore === null ? t("tiles.noScoreYet") : t("tiles.dive", { seq: latest.seq })}</div>
       </Link>
     </section>
   );

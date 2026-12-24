@@ -32,7 +32,7 @@ export const es: Messages = {
       title: "Últimos metros demasiado rápidos",
       detail: "De 3 m a la superficie a {rate} m/min. Tómate alrededor de un minuto para los últimos 3 m: ahí es donde más cambia la presión.",
     },
-    noProfile: { title: "Registrada a mano", detail: "Sin el perfil de un ordenador de buceo no se pueden revisar el ascenso, las paradas ni el descenso. La profundidad, el tiempo y el gas sí." },
+    noProfile: { title: "Sin perfil", detail: "Sin el perfil de un ordenador de buceo no se pueden revisar el ascenso, las paradas ni el descenso, así que la inmersión no recibe puntuación. La profundidad, el tiempo y el gas sí se revisan." },
     controlledAscent: { title: "Ascenso controlado", detail: "La velocidad de ascenso se mantuvo dentro de los límites (máximo {rate} m/min)." },
     ceilingViolated: {
       title: "Techo de descompresión violado",
@@ -311,6 +311,7 @@ export const es: Messages = {
       "<b>Ahora no se puede acceder a tu bitácora</b> (DiveDeck no se está ejecutando o no hay conexión con donde se guarda). Se muestra la copia de {when}; los cambios no se pueden guardar hasta que vuelva.",
   },
   tiles: {
+    noScoreYet: "de una inmersión con perfil",
     summary: "Resumen",
     dives: "Inmersiones",
     since: "desde el {date}",
@@ -367,6 +368,7 @@ export const es: Messages = {
   severity: { critical: "Crítico", warning: "Atención", info: "Nota", good: "Bien" },
   findings: { none: "No hay observaciones para esta inmersión." },
   diveList: {
+    noScore: "Sin puntuación",
     sortBy: "Ordenar",
     sort: { seq: "Inmersión", site: "Sitio", depth: "Profundidad", time: "Tiempo", score: "Puntuación" },
     col: { date: "Fecha", gas: "Gas" },
@@ -451,6 +453,8 @@ export const es: Messages = {
     deco: "Descompresión",
     yes: "sí",
     noBreaches: "sin violaciones de techo ni alarmas",
+    noScore: "Sin puntuación: esta inmersión no tiene perfil que revisar.",
+    notMeasured: "sin medir: no hay perfil",
   },
   charts: {
     safetyStopShort: "Parada",
@@ -1620,6 +1624,8 @@ export const es: Messages = {
     rmvNone: "aún no hay RMV en tu bitácora: añade el tamaño de las botellas",
     useBottom: "Usar tu RMV en el fondo ({rmv} L/min)",
     badGas: "No puedo leer este gas: escribe aire, EAN32 o Tx 18/45.",
+    outside: "{field}: escribe un número de {min} a {max}.",
+    fixFields: "Corrige el campo marcado para ver el plan.",
     fillIn: "Rellena la profundidad, la botella, la presión inicial y tu RMV.",
     gasPlan: "Gas",
     rockBottom: "Rock bottom",
@@ -1639,6 +1645,7 @@ export const es: Messages = {
       ppo2Unsafe: "Una ppO2 de {ppo2} bar supera 1,6: este gas no sirve para {depth} m.",
       ppo2High: "Una ppO2 de {ppo2} bar supera 1,4: quédate menos profundo o usa una mezcla más pobre.",
       notEnoughGas: "{start} bar no cubren ni el rock bottom de {rb} bar: lleva una botella mayor o planifica menos profundo.",
+      noBottomTime: "{start} bar no dejan tiempo a {depth} m si respetas el rock bottom: lleva una botella mayor o planifica menos profundo.",
       narcosis: "END de {end} m: espera narcosis. Tareas sencillas y un plan corto.",
     },
     fromLog: "De tu bitácora",
