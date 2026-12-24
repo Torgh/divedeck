@@ -10,6 +10,10 @@ export interface DriveState {
   ok?: boolean;
   signIn?: boolean;
   sentAt?: string;
+  /** No file from a PC on Drive: the phone keeps its own copy there. */
+  alone?: boolean;
+  /** When a copy that isn't this phone's was written: to restore, or to join with the log here. */
+  copyAt?: string;
 }
 
 const DRIVE_STATE = "divedeck-drive-state";

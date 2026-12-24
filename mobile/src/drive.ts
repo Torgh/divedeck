@@ -29,6 +29,9 @@ const personal: Personal | null = (() => {
 export const PHONE_FILE_NAME = "DiveDeck.divedeck.json";
 /** What the phone sends back, next to the PC's file; DiveDeck on the PC reads it and removes it (lib/server/phoneFile.ts). */
 export const FROM_PHONE_FILE_NAME = "from-phone.divedeck.json";
+/** Where both are, as on the PC: My Drive › DiveDeck › phone. */
+const CLOUD_FOLDER = "DiveDeck";
+const PHONE_FOLDER = "phone";
 
 /**
  * Google turned the sign-in down (expired, revoked, or the OAuth client changed): signing in again
@@ -201,6 +204,7 @@ interface DriveFile {
   id: string;
   modifiedTime: string;
   parents?: string[];
+  appProperties?: Record<string, string>;
 }
 
 /** The newest file of this name on Drive (the app sees only the files DiveDeck made), or null. */
@@ -209,7 +213,7 @@ async function findFile(name: string, parent?: string): Promise<DriveFile | null
   const res = await http({
     method: "GET",
     url: "https://www.googleapis.com/drive/v3/files",
-    params: { q, fields: "files(id,modifiedTime,parents)", orderBy: "modifiedTime desc", pageSize: "1" },
+    params: { q, fields: "files(id,modifiedTime,parents,appProperties)", orderBy: "modifiedTime desc", pageSize: "1" },
     headers: { Authorization: `Bearer ${await accessToken()}` },
   });
   check(res);
@@ -222,30 +226,87 @@ export async function findPhoneFile(): Promise<{ id: string; modifiedTime: strin
   return found ? { id: found.id, modifiedTime: found.modifiedTime } : null;
 }
 
+/** The copy a phone keeps on Drive when no PC does (lib/phoneCopy.ts), and whether this phone wrote it. */
+export async function findPhoneCopy(): Promise<{ id: string; modifiedTime: string; mine: boolean } | null> {
+  const found = await findFile(FROM_PHONE_FILE_NAME);
+  return found ? { id: found.id, modifiedTime: found.modifiedTime, mine: found.appProperties?.phone === phoneId() } : null;
+}
+
+const PHONE_ID = "divedeck-phone-id";
+let unkeptId: string | null = null;
+
+/** Names this phone's log on Drive, so a phone never writes over another's copy (or its own from before its log was removed). */
+function phoneId(): string {
+  try {
+    const kept = localStorage.getItem(PHONE_ID);
+    if (kept) return kept;
+    const made = crypto.randomUUID();
+    localStorage.setItem(PHONE_ID, made);
+    return made;
+  } catch {
+    return (unkeptId ??= crypto.randomUUID());
+  }
+}
+
+/** The log was removed here: the copy on Drive is no longer this phone's to replace. */
+export function forgetPhoneId() {
+  unkeptId = null;
+  try {
+    localStorage.removeItem(PHONE_ID);
+  } catch {
+    // not kept
+  }
+}
+
+/** The copy on Drive holds another phone's log: it is joined first (App.tsx), never replaced. */
+export class OtherCopyError extends Error {}
+
+const FOLDER = "application/vnd.google-apps.folder";
+
+/** A folder DiveDeck made, as the PC looks for it (lib/server/googleDrive.ts), or a new one. */
+async function folder(name: string, parent?: string): Promise<string> {
+  const headers = { Authorization: `Bearer ${await accessToken()}` };
+  const url = "https://www.googleapis.com/drive/v3/files";
+  const q = `mimeType='${FOLDER}' and name='${name}' and trashed=false and '${parent ?? "root"}' in parents`;
+  const res = await http({ method: "GET", url, params: { q, fields: "files(id)", orderBy: "createdTime", pageSize: "1" }, headers });
+  check(res);
+  const found = (parse(res.data).files as { id: string }[] | undefined)?.[0];
+  if (found) return found.id;
+  const made = await http({ method: "POST", url, params: { fields: "id" }, headers: { ...headers, "Content-Type": "application/json" }, data: { name, mimeType: FOLDER, ...(parent ? { parents: [parent] } : {}) } });
+  check(made);
+  return parse(made.data).id as string;
+}
+
+/** Google takes up to 5 MB in one request; more goes in a second one, to an address it gives. */
+const ONE_REQUEST = 4_500_000;
+
 /**
  * Puts what the phone sends to the PC next to the PC's file (DiveDeck › phone), replacing one the
- * PC hasn't read yet: it holds everything still waiting, as each new one does.
+ * PC hasn't read yet: it holds everything still waiting, as each new one does. Without a PC's file
+ * there it is this phone's copy of its log; `joined`: another phone's copy is in it already.
  */
-export async function uploadFromPhone(content: string): Promise<void> {
+export async function uploadFromPhone(content: string, joined = false): Promise<void> {
   const home = await findFile(PHONE_FILE_NAME);
-  const folder = home?.parents?.[0];
-  if (!folder) throw new Error("no DiveDeck folder on Google Drive yet");
-  const existing = await findFile(FROM_PHONE_FILE_NAME, folder);
+  const existing = await findFile(FROM_PHONE_FILE_NAME, home?.parents?.[0]);
+  if (!home && !joined && existing && existing.appProperties?.phone !== phoneId()) throw new OtherCopyError("another phone's copy is on Google Drive");
+  const parent = existing ? null : (home?.parents?.[0] ?? (await folder(PHONE_FOLDER, await folder(CLOUD_FOLDER))));
   const boundary = `divedeck${Date.now().toString(36)}`;
-  const metadata = existing ? { name: FROM_PHONE_FILE_NAME } : { name: FROM_PHONE_FILE_NAME, parents: [folder] };
+  const metadata = { name: FROM_PHONE_FILE_NAME, appProperties: { phone: phoneId() }, ...(parent ? { parents: [parent] } : {}) };
   const body =
     `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n` +
     `--${boundary}\r\nContent-Type: application/json\r\n\r\n${content}\r\n--${boundary}--`;
-  const url = existing
-    ? `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(existing.id)}?uploadType=multipart`
-    : "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart";
-  const res = await http({
-    url,
-    method: existing ? "PATCH" : "POST",
-    headers: { Authorization: `Bearer ${await accessToken()}`, "Content-Type": `multipart/related; boundary=${boundary}` },
-    data: body,
-  });
-  check(res);
+  const url = `https://www.googleapis.com/upload/drive/v3/files${existing ? `/${encodeURIComponent(existing.id)}` : ""}`;
+  const method = existing ? "PATCH" : "POST";
+  const Authorization = `Bearer ${await accessToken()}`;
+  if (new Blob([content]).size > ONE_REQUEST) {
+    const started = await http({ url: `${url}?uploadType=resumable`, method, headers: { Authorization, "Content-Type": "application/json; charset=UTF-8" }, data: metadata });
+    check(started);
+    const to = Object.entries(started.headers).find(([name]) => name.toLowerCase() === "location")?.[1];
+    if (!to?.startsWith("https://www.googleapis.com/")) throw new Error("Drive gave no address to upload to");
+    check(await http({ url: to, method: "PUT", headers: { "Content-Type": "application/json" }, data: content }), [200, 201]);
+    return;
+  }
+  check(await http({ url: `${url}?uploadType=multipart`, method, headers: { Authorization, "Content-Type": `multipart/related; boundary=${boundary}` }, data: body }));
 }
 
 /** The file's text. */

@@ -1,6 +1,26 @@
 /** What usually stays the same from one dive to the next, copied over instead of typed again. */
 
+import { type Dive, gasLabel } from "./dive";
 import type { DiveDetails, DiveRecord } from "./record";
+
+/** A new dive like this one: where, with whom and with what. How deep, how long and how it felt are its own. */
+export interface DiveTemplate {
+  form: Partial<Record<"site" | "location" | "buddy" | "tankVolumeL" | "startBar" | "gas", string>>;
+  extra: Pick<DiveDetails, "gearSetId" | "ballastKg" | "water" | "centre">;
+}
+
+export function templateOf(dive: Dive, details: DiveDetails, setIds: string[]): DiveTemplate {
+  const tank = dive.tanks[0];
+  const mix = dive.gasMixes[tank?.mixId ?? ""] ?? Object.values(dive.gasMixes)[0];
+  const bar = tank?.startBar ? Math.round(tank.startBar) : null;
+  const typed = { site: dive.site, location: dive.location, buddy: details.buddy, tankVolumeL: tank?.volumeL ?? details.tankVolumeL, startBar: bar, gas: mix && gasLabel(mix) };
+  const { gearSetId, ballastKg, water, centre } = details;
+  return {
+    form: Object.fromEntries(Object.entries(typed).flatMap(([k, v]) => (v ? [[k, String(v)]] : []))),
+    // Lead goes with its set: without the set it says nothing.
+    extra: { ...(gearSetId && setIds.includes(gearSetId) ? { gearSetId, ...(ballastKg !== undefined ? { ballastKg } : {}) } : {}), ...(water ? { water } : {}), ...(centre ? { centre } : {}) },
+  };
+}
 
 /** In the order they are listed on the button. */
 export const COPIED = ["buddy", "gearSetId", "ballastKg", "centre"] as const;

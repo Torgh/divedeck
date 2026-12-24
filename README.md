@@ -467,7 +467,18 @@ is made, then sign in to the same Google account in the phone's browser. The pho
 `DiveDeck.divedeck.json` by itself, on start and whenever it comes back to the front, and sends your
 changes back a few seconds after you make them. The client and the sign-in stay on the phone, encrypted
 with a key from the Android Keystore. **Disconnect Google Drive** forgets them there; the PC stays
-connected. The PC has to keep its dives on Google Drive: the phone's file comes from there.
+connected.
+
+Nothing has to be retyped when the PC already has the client: *Settings → Where your dives are stored →
+Show the code for the phone* shows a QR code, and **Scan the code from the PC** on the phone reads it
+(the app asks for the camera only then). The code holds the client's secret, not your sign-in; it is
+shown on request, on this computer only, and hides after 3 minutes.
+
+**Without a PC** (or with one that doesn't keep its log on Google Drive) the phone keeps a copy of its
+own log in *My Drive › DiveDeck › phone › from-phone.divedeck.json* and updates it after each change.
+A new phone connected to the same account offers to restore it. A phone never writes over another
+log's copy: it offers to join the two first. When DiveDeck on a PC starts using that Google Drive, it
+takes the copy in like anything else the phone sends. Dives in the phone's bin aren't in the copy.
 
 **Your own build, with your Google Drive already in it ("for me").** `bun run android:release` carries no key or
 credential at all. `bun run android:me` builds the same signed release for your own phone with the

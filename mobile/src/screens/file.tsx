@@ -45,6 +45,14 @@ export function FileScreen({
         <h1>{t("phone.yourFile")}</h1>
       </div>
       {drive && driveState.signIn && <SignInNotice onReconnect={onReconnect} reconnecting={reconnecting} />}
+      {drive && driveState.copyAt && (
+        <div className="notice warning row" role="alert">
+          <span>{t("phone.copyOther")}</span>
+          <a className="button small" href="#/drive">
+            {t("phone.driveShort")}
+          </a>
+        </div>
+      )}
       <div className="card stack">
         <p style={{ margin: 0 }}>
           {!log.exportedAt ? t("phone.startedHere") : rich(
@@ -60,7 +68,7 @@ export function FileScreen({
         {drive ? (
           <>
             <p className="secondary" style={{ margin: 0 }}>
-              {rich(t("phone.driveYours", { account: drive }), { b: (s) => <strong>{s}</strong> })}
+              {rich(t(driveState.alone ? "phone.driveAlone" : "phone.driveYours", { account: drive }), { b: (s) => <strong>{s}</strong> })}
             </p>
             {driveState.checkedAt && (
               <p className="secondary" style={{ margin: 0 }}>
@@ -107,7 +115,7 @@ export function FileScreen({
           </button>
           {waiting && (
             <button type="button" className="button primary" onClick={onSend} disabled={driveState.sending}>
-              {driveState.sending ? t("phone.sending") : t("phone.send")}
+              {driveState.sending ? t("phone.sending") : t(drive && driveState.alone ? "phone.copySave" : "phone.send")}
             </button>
           )}
         </div>

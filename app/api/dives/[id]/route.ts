@@ -3,7 +3,8 @@ import { lifeSuggestions } from "@/lib/siteCatalogue";
 import { z } from "zod";
 import { pastLimit } from "@/lib/certs";
 import { siteSuggestions } from "@/lib/diveDefaults";
-import { DIVE_TAGS, parseGas, WEIGHTINGS } from "@/lib/record";
+import { templateOf } from "@/lib/copyPrevious";
+import { DIVE_TAGS, effectiveDive, parseGas, WEIGHTINGS } from "@/lib/record";
 import { TripStore } from "@/lib/server/tripStore";
 import { BIN_DAYS, DiveStore } from "@/lib/server/diveStore";
 import { KitStore } from "@/lib/server/kitStore";
@@ -25,6 +26,7 @@ export const GET = handle(async (req, { params }: Ctx) => {
   return {
     version,
     ...view,
+    template: templateOf(effectiveDive(record), record.details, kit.sets.map((s) => s.id)),
     siteSuggestions: siteSuggestions(record, records, await new TripStore().list()),
     pastCert: pastLimit(view.dive.maxDepthM, kit.certs ?? []),
     lifeSuggestions: lifeSuggestions(record, records),

@@ -34,6 +34,10 @@ const manual = z.object({
   location: text,
   buddy: text,
   notes: text,
+  gearSetId: z.string().max(60).optional(),
+  ballastKg: z.number().min(0).max(40).optional(),
+  water: z.enum(["fresh", "brackish", "salt"]).optional(),
+  centre: text,
   /** Add it although another dive is at the same time. */
   anyway: z.boolean().optional(),
 });
@@ -44,6 +48,7 @@ export const POST = handle(async (req) => {
   const { gas: gasText, anyway, ...input } = await readBody(req, manual);
   const gas = gasText?.trim() ? parseGas(gasText) : undefined;
   if (gas === null) throw new HttpError(400, `Can't read the gas "${gasText}". Write it like air, EAN32 or Tx 18/45.`);
+  if (input.gearSetId && !(await new KitStore().get()).sets.some((s) => s.id === input.gearSetId)) throw new HttpError(400, `No gear set with id "${input.gearSetId}". Make it on the Gear page first.`);
   const store = new DiveStore();
   const at = new Date().toISOString();
   refuseFuture(input.start, at);

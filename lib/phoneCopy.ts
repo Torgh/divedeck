@@ -1,0 +1,49 @@
+/**
+ * The phone's own copy of its log on Google Drive, for a diver without DiveDeck on a PC. It is the very
+ * file the phone sends to a PC (phoneDives.ts), so a PC connected later takes it in as usual; a new or
+ * emptied phone reads it back here. A log that came from a PC by file goes along whole (`log`), as its
+ * changes alone couldn't bring it back.
+ */
+
+import { type DiveDeckExport, ExportFileError, readExport } from "./exportFile";
+import { changeKey, type PhoneChange, sentCopy } from "./phoneChanges";
+import { isPhoneDives, PHONE_DIVES_VERSION, type PhoneDives, type PhoneFile, readPhoneChanges } from "./phoneDives";
+import type { PhoneState } from "./phoneSync";
+
+export interface PhoneCopy {
+  /** The PC's export the phone had, when it had one. */
+  log: DiveDeckExport | null;
+  state: PhoneState;
+}
+
+/** The file for Drive with the PC's export the changes were made on. */
+export const withLog = (file: PhoneDives, pc: DiveDeckExport): PhoneDives & { log?: DiveDeckExport } => (pc.exportedAt ? { ...file, log: pc } : file);
+
+export function readCopy(json: unknown): PhoneCopy {
+  if (!isPhoneDives(json)) throw new ExportFileError("This isn't a file from the DiveDeck phone app. On the phone, use Your file → Send to PC.");
+  const { version, files, log } = json as { version?: unknown; files?: unknown; log?: unknown };
+  if (typeof version === "number" && version > PHONE_DIVES_VERSION) throw new ExportFileError("This export comes from a newer DiveDeck. Update the phone app, then import it again.");
+  const { changes, sentAt } = readPhoneChanges(json);
+  const text = (v: unknown) => typeof v === "string";
+  return {
+    log: log ? readExport(log) : null,
+    state: {
+      files: (Array.isArray(files) ? files : []).filter((f): f is PhoneFile => text(f?.fileName) && text(f?.sha256) && text(f?.importedAt) && text(f?.data)),
+      changes,
+      // A PC may have taken this very file: then its next export says so, and these no longer wait.
+      sent: sentAt ? [sentCopy(changes, sentAt)] : [],
+    },
+  };
+}
+
+/** This phone's log with a copy added to it; where both changed the same thing, the later change counts. */
+export function joinCopy(state: PhoneState, copy: PhoneState): PhoneState {
+  const files = new Map([...copy.files, ...state.files].map((f) => [f.sha256, f]));
+  const changes = new Map<string, PhoneChange>();
+  for (const c of [...copy.changes, ...state.changes]) {
+    const seen = changes.get(changeKey(c));
+    if (!seen || c.at >= seen.at) changes.set(changeKey(c), c);
+  }
+  const sent = new Map([...copy.sent, ...state.sent].map((s) => [s.at, s]));
+  return { files: [...files.values()], changes: [...changes.values()], sent: [...sent.values()].sort((a, b) => a.at.localeCompare(b.at)) };
+}

@@ -5,6 +5,7 @@ import { rich } from "@/lib/i18n/rich";
 import { useT } from "@/lib/i18n/useLang";
 import { api } from "./useLive";
 import { Command } from "./Command";
+import { PhoneCode } from "./PhoneCode";
 import { done, failed, type Outcome, StatusLine } from "./StatusLine";
 
 interface StorageView {
@@ -167,6 +168,7 @@ export function StorageSettings() {
               </button>
             </>
           )}
+          {view.google.clientConfigured && <PhoneCode />}
         </div>
       </div>
 

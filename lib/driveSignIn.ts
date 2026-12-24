@@ -96,6 +96,9 @@ export function readClientFile(text: string): OAuthClient | null {
   }
 }
 
+/** What the PC's QR code says: the same JSON as Google's file, so readClientFile() reads both. */
+export const clientCode = (c: OAuthClient): string => JSON.stringify({ web: { client_id: c.clientId, client_secret: c.clientSecret } });
+
 /** A connection set up on the phone itself: the diver's own client with the sign-in made through it. */
 export interface OwnDrive extends OAuthClient {
   refreshToken: string;

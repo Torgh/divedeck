@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import { Command } from "@/components/Command";
 import { type OAuthClient, PHONE_REDIRECT_URI, readClientFile, validClient } from "@/lib/driveSignIn";
 import { formatDate, localTime } from "@/lib/format";
@@ -6,6 +6,8 @@ import { rich } from "@/lib/i18n/rich";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import type { DriveState } from "../driveState";
 import { ReconnectButton, SignInNotice } from "./notices";
+
+const ScanCode = lazy(() => import("./scan"));
 
 /** Google Drive on this phone: the diver's own OAuth client and sign-in, or what is connected now. */
 export function DriveScreen({
@@ -18,6 +20,8 @@ export function DriveScreen({
   onDisconnect,
   onReconnect,
   onRefresh,
+  hasLog,
+  onRestore,
 }: {
   account: string | null;
   /** When the PC wrote the log this phone has. */
@@ -31,6 +35,9 @@ export function DriveScreen({
   onDisconnect?: () => void;
   onReconnect?: () => void;
   onRefresh: () => void;
+  hasLog: boolean;
+  /** Reads back, or joins, a copy that isn't this phone's. */
+  onRestore: () => void;
 }) {
   const t = useT();
   const lang = useLang();
@@ -42,7 +49,7 @@ export function DriveScreen({
       {account && state.signIn && <SignInNotice onReconnect={onReconnect} reconnecting={connecting} />}
       {account ? (
         <section className="card stack">
-          <p style={{ margin: 0 }}>{rich(t("phone.driveYours", { account }), { b: (s) => <strong>{s}</strong> })}</p>
+          <p style={{ margin: 0 }}>{rich(t(state.alone ? "phone.driveAlone" : "phone.driveYours", { account }), { b: (s) => <strong>{s}</strong> })}</p>
           {state.checkedAt && !state.signIn && (
             <p className="secondary" style={{ margin: 0 }}>
               {t(state.ok ? "phone.lastCheckOk" : "phone.lastCheckFailed", { date: formatDate(localTime(state.checkedAt), true, lang) })}
@@ -53,8 +60,23 @@ export function DriveScreen({
               {t("phone.logFrom", { date: formatDate(localTime(logFrom), true, lang) })}
             </p>
           )}
+          {state.alone && state.sentAt && !state.copyAt && (
+            <p className="secondary" style={{ margin: 0 }}>
+              {t("phone.copyKept", { date: formatDate(localTime(state.sentAt), true, lang) })}
+            </p>
+          )}
+          {state.copyAt && (
+            <div className="notice warning stack" role="alert">
+              <span>{t(hasLog ? "phone.copyOther" : "phone.copyOnDrive")}</span>
+              <div className="row">
+                <button type="button" className="button primary" onClick={onRestore} disabled={state.syncing || connecting}>
+                  {hasLog ? t("phone.copyJoin") : t("phone.copyRestore", { date: formatDate(localTime(state.copyAt), true, lang) })}
+                </button>
+              </div>
+            </div>
+          )}
           <div className="row actions">
-            <button type="button" className="button primary" onClick={onRefresh} disabled={state.syncing || connecting}>
+            <button type="button" className={`button ${state.copyAt ? "" : "primary"}`} onClick={onRefresh} disabled={state.syncing || connecting}>
               {state.syncing ? t("phone.checking") : t("phone.fromDrive")}
             </button>
             {onReconnect && !state.signIn && <ReconnectButton onReconnect={onReconnect} reconnecting={connecting} />}
@@ -77,6 +99,7 @@ function Setup({ supported, connecting, onConnect }: { supported: boolean; conne
   const [client, setClient] = useState<OAuthClient>({ clientId: "", clientSecret: "" });
   const [problem, setProblem] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
+  const [scanning, setScanning] = useState(false);
 
   async function open(chosen: File) {
     const read = readClientFile(await chosen.text());
@@ -88,6 +111,28 @@ function Setup({ supported, connecting, onConnect }: { supported: boolean; conne
     <>
       <section className="card stack">
         <p style={{ margin: 0 }}>{t("phone.driveSetupIntro")}</p>
+        <p style={{ margin: 0 }}>{t("phone.scanIntro")}</p>
+        <div className="row">
+          <button type="button" className="button primary" disabled={connecting || scanning} onClick={() => setScanning(true)}>
+            {t("phone.scan")}
+          </button>
+        </div>
+      </section>
+      {scanning && (
+        <Suspense fallback={null}>
+          <ScanCode
+            onClose={() => setScanning(false)}
+            onClient={(read) => {
+              setScanning(false);
+              setClient(read);
+              setProblem(null);
+              if (supported) onConnect(read);
+            }}
+          />
+        </Suspense>
+      )}
+      <section className="card stack">
+        <h2 style={{ margin: 0 }}>{t("phone.byHand")}</h2>
         <ol className="stack" style={{ margin: 0, paddingLeft: "1.25rem", gap: "0.6rem" }}>
           <li>{t("phone.driveStepPc")}</li>
           <li>
@@ -139,7 +184,7 @@ function Setup({ supported, connecting, onConnect }: { supported: boolean; conne
         )}
         {!supported && <p className="notice" style={{ margin: 0 }}>{t("phone.driveOnlyApp")}</p>}
         <div className="row actions">
-          <button type="submit" className="button primary" disabled={!supported || connecting || !client.clientId.trim() || !client.clientSecret.trim()}>
+          <button type="submit" className="button" disabled={!supported || connecting || !client.clientId.trim() || !client.clientSecret.trim()}>
             {connecting ? t("phone.reconnectWaiting") : t("storage.connect")}
           </button>
           <button type="button" className="button" disabled={connecting} onClick={() => file.current?.click()}>
