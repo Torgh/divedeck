@@ -49,7 +49,8 @@ gas plan can all be read and changed there, and both sides are merged.
   keeps what you filled in.
 - **A dive by hand,** without a computer's file (a rented computer, a flat battery, an old paper
   logbook): *Dive log → Add a dive by hand*, or tell your companion. With no profile, the analysis
-  checks depth, time and gas.
+  checks depth, time and gas. What you type is kept on the device until you add the dive, also when the
+  app is closed meanwhile.
 - **Dive times to check:** a dive in the future, before 2000 (a reset clock) or starting during
   another is listed with one-click corrections (−1 h, +1 h…); the correction shows on the dive and
   survives a re-import.
@@ -170,7 +171,9 @@ Without AI, on the PC and offline on the phone (*Plan*):
 - **Gas** from your own RMV (or your RMV at the bottom): the median of your last 10 real dives, not
   pool or skills sessions under 5 m nor dives left out of the stats. Rock bottom (two divers sharing
   air from the deepest point, never under 50 bar), the turn by the rule of thirds, how long the gas
-  lasts at depth, ppO2, MOD and END.
+  lasts at depth, ppO2, MOD and END, and a word when it is deeper than your certifications allow.
+- **A second dive that day:** its gas and the oxygen clock of both. With a dive of today in the log, it
+  starts from that one and the time since you left the water. No no-deco time: only your computer knows it.
 - **What your log says** about the dive: deeper than ever, a long break, narcosis on air, problems
   that keep coming back.
 - **From your trips:** with a trip coming, it starts from its next dive card (site, depth, gas) and
@@ -179,6 +182,8 @@ Without AI, on the PC and offline on the phone (*Plan*):
 - **Before the dive:** a checklist with the set's gear, the lead in the site's water (said so when the
   water isn't known and salt water is taken), the gas, the agreed rock bottom and turn, the buddy check
   and the weight check.
+
+What you type stays for a day, so looking something up on another page doesn't lose it.
 
 | Plan |
 |---|
@@ -226,7 +231,8 @@ cards.
 - **English, Polish or Spanish** (*Settings → Language*); findings, progress notes, trip preparation
   and the lead estimate follow it. The MCP server keeps English; your companion answers in the
   language you write in.
-- **Metric or imperial** (m, bar, °C, L or ft, psi, °F, cu ft) for everything the pages show.
+- **Metric or imperial** (m, bar, °C, L or ft, psi, °F, cu ft) for the figures the pages show, the plan and a dive added by
+  hand, where a tank can be named (AL80, HP100…). The texts of the analysis stay metric.
 - **Light or dark,** by the system or chosen in *Settings → Appearance*.
 - **Live:** changes from your companion appear within seconds; every command has a copy button; saving a
   value for several dives can be undone.

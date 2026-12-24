@@ -7,6 +7,7 @@
 import { ambientBar, cnsRatePerMin } from "./analysis";
 import { type GasPlan, type GasPlanInput, planGas } from "./gasPlan";
 import { pyRound } from "./py";
+import { analyzeRecord, chronological, type DiveRecord, effectiveDive } from "./record";
 
 /** The CNS clock halves in this time at the surface (NOAA). */
 export const CNS_HALF_LIFE_MIN = 90;
@@ -32,12 +33,55 @@ export interface SecondDivePlan {
   problems: SecondDiveProblem[];
 }
 
-const cnsOf = (dive: PlannedDive) => cnsRatePerMin((dive.o2 ?? 0.21) * ambientBar(dive.depthM)) * dive.minutes;
+const cnsOf = (dive: Pick<PlannedDive, "o2" | "depthM" | "minutes">) => cnsRatePerMin((dive.o2 ?? 0.21) * ambientBar(dive.depthM)) * dive.minutes;
+const decayed = (cns: number, minutes: number) => cns * 0.5 ** (Math.max(0, minutes) / CNS_HALF_LIFE_MIN);
 
-export function planSecondDive(first: PlannedDive, intervalMin: number, second: PlannedDive): SecondDivePlan {
+/** The dives of the day already in the log, as what comes before the next one. */
+export interface DivedToday {
+  /** The latest one's number in the log, and its times ("YYYY-MM-DDTHH:MM", local). */
+  seq: number;
+  start: string;
+  end: string;
+  count: number;
+  /** The deepest of the day. */
+  depthM: number;
+  /** The CNS clock after the latest one, with what was left of the others. */
+  cnsPercent: number;
+  /** From the end of the latest until now. */
+  sinceMin: number;
+}
+
+/** What was dived today before `now` ("YYYY-MM-DDTHH:MM", local); null when nothing was. */
+export function divedToday(records: DiveRecord[], now: string): DivedToday | null {
+  const at = (local: string) => Date.parse(`${local.slice(0, 19).padEnd(19, ":00")}Z`) / 60_000;
+  let day: DivedToday | null = null;
+  chronological(records).forEach((r, i) => {
+    const dive = effectiveDive(r);
+    if (!dive.start?.startsWith(now.slice(0, 10)) || at(dive.start) > at(now)) return;
+    const { metrics } = analyzeRecord(r);
+    const start = at(dive.start);
+    const end = start + metrics.durationMin;
+    // Without a profile there is no CNS figure: counted as if all of it were at the deepest, on the richest gas.
+    const o2 = Math.max(0.21, ...Object.values(dive.gasMixes).map((m) => m.o2));
+    const own = metrics.cnsPercent ?? cnsOf({ o2, depthM: metrics.maxDepthM, minutes: metrics.durationMin });
+    day = {
+      seq: i + 1,
+      start: dive.start.slice(0, 16),
+      end: new Date(end * 60_000).toISOString().slice(0, 16),
+      count: (day?.count ?? 0) + 1,
+      depthM: Math.max(day?.depthM ?? 0, metrics.maxDepthM),
+      cnsPercent: (day ? decayed(day.cnsPercent, start - at(day.end)) : 0) + own,
+      sinceMin: Math.max(0, Math.round(at(now) - end)),
+    };
+  });
+  return day;
+}
+
+/** `first`: a dive planned too, or what the log says was dived already. */
+export function planSecondDive(first: PlannedDive | Pick<DivedToday, "depthM" | "cnsPercent">, intervalMin: number, second: PlannedDive): SecondDivePlan {
   const gas = planGas(second);
-  const after = cnsOf(first);
-  const left = after * 0.5 ** (Math.max(0, intervalMin) / CNS_HALF_LIFE_MIN);
+  const after = "cnsPercent" in first ? first.cnsPercent : cnsOf(first);
+  const left = decayed(after, intervalMin);
   const total = left + cnsOf(second);
 
   const problems: SecondDiveProblem[] = [];

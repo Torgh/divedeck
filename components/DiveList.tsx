@@ -28,22 +28,51 @@ const SORTS: { id: SortKey; label: Key; value: (d: DiveRow) => number | string }
 /** Names A–Z; numbers largest first (the newest, deepest, longest, best). */
 const firstWay = (key: SortKey) => (key === "site" ? 1 : -1);
 
+interface Look {
+  query: string;
+  filter: string;
+  sort: { key: SortKey; dir: 1 | -1 };
+}
+const LOOK = "divedeck-list";
+const ALL: Look = { query: "", filter: "all", sort: { key: "seq", dir: -1 } };
+
+/** What was searched for stays while the app is open: back from a dive, the list is as it was left. */
+function useLook(): [Look, (change: Partial<Look>) => void] {
+  const [look, setLook] = useState<Look>(() => {
+    try {
+      const kept = JSON.parse(sessionStorage.getItem(LOOK) ?? "null") as Look | null;
+      return kept && SORTS.some((s) => s.id === kept.sort?.key) ? { ...ALL, ...kept } : ALL;
+    } catch {
+      return ALL;
+    }
+  });
+  const change = (part: Partial<Look>) => {
+    const next = { ...look, ...part };
+    setLook(next);
+    try {
+      sessionStorage.setItem(LOOK, JSON.stringify(next));
+    } catch {
+      // not kept: only for this page
+    }
+  };
+  return [look, change];
+}
+
 /** The dives, newest first, with a search and filters. Shared by the web app and the phone app. */
 export function DiveList({ log }: { log: Pick<LogView, "dives" | "todos"> }) {
   const { show } = useUnits();
   const t = useT();
   const lang = useLang();
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState("all");
-  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "seq", dir: -1 });
-  const sortBy = (key: SortKey) => setSort((s) => (s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: firstWay(key) }));
+  const [{ query, filter: wanted, sort }, change] = useLook();
+  const sortBy = (key: SortKey) => change({ sort: sort.key === key ? { key, dir: sort.dir === 1 ? -1 : 1 } : { key, dir: firstWay(key) } });
 
   // Dives missing a detail other than the debrief (tank size, gas, site).
   const missing = new Set(log.todos.filter((t) => t.kind !== "review").flatMap((t) => t.dives));
   // A tag the diver uses is a filter too ("tag:boat").
   const usedTags = DIVE_TAGS.filter((tag) => log.dives.some((d) => d.tags.includes(tag)));
   const tagFilters = usedTags.map((tag) => ({ id: `tag:${tag}`, label: `tags.${tag}` as Key, keep: (d: DiveRow) => d.tags.includes(tag) }));
-  const keep = [...FILTERS, ...tagFilters].find((f) => f.id === filter)?.keep ?? (() => true);
+  // A tag no dive has any more filters nothing.
+  const { id: filter, keep } = [...FILTERS, ...tagFilters].find((f) => f.id === wanted) ?? FILTERS[0];
   const value = SORTS.find((x) => x.id === sort.key)!.value;
   const dives = log.dives
     .filter((d) => keep(d, missing) && matchesDive(d, query, lang))
@@ -65,7 +94,7 @@ export function DiveList({ log }: { log: Pick<LogView, "dives" | "todos"> }) {
       <div className="toolbar">
         <label className="search">
           <span className="visually-hidden">{t("diveList.search")}</span>
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("diveList.searchPlaceholder")} />
+          <input type="search" value={query} onChange={(e) => change({ query: e.target.value })} placeholder={t("diveList.searchPlaceholder")} />
         </label>
         <label className="sort-select">
           <span className="label">{t("diveList.sortBy")}</span>
@@ -73,7 +102,7 @@ export function DiveList({ log }: { log: Pick<LogView, "dives" | "todos"> }) {
             value={`${sort.key}:${sort.dir}`}
             onChange={(e) => {
               const [key, dir] = e.target.value.split(":");
-              setSort({ key: key as SortKey, dir: Number(dir) as 1 | -1 });
+              change({ sort: { key: key as SortKey, dir: Number(dir) as 1 | -1 } });
             }}
           >
             {SORTS.flatMap((x) =>
@@ -89,7 +118,7 @@ export function DiveList({ log }: { log: Pick<LogView, "dives" | "todos"> }) {
           {[...FILTERS, ...tagFilters].map((f) => {
             const count = log.dives.filter((d) => f.keep(d, missing)).length;
             return (
-              <button key={f.id} type="button" className="chip" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>
+              <button key={f.id} type="button" className="chip" aria-pressed={filter === f.id} onClick={() => change({ filter: f.id })}>
                 {t(f.label)} <span className="count">{count}</span>
               </button>
             );
@@ -97,6 +126,14 @@ export function DiveList({ log }: { log: Pick<LogView, "dives" | "todos"> }) {
         </div>
       </div>
 
+      {dives.length < log.dives.length && (
+        <div className="row" role="status">
+          <span className="muted">{t("diveList.shown", { shown: dives.length, n: log.dives.length })}</span>
+          <button type="button" className="button small" onClick={() => change({ query: "", filter: "all" })}>
+            {t("diveList.showAll")}
+          </button>
+        </div>
+      )}
       {dives.length ? (
         <ul className="dive-list">
           {/* The table's head on a wide screen; a phone sorts with the menu above. */}
