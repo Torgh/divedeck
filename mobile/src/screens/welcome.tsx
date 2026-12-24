@@ -39,6 +39,11 @@ export function Welcome({ onReconnect, reconnecting, onImport, onByHand, onDrive
           <button type="button" className={`button ${onDrive && !waiting ? "" : "primary"}`} onClick={onImport}>
             {t("phone.importFile")}
           </button>
+          {!drive && (
+            <a className="button" href="#/drive">
+              {t("storage.connect")}
+            </a>
+          )}
           {onDrive && !waiting && (
             <button type="button" className="button primary" onClick={onDrive}>
               {t("phone.fromDrive")}

@@ -9,8 +9,8 @@ import type { Key } from "@/lib/i18n";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import { exportName, logCsv, logUddf } from "@/lib/logExport";
 import { isPhoneDives, phoneDivesFileName, phoneFile } from "@/lib/phoneDives";
-import { SignInFailed, type SignInProblem } from "@/lib/driveSignIn";
-import { canReconnect, downloadPhoneFile, driveAccount, DriveSignInError, findPhoneFile, reconnectDrive, uploadFromPhone } from "./drive";
+import { type OAuthClient, SignInFailed, type SignInProblem } from "@/lib/driveSignIn";
+import { canReconnect, canSignIn, connectDrive, disconnectDrive, downloadPhoneFile, driveAccount, DriveSignInError, findPhoneFile, isOwnDrive, loadDrive, reconnectDrive, uploadFromPhone } from "./drive";
 import { DriveLive, useDriveState } from "./driveState";
 import { addPhoneFile, forgetPhoneLog, loadPhoneLog, packLog, sendingFailed, startAlone, takeExport, usePhoneLog } from "./log";
 import { ScreenError } from "./ScreenError";
@@ -26,6 +26,7 @@ import { go, useHashPath } from "./useHashPath";
 const PlanScreen = lazy(() => import("@/components/PlanScreen").then((m) => ({ default: m.PlanScreen })));
 const FileScreen = lazy(() => import("./screens/file").then((m) => ({ default: m.FileScreen })));
 const SettingsScreen = lazy(() => import("./screens/settings").then((m) => ({ default: m.SettingsScreen })));
+const DriveScreen = lazy(() => import("./screens/drive").then((m) => ({ default: m.DriveScreen })));
 const AskScreen = lazy(() => import("./screens/ask").then((m) => ({ default: m.AskScreen })));
 const DiveLog = lazy(() => import("@/app/dives/page"));
 const NewDive = lazy(() => import("@/app/dives/new/page"));
@@ -56,6 +57,7 @@ const MORE: NavLink[] = [
   { href: "/year", label: "nav.year", icon: "year" },
   { href: "/ask", label: "ask.title", icon: "companion" },
   { href: "/file", label: "phone.yourFile", icon: "import" },
+  { href: "/drive", label: "phone.driveShort", icon: "drive" },
   { href: "/settings", label: "nav.settings", icon: "settings" },
 ];
 
@@ -99,12 +101,16 @@ export function App() {
   const lang = useLang();
   const fileInput = useRef<HTMLInputElement>(null);
 
+  // With Google Drive connected the phone fetches the PC's file: on start, on resume, and on request.
+  // undefined while the connection kept on the phone is read, null when there is none.
+  const [connected, setConnected] = useState<string | null>();
+  const drive = connected ?? null;
+
   useEffect(() => {
     void loadPhoneLog();
+    void loadDrive().then(() => setConnected(driveAccount()));
   }, []);
 
-  // The diver's own build fetches the PC's file from Google Drive: on start, on resume, and on request.
-  const drive = driveAccount();
   // The latest sync and send (they read the current log), for the listeners; set after each render.
   const syncRef = useRef<(quiet: boolean) => Promise<void>>(async () => undefined);
   const sendRef = useRef<(quiet: boolean) => Promise<void>>(async () => undefined);
@@ -184,25 +190,53 @@ export function App() {
     }
   };
   /** Google's sign-in again, from the phone: in its browser, then the log is fetched and changes sent. */
-  async function reconnect() {
+  async function reconnect(client?: OAuthClient) {
     if (reconnecting.current) return;
     reconnecting.current = true;
     setWaitingGoogle(true);
     try {
-      await reconnectDrive(t("phone.reconnectDone"), t("phone.reconnectWaiting"));
+      const says = [t("phone.reconnectDone"), t("phone.reconnectWaiting")] as const;
+      if (client) {
+        await connectDrive(client, ...says);
+        forgetSeen();
+        setConnected(driveAccount());
+      } else await reconnectDrive(...says);
       // A check still running has the old sign-in: let it end, so its answer doesn't come last.
       while (syncing.current) await new Promise((r) => setTimeout(r, 200));
       setDriveState({ signIn: false });
-      setNotice(t("phone.reconnected"), "ok");
+      setNotice(t(client ? "phone.driveConnected" : "phone.reconnected"), "ok");
       await syncRef.current(true);
       await sendRef.current(true);
+      // From the first screen: on to the log that just came.
+      if (client && !log) go("/");
     } catch (e) {
       const problem = e instanceof SignInFailed ? e.problem : "failed";
       console.warn("Google sign-in:", e);
-      if (problem !== "cancelled") setNotice(t(RECONNECT_SAYS[problem], { account: drive ?? "" }), "warn");
+      const says = problem === "client" && (client || isOwnDrive()) ? "phone.driveClientUnknown" : problem === "cancelled" ? null : RECONNECT_SAYS[problem];
+      if (says) setNotice(t(says, { account: drive ?? "" }), "warn");
     } finally {
       reconnecting.current = false;
       setWaitingGoogle(false);
+    }
+  }
+  /** The log stays; it only stops following Drive. */
+  async function disconnect() {
+    if (!window.confirm(t("phone.confirmDisconnect"))) return;
+    try {
+      await disconnectDrive();
+      forgetSeen();
+      setDriveState({ signIn: false, ok: undefined, checkedAt: undefined, sentAt: undefined });
+      setConnected(null);
+    } catch (e) {
+      setNotice((e as Error).message, "warn");
+    }
+  }
+  /** Another connection, or none: the file on Drive is read again whatever its date. */
+  function forgetSeen() {
+    try {
+      localStorage.removeItem(DRIVE_SEEN);
+    } catch {
+      // not kept: nothing to forget
     }
   }
   useEffect(() => {
@@ -318,15 +352,11 @@ export function App() {
     if (waiting && !window.confirm(t("phone.confirmForget", { n: waiting }))) return;
     if (!waiting && !window.confirm(drive ? t("phone.confirmRemoveDrive") : t("phone.confirmRemove"))) return;
     await forgetPhoneLog();
-    try {
-      localStorage.removeItem(DRIVE_SEEN);
-    } catch {
-      // not kept: nothing to forget
-    }
+    forgetSeen();
     go("/");
   }
 
-  if (log === undefined) return <div className="splash" />;
+  if (log === undefined || connected === undefined) return <div className="splash" />;
   const pickFile = () => fileInput.current?.click();
   const current = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   // On a tab's own screen (not a dive or a trip in it) the bar names the tab.
@@ -336,7 +366,27 @@ export function App() {
   let screen: React.ReactNode;
   const fromDrive = drive ? () => void syncRef.current(false) : undefined;
   const onReconnect = canReconnect() ? () => void reconnect() : undefined;
-  if (!log) screen = <Welcome onReconnect={onReconnect} reconnecting={waitingGoogle} onImport={pickFile} onByHand={() => void logByHand()} onDrive={fromDrive} drive={drive ? driveState : null} />;
+  if (path === "/drive")
+    screen = (
+      <>
+        {!log && (
+          <a href="#/" className="back">
+            ‹ {t("common.back")}
+          </a>
+        )}
+        <DriveScreen
+          account={drive}
+          state={driveState}
+          supported={canSignIn()}
+          connecting={waitingGoogle}
+          onConnect={(client) => void reconnect(client)}
+          onDisconnect={isOwnDrive() ? () => void disconnect() : undefined}
+          onReconnect={onReconnect}
+          onRefresh={() => void syncRef.current(false)}
+        />
+      </>
+    );
+  else if (!log) screen = <Welcome onReconnect={onReconnect} reconnecting={waitingGoogle} onImport={pickFile} onByHand={() => void logByHand()} onDrive={fromDrive} drive={drive ? driveState : null} />;
   else if (path === "/dives") screen = <DiveLog />;
   else if (path === "/dives/new") screen = <NewDive />;
   else if (path.startsWith("/dives/")) screen = <DivePage />;

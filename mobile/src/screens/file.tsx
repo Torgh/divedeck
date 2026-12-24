@@ -82,6 +82,11 @@ export function FileScreen({
           <button type="button" className={`button ${onDrive ? "" : "primary"}`} onClick={onImport}>
             {t(log.exportedAt ? "phone.importNewer" : "phone.importFile")}
           </button>
+          {!drive && (
+            <a className="button" href="#/drive">
+              {t("storage.connect")}
+            </a>
+          )}
           {/* Also before Google turns it down; the notice above has its own. */}
           {onReconnect && !driveState.signIn && <ReconnectButton onReconnect={onReconnect} reconnecting={reconnecting} />}
         </div>

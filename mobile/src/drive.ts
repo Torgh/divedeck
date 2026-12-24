@@ -1,11 +1,13 @@
 import { Capacitor, CapacitorHttp, type HttpOptions, type HttpResponse, registerPlugin } from "@capacitor/core";
-import { keepSignIn, keptSignIn, newRefreshToken, PHONE_REDIRECT, PHONE_REDIRECT_URI, SignInFailed, signInSecrets, signInUrl, TOKEN_URL } from "@/lib/driveSignIn";
+import { emailFromIdToken, keepOwnDrive, keepSignIn, keptOwnDrive, keptSignIn, newRefreshToken, type OAuthClient, type OwnDrive, PHONE_REDIRECT, PHONE_REDIRECT_URI, SignInFailed, signInSecrets, signInUrl, TOKEN_URL } from "@/lib/driveSignIn";
 
 /**
- * The diver's own build ("for me", bun run android:me) carries the Google Drive sign-in of DiveDeck
- * on the PC: its OAuth client and refresh token. With them the phone fetches the file the PC keeps up
+ * Google Drive on the phone, connected in one of two ways. Anyone can set it up in the app (More ›
+ * Google Drive) with their own OAuth client, the one DiveDeck on their PC uses; it is kept on this
+ * phone, encrypted. Or the diver's own build ("for me", bun run android:me) carries the Google Drive
+ * sign-in of DiveDeck on the PC: its OAuth client and refresh token; it then counts. With either the phone fetches the file the PC keeps up
  * to date (My Drive › DiveDeck › phone › DiveDeck.divedeck.json) by itself. Other builds carry
- * nothing: `__DIVEDECK_PERSONAL__` is then an empty string and these functions are never offered.
+ * nothing: `__DIVEDECK_PERSONAL__` is then an empty string.
  * The same OAuth client as the PC's, so with the drive.file scope both see the files either made:
  * the phone also sends its own dives and changes back next to that file (uploadFromPhone).
  * CapacitorHttp goes through Android's own HTTP stack, so Google's endpoints need no CORS.
@@ -33,7 +35,13 @@ export const FROM_PHONE_FILE_NAME = "from-phone.divedeck.json";
  * helps, so the app says so instead of staying quiet as it does offline.
  */
 export class DriveSignInError extends Error {}
-export const driveAccount = (): string | null => (personal?.google ? (personal.google.email ?? "Google Drive") : null);
+/** The connection set up on this phone, once loadDrive() has read it. */
+let own: OwnDrive | null = null;
+const connection = (): OwnDrive | null => personal?.google ?? own;
+
+export const driveAccount = (): string | null => (connection() ? (connection()!.email ?? "Google Drive") : null);
+/** Set up in the app, so it can be disconnected there. */
+export const isOwnDrive = () => !personal?.google && !!own;
 
 /**
  * A weak signal on the boat (or a proxy that stalls the connection) must not leave the app waiting
@@ -64,27 +72,33 @@ interface DriveSignInPlugin {
 }
 const DriveSignIn = registerPlugin<DriveSignInPlugin>("DriveSignIn");
 
-/** Signing in again needs the phone's browser and the app's Android side: not there in `dev:mobile`. */
-export const canReconnect = () => !!personal?.google && Capacitor.isNativePlatform();
+/** Signing in needs the phone's browser and the app's Android side: not there in `dev:mobile`. */
+export const canSignIn = () => Capacitor.isNativePlatform();
+export const canReconnect = () => !!connection() && canSignIn();
+
+/** Reads the connection set up on this phone; before that driveAccount() doesn't know it. */
+export async function loadDrive(): Promise<void> {
+  if (personal?.google || !canSignIn()) return;
+  own = keptOwnDrive((await DriveSignIn.read().catch(() => null))?.value);
+}
 
 let token: { value: string; until: number } | null = null;
 /** The sign-in in use: the one made on this phone, else the one this build came with. */
 let refreshToken: string | null = null;
 
 async function currentSignIn(built: string): Promise<string> {
+  if (!personal?.google) return built;
   if (refreshToken) return refreshToken;
   const kept = canReconnect() ? await DriveSignIn.read().catch(() => null) : null;
   return (refreshToken = keptSignIn(kept?.value, built));
 }
 
 /**
- * Signs in to Google again in the phone's browser; the new sign-in is kept on this phone and used from
- * then on. `done`: what the browser says if the app doesn't come back to the front by itself;
+ * Signs in to Google in the phone's browser: the new refresh token and whose it is. `done`: what the browser says if the app doesn't come back to the front by itself;
  * `waiting`: the notification's text meanwhile.
  */
-export async function reconnectDrive(done: string, waiting: string): Promise<void> {
-  const google = personal?.google;
-  if (!google || !canReconnect()) throw new SignInFailed("failed");
+async function signIn(google: OAuthClient & { email?: string }, done: string, waiting: string): Promise<{ refreshToken: string; email?: string }> {
+  if (!canSignIn()) throw new SignInFailed("failed");
   const { state, verifier, challenge } = await signInSecrets();
   const url = signInUrl({ clientId: google.clientId, redirectUri: PHONE_REDIRECT_URI, state, challenge, email: google.email });
   const answer = await DriveSignIn.signIn({ url, ...PHONE_REDIRECT, state, done, waiting }).catch((e: { code?: string; message?: string }) => {
@@ -104,15 +118,48 @@ export async function reconnectDrive(done: string, waiting: string): Promise<voi
       grant_type: "authorization_code",
     }).toString(),
   });
-  const fresh = newRefreshToken(typeof res.data === "string" ? JSON.parse(res.data) : res.data, google.email);
-  await DriveSignIn.save({ value: keepSignIn(fresh, google.refreshToken) });
-  refreshToken = fresh;
+  const body = typeof res.data === "string" ? JSON.parse(res.data) : res.data;
+  return { refreshToken: newRefreshToken(body, google.email), email: emailFromIdToken(body.id_token) ?? google.email };
+}
+
+/** Signs in to the same account again; the new sign-in is kept on this phone and used from then on. */
+export async function reconnectDrive(done: string, waiting: string): Promise<void> {
+  const google = connection();
+  if (!google) throw new SignInFailed("failed");
+  const fresh = await signIn(google, done, waiting);
+  if (personal?.google) {
+    await DriveSignIn.save({ value: keepSignIn(fresh.refreshToken, google.refreshToken) });
+    refreshToken = fresh.refreshToken;
+  } else {
+    await keepOwn({ ...google, ...fresh });
+  }
+  token = null;
+}
+
+async function keepOwn(next: OwnDrive) {
+  await DriveSignIn.save({ value: keepOwnDrive(next) });
+  own = next;
+}
+
+/** Connects Google Drive with the diver's own OAuth client; nothing is kept unless the sign-in works. */
+export async function connectDrive(client: OAuthClient, done: string, waiting: string): Promise<void> {
+  await keepOwn({ ...client, ...(await signIn(client, done, waiting)) });
+  token = null;
+}
+
+/**
+ * Forgets the connection on this phone. Not revoked at Google: that would sign DiveDeck on the PC out
+ * too, as both use the same OAuth client.
+ */
+export async function disconnectDrive(): Promise<void> {
+  await DriveSignIn.save({ value: "" });
+  own = null;
   token = null;
 }
 
 async function accessToken(): Promise<string> {
-  const google = personal?.google;
-  if (!google) throw new Error("This build has no Google Drive sign-in.");
+  const google = connection();
+  if (!google) throw new Error("Google Drive isn't connected.");
   if (token && token.until > Date.now()) return token.value;
   const res = await http({
     method: "POST",

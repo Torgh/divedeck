@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { emailFromIdToken, GOOGLE_DRIVE_FILE_SCOPE, keepSignIn, keptSignIn, newRefreshToken, PHONE_REDIRECT_URI, SignInFailed, signInSecrets, signInUrl } from "./driveSignIn";
+import { emailFromIdToken, GOOGLE_DRIVE_FILE_SCOPE, keepOwnDrive, keepSignIn, keptOwnDrive, keptSignIn, newRefreshToken, PHONE_REDIRECT_URI, readClientFile, SignInFailed, signInSecrets, signInUrl } from "./driveSignIn";
 
 const idToken = (email: string) => `x.${Buffer.from(JSON.stringify({ email })).toString("base64url")}.y`;
 const good = { refresh_token: "new", scope: `openid ${GOOGLE_DRIVE_FILE_SCOPE}`, id_token: idToken("diver@example.com") };
@@ -45,6 +45,30 @@ describe("signing in to Google Drive again on the phone", () => {
     expect(keptSignIn(kept, "build-2")).toBe("build-2");
     expect(keptSignIn(null, "build-1")).toBe("build-1");
     expect(keptSignIn("broken", "build-1")).toBe("build-1");
+  });
+
+  it("takes the diver's own client from Google Cloud's file, and nothing else", () => {
+    const client = { clientId: "made-up.apps.googleusercontent.com", clientSecret: "made-up" };
+    const file = (key: string, id = client.clientId) => JSON.stringify({ [key]: { client_id: id, client_secret: client.clientSecret } });
+    expect(readClientFile(file("web"))).toEqual(client);
+    expect(readClientFile(file("installed"))).toBeNull();
+    expect(readClientFile(file("web", "someone@example.com"))).toBeNull();
+    expect(readClientFile("null")).toBeNull();
+    expect(readClientFile("broken")).toBeNull();
+  });
+
+  it("keeps a connection set up on the phone apart from a build's own", () => {
+    const own = { clientId: "client", clientSecret: "secret", refreshToken: "phone", email: "diver@example.com" };
+    expect(keptOwnDrive(keepOwnDrive(own))).toEqual(own);
+    expect(keptOwnDrive(keepOwnDrive({ ...own, email: undefined }))).toEqual({ clientId: "client", clientSecret: "secret", refreshToken: "phone" });
+    // A build with its own sign-in uses that one; its kept sign-in is no connection of the diver's.
+    expect(keptSignIn(keepOwnDrive(own), "build-1")).toBe("build-1");
+    expect(keptOwnDrive(keepSignIn("phone", "build-1"))).toBeNull();
+    // Disconnected, never set up, or half written.
+    expect(keptOwnDrive("")).toBeNull();
+    expect(keptOwnDrive(null)).toBeNull();
+    expect(keptOwnDrive("null")).toBeNull();
+    expect(keptOwnDrive(JSON.stringify({ own: { clientId: "client" } }))).toBeNull();
   });
 
   it("reads the account's address, or none", () => {

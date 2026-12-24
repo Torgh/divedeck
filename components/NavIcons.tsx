@@ -25,6 +25,7 @@ const ICONS: Record<string, React.ReactNode> = {
   sites: <path d="M5 21V4M5 4h11l-2 4 2 4H5" />,
   year: <path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2" />,
   import: <path d="M12 15V4M7 9l5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />,
+  drive: <path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.6 4.3 4.3 0 0 0 7 18z" />,
   companion: <path d="M4 5h16v11H9l-5 4z" />,
   gear: (
     <>

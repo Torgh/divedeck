@@ -460,7 +460,16 @@ that source when Android asks); the `.aab` is for Google Play. A debug build and
 replace each other on one phone: uninstall one (which removes its imported log) to install the other.
 The app's version is DiveDeck's, from `package.json`.
 
-**Your own build, with your Google Drive ("for me").** `bun run android:release` carries no key or
+**Google Drive on the phone.** Anyone can connect their own, with no special build: *More › Google
+Drive* (also on the first screen). It takes the OAuth client DiveDeck on your PC uses (see *Where your
+dives are stored*): type its ID and secret, or open the JSON file Google Cloud offers when the client
+is made, then sign in to the same Google account in the phone's browser. The phone then fetches
+`DiveDeck.divedeck.json` by itself, on start and whenever it comes back to the front, and sends your
+changes back a few seconds after you make them. The client and the sign-in stay on the phone, encrypted
+with a key from the Android Keystore. **Disconnect Google Drive** forgets them there; the PC stays
+connected. The PC has to keep its dives on Google Drive: the phone's file comes from there.
+
+**Your own build, with your Google Drive already in it ("for me").** `bun run android:release` carries no key or
 credential at all. `bun run android:me` builds the same signed release for your own phone with the
 Google Drive sign-in of DiveDeck on this PC (its OAuth client and refresh token, `drive.file` scope:
 only the files DiveDeck created). That phone then fetches `DiveDeck.divedeck.json` from Drive by
@@ -473,7 +482,7 @@ again, which revokes the old token.
 
 When Google stops accepting the phone's sign-in, the phone says so and offers **Reconnect Google Drive**
 (also in *Your file* at any time): you sign in to the same account in the phone's browser, with no new
-build. It uses the redirect URI the PC already has, `http://localhost:3001/api/auth/google/callback`,
+build. The sign-in uses the redirect URI the PC already has, `http://localhost:3001/api/auth/google/callback`,
 answered by the app itself while you sign in. The new sign-in stays on the phone, encrypted with a key
 from the Android Keystore; a newer build brings its own.
 
