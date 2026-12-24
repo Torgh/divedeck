@@ -151,6 +151,8 @@ h3 {
 
 code {
   font-size: 0.9em;
+  /* A long folder path wraps instead of widening the page. */
+  overflow-wrap: anywhere;
 }
 
 button,
@@ -933,10 +935,53 @@ table.log tbody tr:hover {
   .tabbar {
     display: none !important;
   }
+  /* The menu's column goes with the menu, and the title comes back where the phone's bar holds it. */
+  .app {
+    display: block;
+  }
+  .page.page > .stack > .page-head.page-head:first-child {
+    display: flex;
+  }
+  .page.page > .stack > .page-head.page-head:first-child > h1 {
+    position: static;
+    display: block;
+    width: auto;
+    height: auto;
+    margin: 0;
+    clip-path: none;
+    overflow: visible;
+  }
   .logbook .card {
     box-shadow: none;
     border: 0;
+    padding: 0.25rem 0;
+  }
+  .logbook .row-list li,
+  .logbook .tiles,
+  .logbook tr {
     break-inside: avoid;
+  }
+  .logbook .table-wrap {
+    overflow: visible;
+  }
+  .logbook-table th,
+  .logbook-table td {
+    white-space: normal;
+    padding: 0.25rem 0.4rem;
+    font-size: 0.8rem;
+  }
+  /* Paper is white, whatever the theme: dark ink on it. */
+  html:root:root {
+    color-scheme: light;
+    --bg: #fff;
+    --surface: #fff;
+    --raised: #fff;
+    --fg: #0b1419;
+    --fg-2: #46535c;
+    --muted: #5c6972;
+    --axis: #bccad3;
+    --border: rgba(11, 20, 25, 0.12);
+    --accent: #0e7490;
   }
 }
 
@@ -1294,6 +1339,9 @@ details.table-view .table-scroll {
   border-radius: inherit;
 }
 /* Links within the card (what is to check, the to-dos) sit above the card's own link. */
+.trip-card .badge {
+  white-space: normal; /* large text on a phone */
+}
 .trip-card a.badge,
 .trip-card a.open-todos {
   position: relative;

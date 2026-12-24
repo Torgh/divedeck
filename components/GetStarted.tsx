@@ -78,6 +78,22 @@ export function GetStarted({ dives, onImported, hidden = null }: { dives: number
     </span>
   );
 
+  // With dives in the log only the companion is left: one line, not a card over the dives.
+  if (dives > 0)
+    return (
+      <div className="notice row get-started-rest">
+        <span>{t("start.onlyCompanion")}</span>
+        <span className="row">
+          <Link className="button small" href="/settings#companion">
+            {t("start.setUp")}
+          </Link>
+          <button type="button" className="button small" onClick={dismiss}>
+            {t("start.hide")}
+          </button>
+        </span>
+      </div>
+    );
+
   return (
     <section className="card get-started" aria-labelledby="start-h">
       <div className="row" style={{ justifyContent: "space-between" }}>

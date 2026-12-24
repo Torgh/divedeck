@@ -12,7 +12,7 @@ describe("the pages on the phone", () => {
     vi.stubGlobal("fetch", fetched);
     expect(onPhone()).toBeNull();
     expect(await (await request("/api/dives")).text()).toBe("server");
-    runOnPhone({ answer: async (url) => new Response(`phone ${url}`), subscribe: () => () => {}, shareText: async () => {} });
+    runOnPhone({ answer: async (url) => new Response(`phone ${url}`), subscribe: () => () => {}, shareText: async () => {}, print: async () => undefined });
     expect(await (await request("/api/dives")).text()).toBe("phone /api/dives");
     expect(fetched).toHaveBeenCalledTimes(1);
   });

@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useT } from "@/lib/i18n/useLang";
+import { useTiles } from "./mapTiles";
 
 /**
  * The diver's dive sites on an OpenStreetMap map: a few tiles drawn in an SVG, zoomed to fit the
  * sites, one pin per site. As many map pixels as the screen gives it, so the names keep their size on a
- * phone. No map library: the tiles are plain images.
+ * phone. No map library: the tiles are plain images, kept once seen (mapTiles.ts). Without them the pins
+ * still show how the sites lie.
  */
 
 const TILE = 256;
@@ -66,17 +69,30 @@ export function placeLabels(points: [number, number][], names: string[], width =
   });
 }
 
+const NONE: string[] = [];
+
 export function SiteMap({ pins, label, small }: { pins: MapPin[]; label: string; small?: boolean }) {
   const box = useRef<HTMLElement>(null);
-  const [w, setW] = useState(W);
+  const [w, setW] = useState<number | null>(null);
+  const any = pins.length > 0;
   useEffect(() => {
     const el = box.current;
     if (!el) return;
     const observer = new ResizeObserver(([entry]) => setW(Math.max(240, Math.round(entry.contentRect.width))));
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
-  if (!pins.length) return null;
+  }, [any]);
+  if (!any) return null;
+  return (
+    <figure ref={box} className={`site-map ${small ? "small" : ""}`}>
+      {/* Drawn once its width is known: tiles for another zoom would be fetched for nothing. */}
+      <Drawing pins={pins} label={label} width={w ?? W} measured={w !== null} />
+    </figure>
+  );
+}
+
+function Drawing({ pins, label, width: w, measured }: { pins: MapPin[]; label: string; width: number; measured: boolean }) {
+  const t = useT();
   // Half as high as wide, but never a strip on a phone or a wall on a wide screen.
   const h = Math.min(420, Math.max(240, Math.round(w / 2)));
   const z = fitZoom(pins, w, h);
@@ -90,18 +106,18 @@ export function SiteMap({ pins, label, small }: { pins: MapPin[]; label: string;
   for (let tx = Math.floor(left / TILE); tx <= Math.floor((left + w) / TILE); tx++)
     for (let ty = Math.max(0, Math.floor(top / TILE)); ty <= Math.min(n - 1, Math.floor((top + h) / TILE)); ty++)
       tiles.push({ x: tx * TILE - left, y: ty * TILE - top, href: `https://tile.openstreetmap.org/${z}/${((tx % n) + n) % n}/${ty}.png` });
+  const pictures = useTiles(measured ? tiles.map((x) => x.href) : NONE);
+  const missing = measured && tiles.every((x) => pictures[x.href] === null);
   const labels = placeLabels(
     xy.map(([x, y]) => [x - left, y - top]),
     pins.map((p) => p.name),
     w,
   );
   return (
-    <figure ref={box} className={`site-map ${small ? "small" : ""}`}>
+    <>
       <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label}>
         <g className="site-tiles">
-          {tiles.map((t) => (
-            <image key={`${t.x},${t.y}`} href={t.href} x={t.x} y={t.y} width={TILE} height={TILE} />
-          ))}
+          {tiles.map((x) => pictures[x.href] && <image key={`${x.x},${x.y}`} href={pictures[x.href]!} x={x.x} y={x.y} width={TILE} height={TILE} />)}
         </g>
         {pins.map((p, i) => (
           <a key={p.key} href={p.href}>
@@ -118,8 +134,14 @@ export function SiteMap({ pins, label, small }: { pins: MapPin[]; label: string;
         ))}
       </svg>
       <figcaption className="muted">
-        © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>
+        {missing ? (
+          t("sitesPage.mapOffline")
+        ) : (
+          <>
+            © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>
+          </>
+        )}
       </figcaption>
-    </figure>
+    </>
   );
 }

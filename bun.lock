@@ -10,12 +10,13 @@
         "@capacitor/app": "^9.0.2",
         "@capacitor/core": "^9.2.0",
         "@capacitor/filesystem": "^9.0.0",
+        "@capacitor/local-notifications": "^9.0.1",
         "@capacitor/share": "^9.0.2",
         "@modelcontextprotocol/sdk": "^1.32.3",
         "fast-xml-parser": "^5.12.1",
         "next": "^16.5.3",
         "openai": "^7.77.0",
-        "qr": "0.7.2",
+        "qr": "^0.7.2",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
         "react-markdown": "^10.1.0",
@@ -91,6 +92,8 @@
     "@capacitor/core": ["@capacitor/core@9.2.0", "", { "dependencies": { "tslib": "^2.1.0" } }, "sha512-9vQsUqeDrHHhfZPcqbgcg2X/0QEy3rzIlt6UxL2ozgSnET3ELJBDxJedMl9bHyfeCrOnEmdYBLDyuGPgEVUiWA=="],
 
     "@capacitor/filesystem": ["@capacitor/filesystem@9.0.0", "", { "dependencies": { "@capacitor/synapse": "^1.0.4" }, "peerDependencies": { "@capacitor/core": ">=9.0.0" } }, "sha512-+vyUuzuWFpBAhzOUF1AbfX4BqnUhRZBRrIDyYsBMjwoW9Y9PgJ/4RXDVQTm8pADasdvpGV6qF9jMJgSV+/GXCg=="],
+
+    "@capacitor/local-notifications": ["@capacitor/local-notifications@9.0.1", "", { "peerDependencies": { "@capacitor/core": ">=9.0.0" } }, "sha512-21n+SrtB7Oh19QYFgmQg3fIYhBlCqYyav2HnCNxqdpovIv4JYxAeEQK+OrXOXLLbcXuo8g2bFeZvxsAqFaY+5A=="],
 
     "@capacitor/share": ["@capacitor/share@9.0.2", "", { "peerDependencies": { "@capacitor/core": ">=9.0.0" } }, "sha512-xWbMyQNSSXX+FXGjJJoYClf86xFlVDjl40A6ucjJmK8h55eFwYA7DobuENOO2EGPYQwEHmPoMa/GFT1DlutAwg=="],
 

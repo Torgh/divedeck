@@ -259,6 +259,7 @@ export const es: Messages = {
       dives: "algunas inmersiones con este equipo, el lastre que llevaste y cómo lo notaste (ajustan la estimación a ti)",
     },
     confidence: {
+      modelOff: "los datos del equipo y tus inmersiones no coinciden",
       noTank: "no hay botella en el equipo",
       typical: plural({ one: "{n} valor típico", other: "{n} valores típicos" }),
       unknown: plural({ one: "{n} desconocido", other: "{n} desconocidos" }),
@@ -399,6 +400,8 @@ export const es: Messages = {
     prepared: plural({ one: "{done} de {n} tarjeta de inmersión lista", other: "{done} de {n} tarjetas de inmersión listas" }),
   },
   start: {
+    onlyCompanion: "Queda un paso: tu compañero, que escribe los análisis y prepara los viajes.",
+    setUp: "Configurar",
     title: "Primeros pasos",
     hide: "Ocultar",
     done: "Hecho",
@@ -1325,6 +1328,23 @@ export const es: Messages = {
     cnsValue: "{first}% → {start}% → {end}%",
     computer: "El reloj de oxígeno se cuenta como si toda la inmersión fuera a su máxima profundidad: tras la primera, al empezar la segunda y al terminarla. El tiempo sin descompresión solo lo da el ordenador que llevaste en la primera; será más corto.",
   },
+  notices: {
+    today: "Hoy es el último día.",
+    title: "Recordatorios",
+    help: "El móvil te avisa cuando ya puedes volar tras bucear, 14 días antes de la revisión del equipo, un mes antes de que caduque un documento y antes de un viaje con cosas por hacer. Se calcula en este móvil, también sin conexión.",
+    denied: "Android no permite notificaciones de DiveDeck: actívalas en los ajustes del móvil.",
+    flyTitle: "Ha pasado la espera antes de volar",
+    flyBody: "{hours} h desde tu última inmersión, como aconseja DAN. ¿Te encuentras mal? No vueles, llama a DAN.",
+    serviceTitle: "{name}: revisión",
+    serviceBody: plural({ one: "Vence en {n} día.", other: "Vence en {n} días." }),
+    documentTitle: "{name}: caduca",
+    documentBody: plural({ one: "En {n} día.", other: "En {n} días." }),
+    tripTitle: plural({ one: "{trip}: mañana", other: "{trip}: en {n} días" }),
+    tripBody: plural({ one: "Queda {n} cosa por hacer antes de salir.", other: "Quedan {n} cosas por hacer antes de salir." }),
+  },
+  sitesPage: {
+    mapOffline: "Aún no hay mapa sin internet: solo cómo están situados los sitios. Una vez visto en línea, se queda.",
+  },
   manual: {
     restored: "Ha vuelto tu inmersión sin guardar del {when}.",
     clear: "Vaciar el formulario",
@@ -1396,7 +1416,7 @@ export const es: Messages = {
     phoneSkipped: "sin guardar: {list}",
     phoneTitle: "Desde el móvil",
     phoneHelp: "La aplicación del móvil envía las inmersiones importadas allí, y todo lo que se cambió allí, en un solo archivo .divedeck.json (Tu archivo → Enviar al PC). Suéltalo en el recuadro de arriba: las inmersiones que ya están en la bitácora se omiten y los cambios se guardan.",
-    phoneAuto: "Tu propia versión del móvil lo envía a través de Google Drive, y DiveDeck lo guarda solo: mira <a>Ajustes › En tu móvil</a>.",
+    phoneAuto: "Un móvil conectado a Google Drive lo envía solo, y DiveDeck lo guarda: mira <a>Ajustes › En tu móvil</a>.",
   },
   companion: {
     starter: {
@@ -1478,7 +1498,7 @@ export const es: Messages = {
     install: "Instalar el comando /dive-review",
     thenAsk: "Luego pregunta en {app}: «Analiza mi última inmersión y guárdalo», o ejecuta <cmd></cmd>. Los análisis aparecen aquí en segundos.",
     phone: "En tu móvil",
-    phoneHelp: "La aplicación de DiveDeck para el móvil muestra tus inmersiones, análisis, viajes y equipo sin conexión, también en el barco. DiveDeck mantiene al día un archivo para ella en su carpeta tras cada cambio, como TripDeck con sus viajes. Tu propia versión del móvil («para mí») lo descarga sola de Google Drive; cualquier otra lo abre desde Google Drive u OneDrive en Tu archivo → Importar un archivo más reciente.",
+    phoneHelp: "La aplicación de DiveDeck para el móvil muestra tus inmersiones, análisis, viajes y equipo sin conexión, también en el barco. Tras cada cambio, DiveDeck actualiza un archivo para ella en su carpeta. Si tu bitácora está en Google Drive, conecta el móvil una vez: en el móvil, Más › Google Drive, y escanea el código de la parte sobre dónde se guardan tus inmersiones, más arriba. Desde entonces descarga el archivo solo. Sin Drive, ábrelo en Tu archivo → Importar un archivo más reciente.",
     phoneFile: "El archivo del móvil:",
     phoneFileNow: "Escribirlo ahora",
     phoneFileWritten: "Escrito. Ábrelo en el móvil.",
@@ -1489,7 +1509,7 @@ export const es: Messages = {
     onThisPage: "En esta página",
     phoneWrittenAt: "Escrito por última vez {date}.",
     fromPhoneTitle: "Desde el móvil",
-    fromPhoneHelp: "Las inmersiones importadas en el móvil y lo que se cambió allí (inmersiones, viajes, equipo, registro) vuelven en un solo archivo. Tu propia versión lo deja en Google Drive junto al archivo del móvil, y DiveDeck lo guarda solo en menos de un minuto mientras haya una de sus páginas abierta. Desde cualquier otra versión, usa Enviar al PC en el móvil y suelta el archivo en la página Importar.",
+    fromPhoneHelp: "Las inmersiones importadas en el móvil y lo que se cambió allí (inmersiones, viajes, equipo, registro) vuelven en un solo archivo. Un móvil conectado a Google Drive lo deja junto al archivo del móvil, y DiveDeck lo guarda solo en menos de un minuto mientras haya una de sus páginas abierta. Sin Drive, usa Enviar al PC en el móvil y suelta el archivo en la página Importar.",
     fromPhoneLast: "Lo último desde el móvil, {date}: {what}.",
     fromPhoneError: "No se pudo buscar un archivo del móvil: {error}",
   },
@@ -1540,6 +1560,8 @@ export const es: Messages = {
     log: "Mira mis inmersiones: ¿cómo progreso y en qué debería trabajar ahora?",
   },
   phone: {
+    importShared: "¿Importar «{name}» a tu bitácora?",
+    openFailed: "No se ha podido leer ese archivo. Guárdalo en el móvil e impórtalo en Tu archivo.",
     scan: "Escanear el código del PC",
     scanIntro: "¿DiveDeck en tu PC ya usa Google Drive? En sus Ajustes, junto a Google Drive, muestra el código para el móvil y escanéalo: nada que escribir.",
     scanHelp: "Apunta la cámara al código de DiveDeck en el PC: Ajustes → Dónde se guardan tus inmersiones → Mostrar el código para el móvil.",

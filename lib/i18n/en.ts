@@ -227,6 +227,7 @@ export const en = {
       dives: "a few dives with this set, the lead you carried and how it felt (they correct the estimate to you)",
     },
     confidence: {
+      modelOff: "the gear's figures and your dives don't agree",
       noTank: "no tank in the set",
       typical: plural({ one: "{n} typical figure", other: "{n} typical figures" }),
       unknown: plural({ other: "{n} unknown" }),
@@ -367,6 +368,8 @@ export const en = {
     prepared: plural({ other: "{done} of {n} dive cards ready" }),
   },
   start: {
+    onlyCompanion: "One step left: your companion, who writes the debriefs and prepares your trips.",
+    setUp: "Set it up",
     title: "Get started",
     hide: "Hide",
     done: "Done",
@@ -1275,6 +1278,23 @@ export const en = {
     cnsValue: "{first}% → {start}% → {end}%",
     computer: "The oxygen clock is counted as if the whole dive were at its deepest: after the first dive, at the start of the second, and after it. The no-deco time comes only from the dive computer you wore on the first dive; it will be shorter.",
   },
+  notices: {
+    today: "Today is the last day.",
+    title: "Reminders",
+    help: "The phone reminds you when it is time to fly after diving, 14 days before gear is due for service, a month before a document runs out, and before a trip with things still to do. Worked out on this phone, also offline.",
+    denied: "Android doesn't allow notifications from DiveDeck: switch them on in the phone's settings.",
+    flyTitle: "The wait before flying is over",
+    flyBody: "{hours} hours since your last dive, as DAN advises. Feeling unwell? Don't fly, call DAN.",
+    serviceTitle: "{name}: service",
+    serviceBody: plural({ one: "Due in {n} day.", other: "Due in {n} days." }),
+    documentTitle: "{name}: runs out",
+    documentBody: plural({ one: "In {n} day.", other: "In {n} days." }),
+    tripTitle: plural({ one: "{trip}: tomorrow", other: "{trip}: in {n} days" }),
+    tripBody: plural({ one: "{n} thing still to do before you go.", other: "{n} things still to do before you go." }),
+  },
+  sitesPage: {
+    mapOffline: "No map without the internet yet: only how the sites lie. Once seen online, it stays.",
+  },
   manual: {
     restored: "Your unsaved dive from {when} is back.",
     clear: "Clear the form",
@@ -1345,7 +1365,7 @@ export const en = {
     phoneSkipped: "not saved: {list}",
     phoneTitle: "From the phone",
     phoneHelp: "The phone app sends the dives imported there, and everything changed there, in one .divedeck.json file (Your file → Send to PC). Drop it in the box above: dives already in the log are skipped, the changes are saved.",
-    phoneAuto: "Your own phone build sends it through Google Drive, and DiveDeck saves it by itself: see <a>Settings › On your phone</a>.",
+    phoneAuto: "A phone connected to Google Drive sends it by itself, and DiveDeck saves it: see <a>Settings › On your phone</a>.",
   },
   companion: {
     starter: {
@@ -1427,7 +1447,7 @@ export const en = {
     install: "Install the /dive-review command",
     thenAsk: "Then ask in {app}: “Debrief my latest dive and save it”, or run <cmd></cmd>. Debriefs appear here within seconds.",
     phone: "On your phone",
-    phoneHelp: "The DiveDeck phone app shows your dives, debriefs, trips and kit offline, on the boat too. DiveDeck keeps one file for it up to date in its folder after every change, as TripDeck does with its trips. Your own phone build (\"for me\") fetches it from Google Drive by itself; any other build opens it from Google Drive or OneDrive under Your file → Import a newer file.",
+    phoneHelp: "The DiveDeck phone app shows your dives, debriefs, trips and kit offline, on the boat too. After every change DiveDeck updates one file for it in its folder. If your log is on Google Drive, connect the phone once: More › Google Drive on the phone, then scan the code from Where your dives are stored, above. From then on it fetches the file by itself. Without Drive, open the file under Your file → Import a newer file.",
     phoneFile: "The phone's file:",
     phoneFileNow: "Write it now",
     phoneFileWritten: "Written. Open it on the phone.",
@@ -1438,7 +1458,7 @@ export const en = {
     onThisPage: "On this page",
     phoneWrittenAt: "Last written {date}.",
     fromPhoneTitle: "From the phone",
-    fromPhoneHelp: "Dives imported on the phone and what was changed there (dives, trips, gear, logbook) come back in one file. Your own build puts it on Google Drive next to the phone's file, and DiveDeck saves it by itself within a minute while one of its pages is open. From any other build, use Send to PC on the phone and drop the file on the Import page.",
+    fromPhoneHelp: "Dives imported on the phone and what was changed there (dives, trips, gear, logbook) come back in one file. A phone connected to Google Drive puts it next to the phone's file, and DiveDeck saves it by itself within a minute while one of its pages is open. Without Drive, use Send to PC on the phone and drop the file on the Import page.",
     fromPhoneLast: "Last from the phone, {date}: {what}.",
     fromPhoneError: "Couldn't look for a file from the phone: {error}",
   },
@@ -1489,6 +1509,8 @@ export const en = {
     log: "Look at my dives: how am I progressing, and what should I work on next?",
   },
   phone: {
+    importShared: "Import “{name}” into your log?",
+    openFailed: "That file couldn't be read. Save it on the phone and import it under Your file.",
     scan: "Scan the code from the PC",
     scanIntro: "DiveDeck on your PC already uses Google Drive? In its Settings, by Google Drive, show the code for the phone and scan it: nothing to type.",
     scanHelp: "Point the camera at the code in DiveDeck on the PC: Settings → Where your dives are stored → Show the code for the phone.",

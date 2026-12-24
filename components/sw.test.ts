@@ -31,7 +31,7 @@ function load() {
   };
   const caches = {
     open: async () => cache,
-    keys: async () => ["divedeck-v0", "divedeck-v1"],
+    keys: async () => ["divedeck-v0", "divedeck-v1", "divedeck-map"],
     delete: async (key: string) => void deleted.push(key),
   };
   new Function("self", "caches", "fetch", SOURCE)(scope, caches, (req: Request) => network(req));
@@ -65,7 +65,7 @@ describe("service worker", () => {
     let done: Promise<unknown> = Promise.resolve();
     handlers.activate({ waitUntil: (p: Promise<unknown>) => (done = p) });
     await done;
-    expect(deleted).toEqual(["divedeck-v0"]);
+    expect(deleted).toEqual(["divedeck-v0"]); // the map's tiles stay
     expect(scope.clients.claim).toHaveBeenCalled();
   });
 

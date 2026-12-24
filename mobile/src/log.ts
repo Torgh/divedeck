@@ -149,7 +149,7 @@ export async function packLog(at: string, whole = false): Promise<string> {
   unsent = false;
   await keepState();
   show();
-  return JSON.stringify(whole ? withLog(packed.file, held.pc) : packed.file);
+  return JSON.stringify(whole ? withLog(packed.file, held.pc, held.log.own()) : packed.file);
 }
 
 /** Reads back a copy from Drive: the whole log on a phone without one, else added to the log here. */
@@ -159,6 +159,8 @@ export async function takeCopy(json: unknown): Promise<void> {
   const joined = joinCopy(held!.state, copy.state);
   await keep(() => savePhoneFiles(joined.files));
   open(held!.pc, joined);
+  held!.log.addOwn(copy.own);
+  await keep(async () => void (held && (await saveOwnFiles(held.log.own()))));
   unsent = true;
   await keepState();
   show();

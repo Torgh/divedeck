@@ -17,7 +17,9 @@ import { addPhoneFile, forgetPhoneLog, loadPhoneLog, packLog, sendingFailed, sta
 import { ScreenError } from "./ScreenError";
 import { Home } from "./screens/home";
 import { Welcome } from "./screens/welcome";
+import { useNotices } from "./notices";
 import { shareFile } from "./share";
+import { onSharedFile } from "./tools";
 import { PULL_PX, useBackButton, useBoatMode, useInScreenLinks, useKeepPlace, usePhoneUnits, usePullToRefresh, useScrollToPlace, useSystemBars } from "./shell";
 import { go, useHashPath } from "./useHashPath";
 
@@ -297,6 +299,18 @@ export function App() {
     return () => clearTimeout(timer);
   }, [drive, revision]);
 
+  const [reminders, setReminders] = useNotices(log?.content ?? null, lang);
+
+  // A file another app opens with DiveDeck: asked first, as any app can send one.
+  const sharedRef = useRef<(file: File | null) => void>(() => undefined);
+  useEffect(() => {
+    sharedRef.current = (file) => {
+      if (!file) setNotice(t("phone.openFailed"), "warn");
+      else if (window.confirm(t("phone.importShared", { name: file.name }))) void importFile(file);
+    };
+  });
+  useEffect(() => (loaded ? onSharedFile((file) => sharedRef.current(file)) : undefined), [loaded]);
+
   // Pull to refresh (the Drive build, with a log): how far the screen is pulled down.
   const pull = usePullToRefresh(!!drive && !!log, () => void syncRef.current(false));
 
@@ -447,7 +461,7 @@ export function App() {
   else if (path === "/logbook") screen = <Logbook />;
   else if (path === "/year") screen = <Year />;
   else if (path === "/ask") screen = <AskScreen dives={log.content.dives} />;
-  else if (path === "/settings") screen = <SettingsScreen boat={boat} onBoat={setBoat} />;
+  else if (path === "/settings") screen = <SettingsScreen boat={boat} onBoat={setBoat} reminders={reminders} onReminders={setReminders} />;
   else if (path === "/file")
     screen = (
       <FileScreen

@@ -422,13 +422,18 @@ looks the same on both. It needs Android 8.0 or newer.
   its bin, dives logged by hand, a dive's analysis, how it went, memories, details and earlier
   versions, *Plan*, trips (adding one, to-dos, sites, packing, dive cards), gear and sets, dive sites,
   cards and documents, and the year. All of it can be changed on the phone, offline;
-  only the weather and sea conditions and the site map need the internet. *Your file* also exports
+  only the weather and sea conditions need the internet, and the site map until you have seen it once. *Your file* also exports
   the log (CSV, UDDF) and sets the language, light or dark, the units and boat mode.
 - **Without AI, on the phone:** an automatic debrief written from the numbers stands in until your
   companion's comes from the PC. **Ask Claude** shares a question with a dive's figures (or the
   log's) as text to the Claude app; the buddy and your notes only when you tick them.
-- **Dives on the road:** import a `.uddf` file from your dive computer's app in *Your file*; its dives
-  show at once.
+- **Dives on the road:** import a `.uddf` file from your dive computer's app in *Your file*, or in that
+  app choose *Share* or *Open with* and DiveDeck, which asks before it imports; the dives show at once.
+- **Reminders** (*Settings*, off until you switch them on): when the wait before flying is over, gear
+  service 14 days ahead, a document a month before it runs out, and a trip with things still to do. The
+  phone works them out itself, also offline; Android may show one up to an hour late.
+- **Cards & documents as a PDF:** *Print or save as PDF* opens Android's print window.
+- **Without a PC,** the phone's copy on Google Drive holds its bin and the earlier versions too.
 - **Back to the PC:** **Send to PC** shares one `.divedeck.json` file (Google Drive, Gmail, Quick
   Share…) with the original files and your changes: drop it on the PC's Import page. Changes made on
   both sides are merged field by field, and where both changed the same thing the later one stays.
