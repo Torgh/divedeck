@@ -54,8 +54,15 @@ export class PhoneLog implements Backend {
     this.sent = sent;
     this.kit = now.kit;
     this.removedAt = Object.fromEntries(changes.filter((c) => !c.mine).map((c) => [changeKey(c), c.at]));
-    for (const name of [...this.files.keys()]) if (!OWN.some((a) => name.startsWith(`${a}/`))) this.files.delete(name);
-    for (const r of now.dives) this.put("dives", recordFileName(r), undefined, r);
+    const before = new Map(this.files);
+    for (const name of before.keys()) if (!OWN.some((a) => name.startsWith(`${a}/`))) this.files.delete(name);
+    for (const r of now.dives) {
+      const name = recordFileName(r);
+      const same = before.get(`dives/${name}`);
+      // The same dive as before keeps its version, so it isn't read and analysed again.
+      if (same?.value === r) this.files.set(`dives/${name}`, same);
+      else this.put("dives", name, undefined, r);
+    }
     for (const p of now.trips) this.put("trips", tripFileName(p), undefined, p);
     this.put("kit", "kit.json", JSON.stringify(now.kit));
   }
@@ -93,6 +100,10 @@ export class PhoneLog implements Backend {
 
   async list(area: Area): Promise<StoredFile[]> {
     return [...this.files].filter(([name]) => name.startsWith(`${area}/`)).map(([name, f]) => ({ name: name.slice(area.length + 1), version: f.version }));
+  }
+
+  dive(name: string): DiveRecord | undefined {
+    return this.files.get(`dives/${name}`)?.value as DiveRecord | undefined;
   }
 
   async read(area: Area, name: string): Promise<Uint8Array | undefined> {

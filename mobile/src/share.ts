@@ -1,6 +1,7 @@
 import { Capacitor } from "@capacitor/core";
-import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
+import { Directory } from "@capacitor/filesystem";
 import { Share, type ShareOptions } from "@capacitor/share";
+import { writeText } from "./files";
 
 /**
  * Hands a file to Android's share sheet (Google Drive, Gmail, Nearby Share…). In a desktop browser
@@ -14,7 +15,7 @@ export async function shareFile(name: string, text: string, type = "application/
     URL.revokeObjectURL(url);
     return;
   }
-  const { uri } = await Filesystem.writeFile({ path: name, data: text, directory: Directory.Cache, encoding: Encoding.UTF8 });
+  const uri = await writeText(name, text, Directory.Cache);
   await share({ title: name, files: [uri] });
 }
 

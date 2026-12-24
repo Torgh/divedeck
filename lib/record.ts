@@ -158,8 +158,9 @@ export const DIVER_GAS_ID = "diver-gas";
 
 /** The dive with the diver's details applied: what the analysis and the coach work from. */
 export function effectiveDive(record: DiveRecord): Dive {
-  const dive: Dive = structuredClone(record.dive);
-  const { details } = record;
+  // The profile is shared with the record, never changed: copying every sample is what made a long log slow.
+  const { dive: stored, details } = record;
+  const dive: Dive = { ...stored, gasMixes: { ...stored.gasMixes }, tanks: (stored.tanks ?? []).map((t) => ({ ...t })) };
   if (details.site !== undefined) dive.site = details.site;
   if (details.location !== undefined) dive.location = details.location;
   if (details.notes !== undefined) dive.notes = details.notes;
@@ -173,7 +174,7 @@ export function effectiveDive(record: DiveRecord): Dive {
       dive.gasMixes[DIVER_GAS_ID] = mix;
       // The first sample names the starting gas; replace it unless it is a switch to another gas.
       const first = dive.samples[0];
-      if (first && (first.mixRef === null || first.mixRef === main.mixId)) first.mixRef = DIVER_GAS_ID;
+      if (first && (first.mixRef === null || first.mixRef === main.mixId)) dive.samples = [{ ...first, mixRef: DIVER_GAS_ID }, ...dive.samples.slice(1)];
       main.mixId = DIVER_GAS_ID;
     }
   }
@@ -212,8 +213,23 @@ export function cleanNotes(notes: string | null | undefined): string | null {
   return parts.join(" ") || null;
 }
 
+/** Analyses by the stored dive, then by what is filled in and the language: most dives never change between two looks. */
+const analysed = new WeakMap<Dive, Map<string, DiveAnalysis>>();
+/** The languages, and an edit or two. */
+const KEPT_PER_DIVE = 6;
+
 export function analyzeRecord(record: DiveRecord, lang: Lang = "en"): DiveAnalysis {
-  return analyzeDive(effectiveDive(record), lang);
+  let kept = analysed.get(record.dive);
+  if (!kept) analysed.set(record.dive, (kept = new Map()));
+  const { site, location, notes, tankVolumeL, gas } = record.details;
+  const key = JSON.stringify([lang, record.dive.start, site, location, notes, tankVolumeL, gas]);
+  let analysis = kept.get(key);
+  if (!analysis) {
+    analysis = analyzeDive(effectiveDive(record), lang);
+    if (kept.size >= KEPT_PER_DIVE) kept.delete(kept.keys().next().value!);
+    kept.set(key, analysis);
+  }
+  return { ...analysis, metrics: { ...analysis.metrics }, findings: analysis.findings.map((f) => ({ ...f })) };
 }
 
 /** "2026-09-25 2029 Koparki (3f2a…).dive.json": sortable, readable, and found again by its id. */

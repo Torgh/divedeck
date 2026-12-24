@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import type { DiveRecord } from "../record";
 import { existsSync, readdirSync, renameSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -34,6 +35,8 @@ export interface Backend {
   read(area: Area, name: string): Promise<Uint8Array | undefined>;
   write(area: Area, name: string, data: Uint8Array | string): Promise<void>;
   remove(area: Area, name: string): Promise<void>;
+  /** A dive the backend holds in memory already (the phone), so it isn't written out and parsed for every look. */
+  dive?(name: string): DiveRecord | undefined;
 }
 
 export const STORAGE_LABEL: Record<StorageKind, string> = { local: "This PC", onedrive: "OneDrive", google: "Google Drive" };

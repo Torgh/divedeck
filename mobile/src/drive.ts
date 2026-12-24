@@ -200,6 +200,16 @@ function check(res: { status: number; data: unknown }, ok = [200]) {
   throw new Error(message);
 }
 
+/** Ten minutes: a log with every profile over a weak signal. */
+const LARGE_MS = 10 * 60_000;
+
+/** A request with a whole log in it, straight from the web view (Drive allows that): through the plugin a large one runs out of memory. */
+async function large(url: string, init: RequestInit): Promise<Response> {
+  const res = await fetch(url, { ...init, signal: AbortSignal.timeout(LARGE_MS) });
+  if (!res.ok) check({ status: res.status, data: await res.text() });
+  return res;
+}
+
 interface DriveFile {
   id: string;
   modifiedTime: string;
@@ -299,11 +309,10 @@ export async function uploadFromPhone(content: string, joined = false): Promise<
   const method = existing ? "PATCH" : "POST";
   const Authorization = `Bearer ${await accessToken()}`;
   if (new Blob([content]).size > ONE_REQUEST) {
-    const started = await http({ url: `${url}?uploadType=resumable`, method, headers: { Authorization, "Content-Type": "application/json; charset=UTF-8" }, data: metadata });
-    check(started);
-    const to = Object.entries(started.headers).find(([name]) => name.toLowerCase() === "location")?.[1];
+    const started = await large(`${url}?uploadType=resumable`, { method, headers: { Authorization, "Content-Type": "application/json; charset=UTF-8" }, body: JSON.stringify(metadata) });
+    const to = started.headers.get("location");
     if (!to?.startsWith("https://www.googleapis.com/")) throw new Error("Drive gave no address to upload to");
-    check(await http({ url: to, method: "PUT", headers: { "Content-Type": "application/json" }, data: content }), [200, 201]);
+    await large(to, { method: "PUT", headers: { "Content-Type": "application/json" }, body: content });
     return;
   }
   check(await http({ url: `${url}?uploadType=multipart`, method, headers: { Authorization, "Content-Type": `multipart/related; boundary=${boundary}` }, data: body }));
@@ -311,13 +320,6 @@ export async function uploadFromPhone(content: string, joined = false): Promise<
 
 /** The file's text. */
 export async function downloadPhoneFile(id: string): Promise<string> {
-  const res = await http({
-    method: "GET",
-    url: `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}`,
-    params: { alt: "media" },
-    headers: { Authorization: `Bearer ${await accessToken()}` },
-    responseType: "text",
-  });
-  check(res);
-  return typeof res.data === "string" ? res.data : JSON.stringify(res.data);
+  const res = await large(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media`, { headers: { Authorization: `Bearer ${await accessToken()}` } });
+  return res.text();
 }
