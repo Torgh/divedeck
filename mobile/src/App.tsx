@@ -11,9 +11,9 @@ import { useLang, useT } from "@/lib/i18n/useLang";
 import { exportName, logCsv, logUddf } from "@/lib/logExport";
 import { isPhoneDives, phoneDivesFileName, phoneFile } from "@/lib/phoneDives";
 import { type OAuthClient, SignInFailed, type SignInProblem } from "@/lib/driveSignIn";
-import { canReconnect, canSignIn, connectDrive, disconnectDrive, downloadPhoneFile, driveAccount, DriveSignInError, findPhoneFile, isOwnDrive, loadDrive, reconnectDrive, uploadFromPhone } from "./drive";
+import { canReconnect, canSignIn, connectDrive, disconnectDrive, downloadPhoneFile, driveAccount, DriveSignInError, findPhoneCopy, findPhoneFile, forgetPhoneId, isOwnDrive, loadDrive, OtherCopyError, reconnectDrive, uploadFromPhone } from "./drive";
 import { DriveLive, useDriveState } from "./driveState";
-import { addPhoneFile, forgetPhoneLog, loadPhoneLog, packLog, sendingFailed, startAlone, takeExport, usePhoneLog } from "./log";
+import { addPhoneFile, forgetPhoneLog, loadPhoneLog, packLog, sendingFailed, startAlone, takeCopy, takeExport, usePhoneLog } from "./log";
 import { ScreenError } from "./ScreenError";
 import { Home } from "./screens/home";
 import { Welcome } from "./screens/welcome";
@@ -115,7 +115,7 @@ export function App() {
 
   // The latest sync and send (they read the current log), for the listeners; set after each render.
   const syncRef = useRef<(quiet: boolean) => Promise<void>>(async () => undefined);
-  const sendRef = useRef<(quiet: boolean) => Promise<void>>(async () => undefined);
+  const sendRef = useRef<(quiet: boolean, joined?: boolean) => Promise<void>>(async () => undefined);
   const loaded = log !== undefined;
 
   useBackButton(path, () => setNow(new Date()));
@@ -146,6 +146,7 @@ export function App() {
   // One check at a time, however often it is asked for (a tap while the start's check runs).
   const syncing = useRef(false);
   const sending = useRef(false);
+  const restoring = useRef(false);
   const reconnecting = useRef(false);
   const [waitingGoogle, setWaitingGoogle] = useState(false);
   const sync = async (quiet: boolean) => {
@@ -159,10 +160,16 @@ export function App() {
     try {
       const found = await findPhoneFile();
       if (!found) {
+        // No PC keeps its log here: the phone's own copy is what there is.
+        const copy = await findPhoneCopy();
+        setDriveState({ alone: true, copyAt: copy && (!log || !copy.mine) ? copy.modifiedTime : undefined });
         checked(true);
-        if (!quiet) setNotice(t("phone.driveNone"));
+        if (log && copy && !copy.mine) {
+          if (!quiet || !driveState.copyAt) setNotice(t("phone.copyOther"), "warn");
+        } else if (!quiet) setNotice(t(copy ? "phone.copyOnDrive" : "phone.driveNone"));
         return;
       }
+      setDriveState({ alone: false, copyAt: undefined });
       let seen: string | null = null;
       try {
         seen = localStorage.getItem(DRIVE_SEEN);
@@ -192,6 +199,31 @@ export function App() {
       if (!quiet || signIn) setNotice(signIn ? t("phone.driveSignIn") : t("phone.driveFailed"), "warn");
     }
   };
+  /** The copy on Drive that isn't this phone's: restored, or joined with the log here, then kept up to date. */
+  async function restoreCopy() {
+    if (restoring.current) return;
+    restoring.current = true;
+    setDriveState({ syncing: true });
+    try {
+      while (sending.current) await new Promise((r) => setTimeout(r, 200));
+      const copy = await findPhoneCopy();
+      if (!copy) return setNotice(t("phone.driveNone"));
+      const hadLog = !!log;
+      await takeCopy(JSON.parse(await downloadPhoneFile(copy.id)));
+      setDriveState({ copyAt: undefined });
+      setNotice(t(hadLog ? "phone.copyJoined" : "phone.copyRestored"), "ok");
+      if (!hadLog) go("/");
+      await sendRef.current(true, true);
+    } catch (e) {
+      const signIn = e instanceof DriveSignInError;
+      if (signIn) setDriveState({ signIn: true, ok: false });
+      console.warn("Google Drive:", e);
+      setNotice(t(signIn ? "phone.driveSignIn" : "phone.copyFailed"), "warn");
+    } finally {
+      restoring.current = false;
+      setDriveState({ syncing: false });
+    }
+  }
   /** Google's sign-in again, from the phone: in its browser, then the log is fetched and changes sent. */
   async function reconnect(client?: OAuthClient) {
     if (reconnecting.current) return;
@@ -203,6 +235,8 @@ export function App() {
         await connectDrive(client, ...says);
         forgetSeen();
         setConnected(driveAccount());
+        // Shared as a file before, or never sent: on this Drive it isn't yet.
+        if (log && (log.changes || log.phoneOnly.size)) await sendingFailed();
       } else await reconnectDrive(...says);
       // A check still running has the old sign-in: let it end, so its answer doesn't come last.
       while (syncing.current) await new Promise((r) => setTimeout(r, 200));
@@ -228,7 +262,7 @@ export function App() {
     try {
       await disconnectDrive();
       forgetSeen();
-      setDriveState({ signIn: false, ok: undefined, checkedAt: undefined, sentAt: undefined });
+      setDriveState({ signIn: false, ok: undefined, checkedAt: undefined, sentAt: undefined, alone: undefined, copyAt: undefined });
       setConnected(null);
     } catch (e) {
       setNotice((e as Error).message, "warn");
@@ -308,24 +342,31 @@ export function App() {
    * Through Google Drive in the diver's own build (the PC picks it up by itself), else the share sheet.
    * `quiet`: by itself, only through Drive and only when something changed since the last time.
    */
-  async function sendToPc(quiet = false) {
-    if (sending.current || (quiet && (!drive || !log?.unsent))) return;
+  async function sendToPc(quiet = false, joined = false) {
+    if (sending.current || (quiet && !joined && (!drive || !log?.unsent || driveState.copyAt || restoring.current))) return;
     sending.current = true;
     try {
       const at = new Date().toISOString();
-      const content = await packLog(at);
+      const content = await packLog(at, !!drive && driveState.alone !== false);
       if (drive) {
         setDriveState({ sending: true });
         try {
-          await uploadFromPhone(content);
+          await uploadFromPhone(content, joined);
           setDriveState({ sending: false, sentAt: at });
-          if (!quiet) setNotice(t("phone.sentDrive"), "ok");
+          if (!quiet) setNotice(t(driveState.alone ? "phone.copySaved" : "phone.sentDrive"), "ok");
           return;
         } catch (e) {
           const signIn = e instanceof DriveSignInError;
           setDriveState({ sending: false, ...(signIn ? { signIn: true, ok: false } : {}) });
           console.warn("Google Drive:", e);
           await sendingFailed();
+          if (e instanceof OtherCopyError) {
+            // Never written over: the diver joins the two first.
+            setDriveState({ alone: true, copyAt: new Date().toISOString() });
+            setNotice(t("phone.copyOther"), "warn");
+            if (!quiet) go("/drive");
+            return;
+          }
           if (quiet) return;
           setNotice(t("phone.sendDriveFailed"), "warn");
           // On to the share sheet: the dives still get to the PC.
@@ -356,6 +397,7 @@ export function App() {
     if (!waiting && !window.confirm(drive ? t("phone.confirmRemoveDrive") : t("phone.confirmRemove"))) return;
     await forgetPhoneLog();
     forgetSeen();
+    forgetPhoneId();
     go("/");
   }
 
@@ -387,10 +429,12 @@ export function App() {
           onDisconnect={isOwnDrive() ? () => void disconnect() : undefined}
           onReconnect={onReconnect}
           onRefresh={() => void syncRef.current(false)}
+          hasLog={!!log}
+          onRestore={() => void restoreCopy()}
         />
       </>
     );
-  else if (!log) screen = <Welcome onReconnect={onReconnect} reconnecting={waitingGoogle} onImport={pickFile} onByHand={() => void logByHand()} onDrive={fromDrive} drive={drive ? driveState : null} />;
+  else if (!log) screen = <Welcome onReconnect={onReconnect} reconnecting={waitingGoogle} onImport={pickFile} onByHand={() => void logByHand()} onDrive={fromDrive} onRestore={() => void restoreCopy()} drive={drive ? driveState : null} />;
   else if (path === "/dives") screen = <DiveLog />;
   else if (path === "/dives/new") screen = <NewDive />;
   else if (path.startsWith("/dives/")) screen = <DivePage />;

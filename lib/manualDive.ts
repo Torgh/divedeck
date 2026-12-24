@@ -5,6 +5,7 @@
  */
 
 import type { Dive } from "./dive";
+import type { Water } from "./kit";
 import { chronological, type DiveDetails, type DiveRecord, effectiveDive, newRecord } from "./record";
 
 /** What a dive logged by hand is stored from; metric units. */
@@ -23,6 +24,11 @@ export interface ManualDiveInput {
   notes?: string;
   tankVolumeL?: number;
   gas?: { o2: number; he: number };
+  /** Taken over from another dive with the same gear or place. */
+  gearSetId?: string;
+  ballastKg?: number;
+  water?: Water;
+  centre?: string;
 }
 
 /** The original-file hash a dive logged by hand carries: it has none. */
@@ -83,12 +89,14 @@ export function manualDive(input: ManualDiveInput, at: string, id = randomId()):
   };
   const record = newRecord(id, dive, "", MANUAL_SOURCE, at);
   const details: DiveDetails = {};
-  for (const key of ["site", "location", "buddy", "notes"] as const) {
+  for (const key of ["site", "location", "buddy", "notes", "gearSetId", "centre"] as const) {
     const text = input[key]?.trim();
     if (text) details[key] = text;
   }
   if (input.tankVolumeL !== undefined) details.tankVolumeL = input.tankVolumeL;
   if (input.gas) details.gas = input.gas;
+  if (input.ballastKg !== undefined) details.ballastKg = input.ballastKg;
+  if (input.water) details.water = input.water;
   record.details = details;
   return record;
 }

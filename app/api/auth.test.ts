@@ -12,6 +12,10 @@ import { GET as callback } from "./auth/google/callback/route";
 import { POST as disconnect } from "./auth/google/disconnect/route";
 import { GET as start } from "./auth/google/start/route";
 import { POST as installCommand } from "./settings/review-command/route";
+import encodeQR from "qr";
+import decodeQR from "qr/decode.js";
+import { clientCode, readClientFile } from "@/lib/driveSignIn";
+import { POST as phoneCode } from "./storage/phone-code/route";
 import { isolateEnv, restoreEnv } from "../../test-env";
 
 /** The Google sign-in routes and the /dive-review install, against a temporary data folder and home. */
@@ -100,6 +104,33 @@ describe("Google sign-in routes", () => {
     expect(await (await disconnect(post(`${BASE}/api/auth/google/disconnect`), {})).json()).toEqual({ ok: true, copied: 0 });
     expect(readSettings().storage).toBe("local");
     expect(fs.existsSync(path.join(home, "google-token.json"))).toBe(false);
+  });
+});
+
+describe("the code for the phone", () => {
+  const ask = (headers: Record<string, string> = {}) => phoneCode(new Request(`${BASE}/api/storage/phone-code`, { method: "POST", headers: { host: "localhost:3001", ...headers } }), {});
+
+  it("is a picture the phone reads as the OAuth client, never text", async () => {
+    await updateSettings({ googleClientId: "test-1.apps.googleusercontent.com", googleClientSecret: "not-a-real-one" });
+    const res = await ask({ origin: BASE });
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    const text = await res.text();
+    expect(text).not.toContain("not-a-real-one");
+    const svg = Buffer.from((JSON.parse(text) as { image: string }).image.split(",")[1], "base64").toString();
+    expect(svg).toContain("<svg");
+    expect(svg).not.toContain("not-a-real-one");
+    const client = { clientId: "test-1.apps.googleusercontent.com", clientSecret: "not-a-real-one" };
+    // The same text drawn large, as a camera sees it.
+    const bits = encodeQR(clientCode(client), "raw", { border: 4, scale: 4 });
+    const data = Uint8Array.from(bits.flat().flatMap((dark) => [...Array(3).fill(dark ? 0 : 255), 255]));
+    expect(readClientFile(decodeQR({ width: bits[0].length, height: bits.length, data }))).toEqual(client);
+  });
+
+  it("is refused to another site and without a client", async () => {
+    expect((await ask()).status).toBe(403);
+    expect((await ask({ origin: "https://example.com" })).status).toBe(403);
+    await updateSettings({ googleClientId: null, googleClientSecret: null });
+    expect((await ask({ origin: BASE })).status).toBe(400);
   });
 });
 

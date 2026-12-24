@@ -541,4 +541,16 @@ describe("API: dives", () => {
     expect([status, body.error]).toEqual([409, expect.stringMatching(/^There is a dive at that time already: #\d+\.$/)]);
     expect((await read(await addDive(json("/api/dives", "POST", { ...dive, anyway: true }), {})))[0]).toBe(200);
   });
+
+  it("gives a dive as a template, and logs a similar one with its place, lead and water", async () => {
+    const first = { start: "2001-06-01T10:00", maxDepthM: 20, durationMin: 40, site: "Hańcza", buddy: "Ola", tankVolumeL: 15, startBar: 210, endBar: 80, gas: "EAN32", water: "fresh", centre: "Baza" };
+    const [, { id }] = await read(await addDive(json("/api/dives", "POST", first), {}));
+    const [, { template }] = await read(await getDive(req(`/api/dives/${id}`), ctx(id)));
+    expect(template).toEqual({ form: { site: "Hańcza", buddy: "Ola", tankVolumeL: "15", startBar: "210", gas: "EAN32" }, extra: { water: "fresh", centre: "Baza" } });
+    const [status, made] = await read(await addDive(json("/api/dives", "POST", { ...template.extra, start: "2001-06-02T10:00", maxDepthM: 12, durationMin: 30 }), {}));
+    expect(status).toBe(200);
+    const [, copy] = await read(await getDive(req(`/api/dives/${made.id}`), ctx(made.id)));
+    expect(copy.details).toMatchObject({ water: "fresh", centre: "Baza" });
+    expect((await addDive(json("/api/dives", "POST", { ...first, start: "2001-06-03T10:00", gearSetId: "nope" }), {})).status).toBe(400);
+  });
 });

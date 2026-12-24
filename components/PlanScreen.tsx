@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { SecondDive } from "@/components/SecondDive";
 import { ASCENT_RATE_M_MIN, type GasPlan, planGas, rmvFromLog } from "@/lib/gasPlan";
 import { type Dive, gasLabel } from "@/lib/dive";
 import { formatDate, formatNumber } from "@/lib/format";
@@ -291,6 +292,14 @@ export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRec
           )}
         </div>
       </div>
+
+      {plan && mix && depthM && tankL && startBar && rmv && (
+        <SecondDive
+          first={{ depthM, tankL, startBar, rmvLMin: rmv, o2: mix.o2, he: mix.he }}
+          firstGas={gas}
+          nextDepthM={next && tripDives[1]?.date === next.date ? (tripDives[1].maxDepthM ?? undefined) : undefined}
+        />
+      )}
 
       {prep.notes.length > 0 && (
         <section className="card stack" aria-labelledby="from-log-h">

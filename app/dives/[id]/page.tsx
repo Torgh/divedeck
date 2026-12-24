@@ -542,6 +542,9 @@ function InLog({ data, onChanged }: { data: Data; onChanged: () => void }) {
       </label>
       <EarlierVersions id={data.id} onRestored={onChanged} />
       <div className="row">
+        <Link className="button" href={`/dives/new#from-${data.id}`}>
+          {t("dive.similar")}
+        </Link>
         <button className="button danger" disabled={busy} onClick={remove}>
           {t("dive.delete")}
         </button>

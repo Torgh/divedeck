@@ -140,8 +140,7 @@ export class ApiError extends Error {
 export async function api<T>(url: string, method: string, body?: unknown): Promise<T> {
   const res = await send(url, {
     method,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body ?? {}),
+    ...(method === "GET" ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) }),
   }).catch((err: Error) => {
     throw new Error(errorText(err.message, readLang()));
   });

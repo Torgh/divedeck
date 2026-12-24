@@ -40,6 +40,7 @@
     "fast-xml-parser": "^5.12.1",
     "next": "^16.5.3",
     "openai": "^7.77.0",
+    "qr": "^0.7.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",

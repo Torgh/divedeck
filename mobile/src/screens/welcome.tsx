@@ -1,11 +1,14 @@
 import { Icon } from "@/components/Icons";
 import { LanguagePicker } from "@/components/LanguagePicker";
-import { useT } from "@/lib/i18n/useLang";
+import { useLang, useT } from "@/lib/i18n/useLang";
+import { formatDate, localTime } from "@/lib/format";
 import type { DriveState } from "../driveState";
 import { SignInNotice, How } from "./notices";
 
-export function Welcome({ onReconnect, reconnecting, onImport, onByHand, onDrive, drive }: { onReconnect?: () => void; reconnecting: boolean; onImport: () => void; onByHand: () => void; onDrive?: () => void; drive: DriveState | null }) {
+export function Welcome({ onReconnect, reconnecting, onImport, onByHand, onDrive, onRestore, drive }: { onReconnect?: () => void; reconnecting: boolean; onImport: () => void; onByHand: () => void; onDrive?: () => void; onRestore: () => void; drive: DriveState | null }) {
   const t = useT();
+  const lang = useLang();
+  const copyAt = !drive?.syncing && drive?.copyAt;
   // The Drive build fetches the file by itself: while the first check runs, only say so.
   const waiting = !!drive && (drive.syncing || !drive.checkedAt);
   const offline = !!drive && !waiting && drive.ok === false && !drive.signIn;
@@ -33,8 +36,13 @@ export function Welcome({ onReconnect, reconnecting, onImport, onByHand, onDrive
       )}
       {/* One main button: Drive where it is connected, else the PC's file. */}
       <div className="stack actions-stack">
+        {copyAt && (
+          <button type="button" className="button primary" onClick={onRestore}>
+            {t("phone.copyRestore", { date: formatDate(localTime(copyAt), true, lang) })}
+          </button>
+        )}
         {onDrive && !waiting && (
-          <button type="button" className="button primary" onClick={onDrive}>
+          <button type="button" className={`button ${copyAt ? "" : "primary"}`} onClick={onDrive}>
             {t("phone.fromDrive")}
           </button>
         )}

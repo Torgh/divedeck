@@ -3,6 +3,7 @@ import { type DiveDeckExport, noExportYet } from "@/lib/exportFile";
 import type { LogContent } from "@/lib/phoneChanges";
 import { type PhoneFile, withPhoneDives } from "@/lib/phoneDives";
 import { type OwnFiles, PhoneLog } from "@/lib/phoneLog";
+import { joinCopy, readCopy, withLog } from "@/lib/phoneCopy";
 import { baseOf, emptyState, fromOldEdits, packForPc, type PhoneState, takeNewer } from "@/lib/phoneSync";
 import { forgetLog, loadLog, loadOldEdits, loadOwnFiles, loadPhoneFiles, loadState, saveLog, saveOwnFiles, savePhoneFiles, saveState } from "./storage";
 
@@ -139,8 +140,8 @@ export async function addPhoneFile(file: PhoneFile): Promise<void> {
   show();
 }
 
-/** The file for the PC with everything that waits; remembered as sent, so its confirmation is recognised. */
-export async function packLog(at: string): Promise<string> {
+/** The file for the PC with everything that waits (`whole`: with the PC's export too, a copy to restore from); remembered as sent, so its confirmation is recognised. */
+export async function packLog(at: string, whole = false): Promise<string> {
   if (!held) throw new Error("No log on this phone yet.");
   const packed = packForPc(held.state, held.pc, at);
   held.state = packed.state;
@@ -148,7 +149,19 @@ export async function packLog(at: string): Promise<string> {
   unsent = false;
   await keepState();
   show();
-  return JSON.stringify(packed.file);
+  return JSON.stringify(whole ? withLog(packed.file, held.pc) : packed.file);
+}
+
+/** Reads back a copy from Drive: the whole log on a phone without one, else added to the log here. */
+export async function takeCopy(json: unknown): Promise<void> {
+  const copy = readCopy(json);
+  if (!held || (copy.log && copy.log.exportedAt > held.pc.exportedAt)) await takeExport(copy.log ?? noExportYet());
+  const joined = joinCopy(held!.state, copy.state);
+  await keep(() => savePhoneFiles(joined.files));
+  open(held!.pc, joined);
+  unsent = true;
+  await keepState();
+  show();
 }
 
 /** The file didn't get to Drive: it still has to be sent. */
