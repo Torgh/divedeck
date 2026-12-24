@@ -3406,6 +3406,18 @@ input[type="radio"]:disabled {
   flex: none;
 }
 
+/* Two to a line on a phone: an odd one out takes the whole last line. */
+@media (max-width: 500px) {
+  .tiles > .tile:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* The panel under the tabs keeps the page's own distance. */
+.tabs:has(+ [role="tabpanel"]) {
+  margin-bottom: 0;
+}
+
 /* Tiles with a longer figure ("23.4 → 16.2 L/min"). */
 .tiles.roomy {
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

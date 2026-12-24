@@ -25,7 +25,7 @@ import { useUnits } from "@/components/Units";
 import { useSettings } from "@/components/useSettings";
 import { autoDebrief } from "@/lib/autoDebrief";
 import { diveText } from "@/lib/claudeText";
-import { formatDate } from "@/lib/format";
+import { computerName, formatDate } from "@/lib/format";
 import { BIN_DAYS, HISTORY_KEEP } from "@/lib/record";
 import type { Key } from "@/lib/i18n";
 import { useLang, useT } from "@/lib/i18n/useLang";
@@ -585,7 +585,7 @@ export default function DivePage() {
           </Link>
           <h1>{t("dive.title", { seq: data.seq })}</h1>
           <div className="secondary">
-            {[formatDate(dive.start, true, lang), metrics.gases.join(", ") || t("diveList.gasUnknown"), dive.computer, data.details.buddy ? t("dive.with", { buddy: data.details.buddy }) : null]
+            {[formatDate(dive.start, true, lang), metrics.gases.join(", ") || t("diveList.gasUnknown"), computerName(dive.computer), data.details.buddy ? t("dive.with", { buddy: data.details.buddy }) : null]
               .filter(Boolean)
               .join(" · ")}
             {" · "}

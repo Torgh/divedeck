@@ -343,7 +343,7 @@ export const en = {
     noDebrief: "No debrief",
     missing: "Missing details",
     search: "Search",
-    searchPlaceholder: "Search by site, date, gas or #",
+    searchPlaceholder: "Site, date, gas or #",
     show: "Show",
     noSite: "No site",
     gasUnknown: "gas unknown",
