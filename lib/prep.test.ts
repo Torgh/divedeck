@@ -139,6 +139,6 @@ describe("prepareDive", () => {
     const noTanks = records.map((r) => ({ ...r, dive: { ...r.dive, tanks: [] } }));
     const prep = prepareDive(noTanks, {}, TODAY);
     expect(prep.gasPlan).toMatchObject({ rmvLMin: null, rmvDives: 0, consumptionAtMaxDepthLMin: null, bestNitroxPercent: null });
-    expect(prep.notes).toContain("No gas consumption in the log: fill in tank volumes (update_dive) to plan gas from the diver's RMV.");
+    expect(prep.notes).toContain("No gas consumption in the log: fill in tank volumes to plan gas from the diver's RMV.");
   });
 });

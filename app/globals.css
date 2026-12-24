@@ -2508,6 +2508,39 @@ ul.balance-rows .value {
   font-variant-numeric: tabular-nums;
 }
 
+/* Five columns on a phone, the box to leave a dive out included. */
+@media (max-width: 600px) {
+  table.log.calib th,
+  table.log.calib td {
+    padding-inline: 0.2rem;
+    white-space: normal;
+  }
+}
+
+.fold-card > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  cursor: pointer;
+  list-style: none;
+}
+.fold-card > summary::-webkit-details-marker {
+  display: none;
+}
+.fold-card > summary::before {
+  content: "▸";
+  color: var(--fg-2);
+}
+.fold-card[open] > summary::before {
+  transform: rotate(90deg);
+}
+.fold-card > summary h2 {
+  margin: 0;
+}
+.fold-card > .stack {
+  margin-top: 0.75rem;
+}
+
 table.log.calib tr.ignored td {
   opacity: 0.55;
 }
@@ -3537,5 +3570,83 @@ input[type="radio"]:disabled {
   ul.todos li:has(.todo-card) {
     row-gap: 0;
     padding-bottom: 0.6rem;
+  }
+}
+
+/* Fingers, not a mouse: a link or a box on its own line is as tall as a button, whatever its text. */
+@media (pointer: coarse) {
+  .row-list li > a:first-child:not(.button),
+  .open-todos,
+  details > summary {
+    padding-block: 0.65rem;
+  }
+  .check-row,
+  .form label.check {
+    min-height: 44px;
+    align-items: center;
+  }
+  .check-row input {
+    margin-top: 0;
+  }
+  label.tap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  label.tap input {
+    width: 1.35rem;
+    height: 1.35rem;
+  }
+  /* A badge that is a link keeps its size and takes the taps around it. */
+  a.badge {
+    position: relative;
+  }
+  a.badge::after {
+    content: "";
+    position: absolute;
+    inset: -10px -6px;
+  }
+}
+
+/* Gear on a phone: one list instead of a card for each piece, its button beside the name. */
+@media (max-width: 600px) {
+  .gear-grid {
+    gap: 0;
+    background: var(--raised);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-l);
+  }
+  .gear-grid > .gear-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.35rem 0.6rem;
+    align-items: center;
+    padding: 0.6rem 0.85rem;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .gear-grid > .gear-card + .gear-card {
+    border-top: 1px solid var(--grid);
+  }
+  .gear-grid > .gear-card > * {
+    grid-column: 1 / -1;
+  }
+  .gear-grid > .gear-card > .gear-card-head {
+    grid-column: 1;
+  }
+  .gear-grid > .gear-card > .gear-card-head + .row,
+  .gear-grid > .gear-card > .row:last-child {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0 !important;
+  }
+  /* Two buttons (a piece not in the set) don't fit beside the name. */
+  .gear-grid > .gear-card > .row:last-child:has(> :nth-child(2)) {
+    grid-column: 1 / -1;
+    grid-row: auto;
   }
 }

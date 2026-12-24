@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { LangAgent } from "@/components/LangAgent";
+import { LangAgent, TitleAgent } from "@/components/LangAgent";
 import { Nav } from "@/components/Nav";
 import { Offline } from "@/components/Offline";
 import { SyncNotices } from "@/components/PhoneStatus";
@@ -8,7 +8,7 @@ import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "DiveDeck",
+  // No title here: TitleAgent names each page in the app's language.
   description: "Your AI dive companion: data-driven debriefs of your dives and your progress over time.",
   icons: { icon: "/icon-small.svg", apple: "/icon.svg" },
 };
@@ -30,6 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <LangAgent />
+        <TitleAgent />
         <UnitsProvider>
           <div className="app">
             <Nav />

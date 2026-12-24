@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useLang } from "@/lib/i18n/useLang";
+import { errorText } from "@/lib/errorText";
+import { readLang, useLang } from "@/lib/i18n/useLang";
 import { noteAnswer, showingKeptCopy } from "./Offline";
 import { onPhone, request as send } from "./phone";
 
@@ -57,9 +58,9 @@ async function request<T>(url: string): Promise<Answer<T>> {
     const res = await send(url, { cache: "no-store" });
     noteAnswer(res);
     const body = await res.json();
-    return res.ok ? { data: body as T } : { error: body.error ?? `HTTP ${res.status}` };
+    return res.ok ? { data: body as T } : { error: errorText(body.error ?? `HTTP ${res.status}`, readLang()) };
   } catch (err) {
-    return { error: (err as Error).message };
+    return { error: errorText((err as Error).message, readLang()) };
   }
 }
 
@@ -125,14 +126,26 @@ export function useLive<T extends { version: string }>(path: string) {
   return { data, error, loading, reload };
 }
 
-/** JSON request to the app's API; throws the server's error message. */
+/** What the server refused, in the app's language, with its HTTP status (409: the diver may insist). */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+/** JSON request to the app's API; throws an ApiError with the reason, or what kept the request from going. */
 export async function api<T>(url: string, method: string, body?: unknown): Promise<T> {
   const res = await send(url, {
     method,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body ?? {}),
+  }).catch((err: Error) => {
+    throw new Error(errorText(err.message, readLang()));
   });
   const json = await res.json();
-  if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`);
+  if (!res.ok) throw new ApiError(errorText(json.error ?? `HTTP ${res.status}`, readLang()), res.status);
   return json as T;
 }

@@ -411,17 +411,17 @@ describe("API: dives", () => {
   it("says when to fly and what the day's dives still miss", async () => {
     await addDive(
       json("/api/dives", "POST", {
-        start: "2027-03-02T09:00",
+        start: "2025-03-02T09:00",
         maxDepthM: 18,
         durationMin: 50,
       }),
       {},
     );
     const [, today] = await read(
-      await getToday(req("/api/dives/today?now=2027-03-02T20:00"), {}),
+      await getToday(req("/api/dives/today?now=2025-03-02T20:00"), {}),
     );
     expect(today).toMatchObject({
-      noFly: { flyFrom: "2027-03-02T21:50" },
+      noFly: { flyFrom: "2025-03-02T21:50" },
       streak: { days: 1 },
       toFill: [{ missing: ["lead", "weighting", "warmth"] }],
     });
@@ -434,7 +434,7 @@ describe("API: dives", () => {
     const [, added] = await read(
       await addDive(
         json("/api/dives", "POST", {
-          start: "2027-03-02T09:00",
+          start: "2025-03-02T09:00",
           maxDepthM: 18,
           durationMin: 50,
           site: "Reef",
@@ -532,5 +532,13 @@ describe("API: dives", () => {
         )
       ).status,
     ).toBe(404);
+  });
+
+  it("asks before adding a dive at the time of another", async () => {
+    const dive = { start: "2001-05-02T10:30", maxDepthM: 18, durationMin: 45 };
+    expect((await read(await addDive(json("/api/dives", "POST", dive), {})))[0]).toBe(200);
+    const [status, body] = await read(await addDive(json("/api/dives", "POST", { ...dive, start: "2001-05-02T10:50" }), {}));
+    expect([status, body.error]).toEqual([409, expect.stringMatching(/^There is a dive at that time already: #\d+\.$/)]);
+    expect((await read(await addDive(json("/api/dives", "POST", { ...dive, anyway: true }), {})))[0]).toBe(200);
   });
 });

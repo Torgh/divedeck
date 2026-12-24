@@ -5,7 +5,8 @@ import { type DragEvent, useEffect, useState } from "react";
 import { Icon } from "@/components/Icons";
 import { api, useLive } from "@/components/useLive";
 import { rich } from "@/lib/i18n/rich";
-import { useT } from "@/lib/i18n/useLang";
+import { errorText } from "@/lib/errorText";
+import { readLang, useLang, useT } from "@/lib/i18n/useLang";
 import type { ImportLine as Result } from "@/lib/server/phoneImport";
 import { divesMissingData } from "@/lib/record";
 import type { LogView } from "@/lib/views";
@@ -26,16 +27,17 @@ function ImportSummary({ results, after }: { results: Result[]; after: { dives: 
   const known = results.reduce((n, r) => n + (r.duplicates ?? 0), 0);
   const failed = results.filter((r) => r.error).length;
   const t = useT();
+  const lang = useLang();
   return (
     <section className="card import-summary" aria-live="polite" aria-labelledby="imported-h">
       <h2 id="imported-h" style={{ margin: 0 }}>
-        {t("import.imported")}
+        {t(failed === results.length ? "import.nothing" : "import.imported")}
       </h2>
       <div>
-        <span className="big">{t("import.newDives", { n: added })}</span>
+        {failed < results.length && <span className="big">{t("import.newDives", { n: added })}</span>}
         <span className="muted">
           {known ? ` · ${t("import.known", { n: known })}` : ""}
-          {failed ? ` · ${t("import.failed", { n: failed })}` : ""}
+          {failed ? `${failed < results.length ? " · " : ""}${t("import.failed", { n: failed })}` : ""}
         </span>
       </div>
       <ul>
@@ -45,25 +47,27 @@ function ImportSummary({ results, after }: { results: Result[]; after: { dives: 
               {r.error ? Icon.stop : Icon.check}
             </span>
             <span>
-              {r.file}: {r.error ? <span style={{ color: "var(--critical)" }}>{r.error}</span> : resultText(r, t)}
+              {r.file}: {r.error ? <span style={{ color: "var(--critical)" }}>{errorText(r.error, lang)}</span> : resultText(r, t)}
             </span>
           </li>
         ))}
       </ul>
-      {after && after.toSortOut > 0 && (
+      {after && after.toSortOut > 0 && failed < results.length && (
         <div className="notice">
           {t("import.toSortOut", { count: after.toSortOut, n: after.dives })}
         </div>
       )}
       <div className="row">
-        {after && after.toSortOut > 0 && (
+        {after && after.toSortOut > 0 && failed < results.length && (
           <Link className="button primary" href="/">
             {t("import.sortOut")}
           </Link>
         )}
-        <Link className="button" href="/dives">
-          {t("sure.openLog")}
-        </Link>
+        {failed < results.length && (
+          <Link className="button" href="/dives">
+            {t("sure.openLog")}
+          </Link>
+        )}
       </div>
     </section>
   );
@@ -109,7 +113,7 @@ export default function ImportPage() {
       for (const f of list) form.append("files", f);
       const res = await fetch("/api/import", { method: "POST", body: form });
       const body = await res.json();
-      if (!res.ok) throw new Error(body.error);
+      if (!res.ok) throw new Error(errorText(body.error, readLang()));
       setResults(body.results);
       await refreshLog();
     } catch (err) {

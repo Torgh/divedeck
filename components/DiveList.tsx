@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { useState } from "react";
+import { matchesDive } from "@/lib/diveSearch";
 import { formatDate, formatNumber } from "@/lib/format";
-import type { Key, Lang } from "@/lib/i18n";
+import type { Key } from "@/lib/i18n";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import type { DiveRow, LogView } from "@/lib/views";
 import { DIVE_TAGS } from "@/lib/record";
@@ -27,16 +28,6 @@ const SORTS: { id: SortKey; label: Key; value: (d: DiveRow) => number | string }
 /** Names A–Z; numbers largest first (the newest, deepest, longest, best). */
 const firstWay = (key: SortKey) => (key === "site" ? 1 : -1);
 
-/** Matches the words typed against the dive's number, date, site and gas. */
-function matches(d: DiveRow, query: string, lang: Lang) {
-  const text = `#${d.seq} ${formatDate(d.start, true, lang)} ${d.site ?? ""} ${d.gases.join(" ")}`.toLowerCase();
-  return query
-    .toLowerCase()
-    .split(/\s+/)
-    .filter(Boolean)
-    .every((word) => text.includes(word));
-}
-
 /** The dives, newest first, with a search and filters. Shared by the web app and the phone app. */
 export function DiveList({ log }: { log: Pick<LogView, "dives" | "todos"> }) {
   const { show } = useUnits();
@@ -55,7 +46,7 @@ export function DiveList({ log }: { log: Pick<LogView, "dives" | "todos"> }) {
   const keep = [...FILTERS, ...tagFilters].find((f) => f.id === filter)?.keep ?? (() => true);
   const value = SORTS.find((x) => x.id === sort.key)!.value;
   const dives = log.dives
-    .filter((d) => keep(d, missing) && matches(d, query, lang))
+    .filter((d) => keep(d, missing) && matchesDive(d, query, lang))
     .sort((a, b) => {
       const [x, y] = [value(a), value(b)];
       // Ties (the same site) stay newest first.

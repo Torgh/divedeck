@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { formatNumber } from "@/lib/format";
+import { translate } from "@/lib/i18n";
 import { useLang } from "@/lib/i18n/useLang";
 import { convert, digitsFor, formatRange, type Quantity, type UnitSystem, unitOf } from "@/lib/measure";
 import { api } from "./useLive";
@@ -47,7 +48,7 @@ export function UnitsProvider({ children, fixed, onChoose }: { children: React.R
       setSystem,
       show: (quantity, metric, metricDigits) =>
         metric === null || metric === undefined ? "–" : formatNumber(convert(quantity, metric, system), digitsFor(quantity, system, metricDigits), unitOf(quantity, system), lang),
-      range: (quantity, min, max) => formatRange(quantity, min, max, system, (v, digits) => formatNumber(v, digits, "", lang)),
+      range: (quantity, min, max) => formatRange(quantity, min, max, system, (v, digits) => formatNumber(v, digits, "", lang), { to: (value) => translate(lang, "units.rangeTo", { value }), from: (value) => translate(lang, "units.rangeFrom", { value }) }),
       value: (quantity, metric) => convert(quantity, metric, system),
       unit: (quantity) => unitOf(quantity, system),
     }),

@@ -11,11 +11,14 @@ export function OnTripNow({
   noFly,
   streak,
   toFill,
+  onTrip,
   diveHref,
 }: {
   noFly: NoFly | null;
   streak: ReturnType<typeof diveStreak>;
   toFill: ReturnType<typeof stillToFill>;
+  /** A trip is on: without one this is simply after a dive. */
+  onTrip: boolean;
   diveHref: (id: string) => string;
 }) {
   const t = useT();
@@ -24,7 +27,7 @@ export function OnTripNow({
   if (!flying && streak.days < 2 && !toFill.length) return null;
   return (
     <section className="card stack" aria-labelledby="trip-now-h">
-      <h2 id="trip-now-h">{t("onTrip.title")}</h2>
+      <h2 id="trip-now-h">{t(onTrip ? "onTrip.title" : "onTrip.after")}</h2>
       {flying && (
         <p>
           <strong>{t("onTrip.noFly", { time: formatDate(noFly.flyFrom, true, lang), hours: Math.ceil(noFly.hoursLeft) })}</strong>{" "}

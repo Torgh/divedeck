@@ -13,6 +13,8 @@ import { useParams, useRouter } from "next/navigation";
 import { type MouseEvent, useState } from "react";
 import { DetailsForm } from "@/components/DetailsForm";
 import { DiveLead } from "@/components/DiveLead";
+import { usePageTitle } from "@/components/LangAgent";
+import { LoadFailed } from "@/components/LoadFailed";
 import { headline, MetricCards, scoreInDebrief, ScoreRing, worstFinding } from "@/components/DiveSummary";
 import { FindingBadge, Findings } from "@/components/Findings";
 import { FoldedMarkdown } from "@/components/FoldedMarkdown";
@@ -562,7 +564,8 @@ export default function DivePage() {
   // Kept here: the form is drawn anew after each save, and would fold up again.
   const [moreWent, setMoreWent] = useState(false);
   const kit = useLive<Kit & { version: string; estimates: Record<string, Record<Water, WeightingEstimate>> }>("/api/kit").data;
-  if (error && !data) return <div className="error">{error}</div>;
+  usePageTitle(data ? [t("dive.title", { seq: data.seq }), data.dive.site].filter(Boolean).join(" · ") : null);
+  if (error && !data) return <LoadFailed error={error} back="/dives" />;
   if (!data) return <p className="muted">{t("dive.loading")}</p>;
   const { dive, metrics } = data;
   const site = [dive.site, dive.location].filter(Boolean).join(", ");

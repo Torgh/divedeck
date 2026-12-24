@@ -5,7 +5,7 @@
  */
 
 import type { Dive } from "./dive";
-import { type DiveDetails, type DiveRecord, newRecord } from "./record";
+import { chronological, type DiveDetails, type DiveRecord, effectiveDive, newRecord } from "./record";
 
 /** What a dive logged by hand is stored from; metric units. */
 export interface ManualDiveInput {
@@ -34,6 +34,23 @@ function randomId(): string {
   const bytes = new Uint8Array(12);
   globalThis.crypto.getRandomValues(bytes);
   return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** The dive (its number in the log) that a new one would overlap in time, so most likely the same one; null without one. */
+export function sameTimeDive(records: DiveRecord[], input: Pick<ManualDiveInput, "start" | "durationMin">): number | null {
+  const from = Date.parse(`${input.start}:00Z`);
+  const to = from + input.durationMin * 60_000;
+  const i = chronological(records).findIndex((r) => {
+    const { start, durationS } = effectiveDive(r);
+    const at = start ? Date.parse(`${start.slice(0, 16)}:00Z`) : Number.NaN;
+    return at < to && at + durationS * 1000 > from;
+  });
+  return i < 0 ? null : i + 1;
+}
+
+/** Throws when a dive being logged at `at` (UTC) would start later than that in any time zone: the start is local, and clocks run up to UTC+14. */
+export function refuseFuture(start: string, at: string): void {
+  if (Date.parse(`${start}:00Z`) > Date.parse(at) + 14 * 3_600_000) throw new ManualDiveError("The dive is in the future.");
 }
 
 /** A new record for a dive logged by hand. Throws ManualDiveError on values that can't be a dive. */

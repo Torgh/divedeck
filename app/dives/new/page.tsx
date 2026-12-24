@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState } from "react";
-import { api } from "@/components/useLive";
+import { type FormEvent, useState, useSyncExternalStore } from "react";
+import { usePageTitle } from "@/components/LangAgent";
+import { api, ApiError } from "@/components/useLive";
+import { localNow } from "@/lib/onTrip";
 import { useT } from "@/lib/i18n/useLang";
 
 const FIELDS = ["start", "maxDepthM", "durationMin", "avgDepthM", "tankVolumeL", "startBar", "endBar", "gas", "minTempC", "site", "location", "buddy", "notes"] as const;
@@ -16,15 +18,21 @@ const NUMBERS: Field[] = ["maxDepthM", "durationMin", "avgDepthM", "tankVolumeL"
 export default function NewDive() {
   const t = useT();
   const router = useRouter();
+  usePageTitle(t("manual.title"));
   const [form, setForm] = useState<Record<Field, string>>(() => Object.fromEntries(FIELDS.map((f) => [f, ""])) as Record<Field, string>);
   const [failure, setFailure] = useState<string | null>(null);
+  // Another dive at the same time: added only when the diver says so.
+  const [sameTime, setSameTime] = useState(false);
+  // Known only in the browser (the server's clock may be in another time zone).
+  const latest = useSyncExternalStore(() => () => undefined, () => localNow(), () => undefined);
   const [saving, setSaving] = useState(false);
   const set = (key: Field) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value });
 
-  async function save(e: FormEvent) {
-    e.preventDefault();
+  async function save(e: FormEvent | null, anyway = false) {
+    e?.preventDefault();
     setFailure(null);
-    const body: Record<string, string | number> = {};
+    setSameTime(false);
+    const body: Record<string, string | number | boolean> = anyway ? { anyway } : {};
     for (const f of FIELDS) {
       const value = form[f].trim();
       if (!value) continue;
@@ -40,6 +48,7 @@ export default function NewDive() {
       router.push(`/dives/${id}`);
     } catch (err) {
       setFailure((err as Error).message);
+      setSameTime(err instanceof ApiError && err.status === 409);
       setSaving(false);
     }
   }
@@ -60,10 +69,10 @@ export default function NewDive() {
         <h1>{t("manual.title")}</h1>
         <p className="secondary">{t("manual.help")}</p>
       </div>
-      <form className="card stack" onSubmit={save}>
+      <form className="card stack" onSubmit={(e) => void save(e)}>
         <h2>{t("manual.dive")}</h2>
         <div className="form">
-          {input("start", { type: "datetime-local", required: true })}
+          {input("start", { type: "datetime-local", required: true, max: latest })}
           {input("maxDepthM", { required: true, placeholder: "18" })}
           {input("durationMin", { required: true, placeholder: "45" })}
           {input("avgDepthM", { placeholder: t("manual.ifKnown") })}
@@ -92,7 +101,16 @@ export default function NewDive() {
           </button>
           <span className="muted">{t("manual.noProfile")}</span>
         </div>
-        {failure && <div className="error">{failure}</div>}
+        {failure && (
+          <div className="error row" role="alert">
+            <span>{failure}</span>
+            {sameTime && (
+              <button className="button small" type="button" disabled={saving} onClick={() => void save(null, true)}>
+                {t("manual.addAnyway")}
+              </button>
+            )}
+          </div>
+        )}
       </form>
     </div>
   );
