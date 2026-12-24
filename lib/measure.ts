@@ -50,6 +50,47 @@ export function convert(quantity: Quantity, metric: number, system: UnitSystem):
   return UNITS[system][quantity].from(metric);
 }
 
+/** The other way: what the diver typed in their units, in metric. */
+export function toMetric(quantity: Quantity, value: number, system: UnitSystem): number {
+  const zero = convert(quantity, 0, system);
+  const metric = (value - zero) / (convert(quantity, 1, system) - zero);
+  return system === "metric" ? value : Math.round(metric * 1000) / 1000;
+}
+
+/** A metric number as it stands in a field the diver types in: in their units, without the unit. */
+export function toField(quantity: Quantity, metric: number, system: UnitSystem, digits = digitsFor(quantity, system)): string {
+  return String(Number(convert(quantity, metric, system).toFixed(digits)));
+}
+
+/** A typed number, with a comma or a point; null when it isn't one. */
+export function readNumber(text: string): number | null {
+  const n = Number(text.trim().replace(",", "."));
+  return text.trim() && Number.isFinite(n) ? n : null;
+}
+
+/** Typed fields after the diver switched units: those with a quantity converted, the rest (and what isn't a number) as typed. */
+export function restate<T extends object>(fields: T, quantities: Partial<Record<string, Quantity>>, from: UnitSystem, to: UnitSystem): T {
+  if (from === to) return fields;
+  return Object.fromEntries(
+    Object.entries(fields).map(([k, v]) => {
+      const quantity = quantities[k];
+      const n = quantity && typeof v === "string" ? readNumber(v) : null;
+      return [k, quantity && n !== null ? toField(quantity, toMetric(quantity, n, from), to) : v];
+    }),
+  ) as T;
+}
+
+/**
+ * Tanks sold by the cubic feet of gas they hold when full, by the litres of water they take: what every
+ * calculation here needs. The name can be typed instead of the litres.
+ */
+export const NAMED_TANKS: Record<string, number> = { AL40: 5.7, AL63: 9, AL80: 11.1, HP80: 10.2, HP100: 12.9, HP120: 15.3, LP85: 13 };
+
+/** "12", "11,1" or "AL80", in litres; null when it is neither. */
+export function readTankL(text: string): number | null {
+  return NAMED_TANKS[text.toUpperCase().replace(/[\s-]/g, "")] ?? readNumber(text);
+}
+
 /** Metric numbers keep the decimals the caller asks for; imperial ones use their own rounding. */
 export function digitsFor(quantity: Quantity, system: UnitSystem, metricDigits?: number): number {
   return system === "metric" && metricDigits !== undefined ? metricDigits : UNITS[system][quantity].digits;

@@ -1,16 +1,22 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { SecondDive } from "@/components/SecondDive";
+import { useKeptFields } from "@/components/kept";
+import { type SecondFields, SecondDive } from "@/components/SecondDive";
+import { useUnits } from "@/components/Units";
+import { pastLimit } from "@/lib/certs";
 import { ASCENT_RATE_M_MIN, type GasPlan, planGas, rmvFromLog } from "@/lib/gasPlan";
 import { type Dive, gasLabel } from "@/lib/dive";
 import { formatDate, formatNumber } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import { type Kit, waterOf } from "@/lib/kit";
+import { NAMED_TANKS, type Quantity, readNumber, readTankL, toField, toMetric } from "@/lib/measure";
+import { localNow } from "@/lib/onTrip";
 import { type TripPlan, type UpcomingTripDive, upcomingTripDives } from "@/lib/trip";
 import { localDay } from "@/lib/tripViews";
 import { prepareDive } from "@/lib/prep";
 import { analyzeRecord, chronological, type DiveRecord, effectiveDive, parseGas } from "@/lib/record";
+import { divedToday } from "@/lib/twoDives";
 import { setTankL, usualTank } from "@/lib/usualTank";
 import { estimateWeighting } from "@/lib/weighting";
 
@@ -42,13 +48,27 @@ function useTicks(): [Set<string>, (id: string) => void, () => void] {
   return [ticks, toggle, () => store(new Set())];
 }
 
-const num = (text: string) => {
-  const n = Number(text.trim().replace(",", "."));
-  return text.trim() && Number.isFinite(n) ? n : null;
-};
-
 /** What each number can sensibly be: outside it there is no plan, and the field says why. */
 const RANGE = { depth: [1, 150], tank: [1, 60], start: [20, 300], rmv: [5, 100] } as const;
+const QUANTITY = { depth: "depth", start: "pressure", rmv: "flow" } as const satisfies Partial<Record<keyof typeof RANGE, Quantity>>;
+
+interface Fields {
+  site: string;
+  depth: string;
+  gas: string;
+  setId: string;
+  tank: string;
+  start: string;
+  rmv: string;
+  useBottom: boolean;
+}
+
+interface Props {
+  records: DiveRecord[];
+  kit: Kit;
+  now: Date;
+  trips?: TripPlan[];
+}
 
 /** Problems that mean "don't dive this plan"; the others are cautions. */
 const STOP = new Set<GasPlan["problems"][number]>(["ppo2Unsafe", "notEnoughGas", "noBottomTime"]);
@@ -59,9 +79,27 @@ function lastGas(dive: Dive | undefined): string {
   return mix && mix.o2 !== 0.21 ? gasLabel(mix) : "air";
 }
 
+/** The tanks an imperial diver knows by name, offered in the tank field. */
+export function TankNames({ id }: { id: string }) {
+  return (
+    <datalist id={id}>
+      {Object.entries(NAMED_TANKS).map(([name, litres]) => (
+        <option key={name} value={name}>{`${litres} L`}</option>
+      ))}
+    </datalist>
+  );
+}
+
 /** Plan the next dive, on the phone or the PC: gas (rock bottom, turn, MOD), what the log says, and a checklist. */
-export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRecord[]; kit: Kit; now: Date; trips?: TripPlan[] }) {
+export function PlanScreen(props: Props) {
+  const { system } = useUnits();
+  // The fields hold numbers in the diver's units: others start them again, with what was typed converted.
+  return <Plan key={system} {...props} />;
+}
+
+function Plan({ records, kit, now, trips = [] }: Props) {
   const t = useT();
+  const { system, show, unit } = useUnits();
   const lang = useLang();
   const log = useMemo(() => chronological(records).map((r) => ({ record: r, dive: effectiveDive(r), metrics: analyzeRecord(r).metrics })), [records]);
   const fromLog = rmvFromLog(log.map((d) => ({ leftOut: !!d.record.details.leaveOut, maxDepthM: d.metrics.maxDepthM, rmvLMin: d.metrics.rmvLMin, bottomRmvLMin: d.metrics.bottomRmvLMin })));
@@ -74,28 +112,39 @@ export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRec
   const tripDives = useMemo(() => upcomingTripDives(trips, localDay(now)), [trips, now]);
   const next = tripDives[0];
   const manyTrips = new Set(tripDives.map((d) => d.tripId)).size > 1;
-  const [site, setSite] = useState(next?.site ?? last?.dive.site ?? "");
-  const [depth, setDepth] = useState(next?.maxDepthM ? String(next.maxDepthM) : last ? String(Math.round(last.metrics.maxDepthM)) : "18");
-  const [gas, setGas] = useState(() => (next ? (next.gas && parseGas(next.gas) ? next.gas : "air") : lastGas(last?.dive)));
-  const pick = (d: UpcomingTripDive) => {
-    if (d.site) setSite(d.site);
-    if (d.maxDepthM) setDepth(String(d.maxDepthM));
-    if (d.gas && parseGas(d.gas)) setGas(d.gas);
-  };
   // The same tank as in the gas plans of the trips' dives.
   const usual = usualTank(records, kit);
-  const [setId, setSetId] = useState(usual.setId ?? "");
+  const defaults: Fields = {
+    site: next?.site ?? last?.dive.site ?? "",
+    depth: toField("depth", next?.maxDepthM ?? (last ? Math.round(last.metrics.maxDepthM) : 18), system),
+    gas: next ? (next.gas && parseGas(next.gas) ? next.gas : "air") : lastGas(last?.dive),
+    setId: usual.setId ?? "",
+    tank: String(usual.tankL ?? 12),
+    // A round number to read on the gauge: 2900 psi, not 2901.
+    start: system === "metric" ? String(usual.startBar) : String(Math.round(Number(toField("pressure", usual.startBar, system)) / 100) * 100),
+    rmv: rmvLog !== null ? toField("flow", rmvLog, system) : "",
+    useBottom: false,
+  };
+  // What the diver typed stays over those for a day: looking something up on another page doesn't lose it.
+  const [typedFields, change, clearFields] = useKeptFields<Fields>("divedeck-plan", system, QUANTITY);
+  const [second, changeSecond, clearSecond] = useKeptFields<SecondFields>("divedeck-plan-second", system, { depth: "depth", start: "pressure" });
+  const { site, depth, gas, setId, tank, start, rmv: rmvText, useBottom } = { ...defaults, ...typedFields };
+  const anyTyped = Object.keys(typedFields).length + Object.keys(second).length > 0;
+  const pick = (d: UpcomingTripDive) =>
+    change({ ...(d.site ? { site: d.site } : {}), ...(d.maxDepthM ? { depth: toField("depth", d.maxDepthM, system) } : {}), ...(d.gas && parseGas(d.gas) ? { gas: d.gas } : {}) });
   const set = kit.sets.find((s) => s.id === setId) ?? null;
-  const [tank, setTank_] = useState(String(usual.tankL ?? 12));
-  const [start, setStart] = useState(String(usual.startBar));
-  const [useBottom, setUseBottom] = useState(false);
-  const [rmvText, setRmvText] = useState(rmvLog !== null ? formatNumber(rmvLog, 1, "", lang) : "");
-  const rmv = useBottom && bottomLog !== null ? bottomLog : num(rmvText);
+  const metric = (field: keyof typeof QUANTITY, text: string) => {
+    const typed = readNumber(text);
+    return typed === null ? null : toMetric(QUANTITY[field], typed, system);
+  };
+  const rmv = useBottom && bottomLog !== null ? bottomLog : metric("rmv", rmvText);
+  const today = divedToday(records, localNow(now));
 
   const mix = parseGas(gas);
-  const depthM = num(depth);
-  const tankL = num(tank);
-  const startBar = num(start);
+  const depthM = metric("depth", depth);
+  const tankL = readTankL(tank);
+  const startBar = metric("start", start);
+  const past = depthM ? pastLimit(depthM, kit.certs ?? []) : null;
   const typed: [keyof typeof RANGE, string, number | null][] = [
     ["depth", depth, depthM],
     ["tank", tank, tankL],
@@ -103,6 +152,8 @@ export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRec
     ["rmv", useBottom ? "" : rmvText, rmv],
   ];
   const outside = typed.filter(([field, text, x]) => text.trim() && (x === null || x < RANGE[field][0] || x > RANGE[field][1])).map(([field]) => field);
+  // "30", or "98" in feet: the ends of a range as the field takes them.
+  const end = (field: keyof typeof RANGE, i: 0 | 1) => (field === "tank" ? String(RANGE.tank[i]) : toField(QUANTITY[field], RANGE[field][i], system));
   const invalid = (field: keyof typeof RANGE) => (outside.includes(field) ? { "aria-invalid": true, "aria-describedby": `plan-bad-${field}` } : {});
   const plan = !outside.length && mix && depthM && tankL && startBar && rmv ? planGas({ depthM, tankL, startBar, rmvLMin: rmv, o2: mix.o2, he: mix.he }) : null;
   // The gas is worked out above from the fields here: a second plan from the log's last tank would contradict it.
@@ -118,14 +169,15 @@ export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRec
   // Beside the numbers they are about, and not again under "From your log".
   const shown = plan ? plan.problems : [];
   const stop = shown.some((p) => STOP.has(p));
+  const amount = (quantity: Quantity, x: number) => toField(quantity, x, system);
   const gasName = mix ? gasLabel({ id: "", name: "", ...mix }) : gas;
 
   const checks: { id: string; text: string }[] = [
     ...(set ? kit.items.filter((i) => set.itemIds.includes(i.id)).map((i) => ({ id: `item:${i.id}`, text: i.name })) : []),
-    ...(estimate?.leadKg !== null && estimate?.leadKg !== undefined ? [{ id: "lead", text: t("checklist.lead", { kg: n(estimate.leadKg), water: t(`water.long.${water}`) }) }] : []),
+    ...(estimate?.leadKg !== null && estimate?.leadKg !== undefined ? [{ id: "lead", text: t("checklist.lead", { kg: show("weight", estimate.leadKg), water: t(`water.long.${water}`) }) }] : []),
     { id: "gas", text: t("checklist.gasSet", { gas: gasName }) },
-    { id: "pressure", text: t("checklist.pressure", { bar: startBar ?? 200 }) },
-    ...(plan ? [{ id: "plan", text: t("checklist.plan", { rb: plan.rockBottomBar, turn: plan.thirdsTurnBar }) }] : []),
+    { id: "pressure", text: t("checklist.pressure", { bar: show("pressure", startBar ?? 200) }) },
+    ...(plan ? [{ id: "plan", text: t("checklist.plan", { rb: show("pressure", plan.rockBottomBar), turn: show("pressure", plan.thirdsTurnBar) }) }] : []),
     { id: "buddy", text: t("checklist.buddy") },
     { id: "weight", text: t("checklist.weightCheck") },
   ];
@@ -139,6 +191,21 @@ export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRec
       <p className="secondary" style={{ margin: 0 }}>
         {t("plan.intro")}
       </p>
+      {anyTyped && (
+        <div className="row">
+          <span className="muted">{t("plan.keptFrom")}</span>
+          <button
+            type="button"
+            className="button small"
+            onClick={() => {
+              clearFields();
+              clearSecond();
+            }}
+          >
+            {t("plan.startAfresh")}
+          </button>
+        </div>
+      )}
 
       {tripDives.length > 0 && (
         <div className="trip-dives" role="group" aria-label={t("plan.fromTrip")}>
@@ -148,10 +215,10 @@ export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRec
               key={`${d.tripId}:${d.itemId}`}
               type="button"
               className="button small"
-              aria-pressed={(d.site ?? site) === site && (!d.maxDepthM || String(d.maxDepthM) === depth)}
+              aria-pressed={(d.site ?? site) === site && (!d.maxDepthM || toField("depth", d.maxDepthM, system) === depth)}
               onClick={() => pick(d)}
             >
-              {[manyTrips ? d.trip : null, formatDate(d.date, false, lang), d.site, d.maxDepthM ? `${d.maxDepthM} m` : null].filter(Boolean).join(" · ")}
+              {[manyTrips ? d.trip : null, formatDate(d.date, false, lang), d.site, d.maxDepthM ? show("depth", d.maxDepthM) : null].filter(Boolean).join(" · ")}
             </button>
           ))}
         </div>
@@ -160,24 +227,29 @@ export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRec
       <div className="plan-grid">
         {/* The answer first, large: on a phone it stays in sight while the fields change. */}
         {plan && (
-          <section className={`card plan-result ${stop ? "stop" : shown.length ? "warn" : ""}`} aria-label={t("plan.gasPlan")} aria-live="polite">
+          <section className={`card plan-result ${stop ? "stop" : shown.length || past ? "warn" : ""}`} aria-label={t("plan.gasPlan")} aria-live="polite">
             <div>
               <span className="label">{t("plan.rockBottom")}</span>
               <strong>
-                {plan.rockBottomBar} <small>bar</small>
+                {amount("pressure", plan.rockBottomBar)} <small>{unit("pressure")}</small>
               </strong>
             </div>
             <div>
               <span className="label">{t("plan.turn")}</span>
               <strong>
-                {plan.thirdsTurnBar} <small>bar</small>
+                {amount("pressure", plan.thirdsTurnBar)} <small>{unit("pressure")}</small>
               </strong>
             </div>
-            {shown.length > 0 && (
+            {(shown.length > 0 || past) && (
               <ul className="plan-problems">
+                {past && (
+                  <li>
+                    {t("dive.pastCert", { depth: show("depth", depthM), limit: show("depth", past.maxDepthM), card: [past.cert.agency, past.cert.name || t(`certs.${past.cert.level}`)].filter(Boolean).join(" ") })}
+                  </li>
+                )}
                 {shown.map((p) => (
                   <li key={p} className={STOP.has(p) ? "stop" : undefined}>
-                    {t(`plan.problem.${p}`, { ppo2: n(plan.ppo2, 2), depth: n(depthM!), start: startBar ?? 0, rb: plan.rockBottomBar, end: n(plan.endM, 0) })}
+                    {t(`plan.problem.${p}`, { ppo2: n(plan.ppo2, 2), depth: show("depth", depthM), start: show("pressure", startBar), rb: show("pressure", plan.rockBottomBar), end: show("depth", plan.endM, 0) })}
                   </li>
                 ))}
               </ul>
@@ -188,7 +260,7 @@ export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRec
         <form className="form card" onSubmit={(e) => e.preventDefault()}>
           <label className="wide">
             {t("plan.site")}
-            <input value={site} onChange={(e) => setSite(e.target.value)} list="plan-sites" />
+            <input value={site} onChange={(e) => change({ site: e.target.value })} list="plan-sites" />
             <datalist id="plan-sites">
               {sites.map((s) => (
                 <option key={s} value={s} />
@@ -196,21 +268,20 @@ export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRec
             </datalist>
           </label>
           <label className="short">
-            {t("plan.depth")}
-            <input value={depth} onChange={(e) => setDepth(e.target.value)} inputMode="decimal" {...invalid("depth")} />
+            {t("plan.depth", { unit: unit("depth") })}
+            <input value={depth} onChange={(e) => change({ depth: e.target.value })} inputMode="decimal" {...invalid("depth")} />
           </label>
           <label className="short">
             {t("plan.gas")}
-            <input value={gas} onChange={(e) => setGas(e.target.value)} placeholder="air, EAN32" />
+            <input value={gas} onChange={(e) => change({ gas: e.target.value })} placeholder="air, EAN32" />
           </label>
           <label>
             {t("plan.set")}
             <select
               value={setId}
               onChange={(e) => {
-                setSetId(e.target.value);
                 const v = setTankL(kit, e.target.value);
-                if (v) setTank_(String(v));
+                change({ setId: e.target.value, ...(v ? { tank: String(v) } : {}) });
               }}
             >
               <option value="">{t("plan.noSet")}</option>
@@ -223,25 +294,33 @@ export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRec
           </label>
           <label className="short">
             {t("plan.tank")}
-            <input value={tank} onChange={(e) => setTank_(e.target.value)} inputMode="decimal" {...invalid("tank")} />
+            <input
+              value={tank}
+              onChange={(e) => change({ tank: e.target.value })}
+              list="tank-names"
+              inputMode={system === "metric" ? "decimal" : undefined}
+              title={t("plan.tankHint", { names: Object.keys(NAMED_TANKS).join(", ") })}
+              {...invalid("tank")}
+            />
+            {system === "imperial" && <TankNames id="tank-names" />}
           </label>
           <label className="short">
-            {t("plan.start")}
-            <input value={start} onChange={(e) => setStart(e.target.value)} inputMode="numeric" {...invalid("start")} />
+            {t("plan.start", { unit: unit("pressure") })}
+            <input value={start} onChange={(e) => change({ start: e.target.value })} inputMode="numeric" {...invalid("start")} />
           </label>
           <label>
-            {t("plan.rmv")}
-            <input value={useBottom && bottomLog !== null ? n(bottomLog) : rmvText} onChange={(e) => setRmvText(e.target.value)} inputMode="decimal" disabled={useBottom} {...invalid("rmv")} />
+            {t("plan.rmv", { unit: unit("flow") })}
+            <input value={useBottom && bottomLog !== null ? toField("flow", bottomLog, system) : rmvText} onChange={(e) => change({ rmv: e.target.value })} inputMode="decimal" disabled={useBottom} {...invalid("rmv")} />
             <span className="muted">{rmvLog !== null ? t("plan.rmvFrom", { n: fromLog.dives }) : t("plan.rmvNone")}</span>
           </label>
           {bottomLog !== null && (
             <label className="wide check">
-              <input type="checkbox" checked={useBottom} onChange={(e) => setUseBottom(e.target.checked)} /> {t("plan.useBottom", { rmv: n(bottomLog) })}
+              <input type="checkbox" checked={useBottom} onChange={(e) => change({ useBottom: e.target.checked })} /> {t("plan.useBottom", { rmv: show("flow", bottomLog) })}
             </label>
           )}
           {outside.map((field) => (
             <p key={field} id={`plan-bad-${field}`} className="wide error" role="alert">
-              {t("plan.outside", { field: t(`plan.${field}`), min: RANGE[field][0], max: RANGE[field][1] })}
+              {t("plan.outside", { field: t(`plan.${field}`, field === "tank" ? {} : { unit: unit(QUANTITY[field]) }), min: end(field, 0), max: end(field, 1) })}
             </p>
           ))}
           {!mix && gas.trim() && <p className="wide error">{t("plan.badGas")}</p>}
@@ -258,15 +337,15 @@ export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRec
               <section className="card metric-card" aria-labelledby="gas-plan-h">
                 <h3 id="gas-plan-h">{t("plan.gasPlan")}</h3>
                 <div className="kv">
-                  <span>{t("plan.atDepth", { depth: n(depthM) })}</span>
-                  <strong>{t("plan.atDepthValue", { lmin: n(plan.atDepthLMin) })}</strong>
+                  <span>{t("plan.atDepth", { depth: show("depth", depthM) })}</span>
+                  <strong>{t("plan.atDepthValue", { lmin: show("flow", plan.atDepthLMin) })}</strong>
                 </div>
                 <div className="kv">
                   <span>{t("plan.gasLasts")}</span>
                   <strong>{t("plan.gasLastsValue", { min: plan.minutesAtDepth })}</strong>
                 </div>
                 <span className="foot">
-                  <strong>{t("plan.rockBottom")}:</strong> {t("plan.rockBottomHelp", { depth: n(depthM), litres: plan.rockBottomL, shared: n(plan.sharedRmvLMin, 0), rate: ASCENT_RATE_M_MIN })}{" "}
+                  <strong>{t("plan.rockBottom")}:</strong> {t("plan.rockBottomHelp", { depth: show("depth", depthM), litres: show("volume", plan.rockBottomL, 0), shared: show("flow", plan.sharedRmvLMin, 0), rate: show("speed", ASCENT_RATE_M_MIN, 0), stop: show("depth", 5, 0) })}{" "}
                 <strong>{t("plan.turn")}:</strong> {t("plan.turnHelp")}
                 </span>
               </section>
@@ -274,16 +353,16 @@ export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRec
               <section className="card metric-card" aria-labelledby="oxygen-h">
                 <h3 id="oxygen-h">{t("plan.oxygen")}</h3>
                 <div className="kv">
-                  <span>{t("plan.ppo2", { depth: n(depthM) })}</span>
+                  <span>{t("plan.ppo2", { depth: show("depth", depthM) })}</span>
                   <strong className={shown.includes("ppo2Unsafe") ? "critical" : shown.includes("ppo2High") ? "warn" : ""}>{n(plan.ppo2, 2)}</strong>
                 </div>
                 <div className="kv">
                   <span>{t("plan.mod")}</span>
-                  <strong>{t("plan.modValue", { mod14: n(plan.mod14M, 0), mod16: n(plan.mod16M, 0) })}</strong>
+                  <strong>{t("plan.modValue", { mod14: show("depth", plan.mod14M, 0), mod16: show("depth", plan.mod16M, 0) })}</strong>
                 </div>
                 <div className="kv">
                   <span>{t("plan.end")}</span>
-                  <strong>{n(plan.endM, 0)} m</strong>
+                  <strong>{show("depth", plan.endM, 0)}</strong>
                 </div>
               </section>
             </>
@@ -297,6 +376,10 @@ export function PlanScreen({ records, kit, now, trips = [] }: { records: DiveRec
         <SecondDive
           first={{ depthM, tankL, startBar, rmvLMin: rmv, o2: mix.o2, he: mix.he }}
           firstGas={gas}
+          today={today}
+          certs={kit.certs ?? []}
+          typed={second}
+          onType={changeSecond}
           nextDepthM={next && tripDives[1]?.date === next.date ? (tripDives[1].maxDepthM ?? undefined) : undefined}
         />
       )}
