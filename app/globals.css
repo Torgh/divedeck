@@ -1722,13 +1722,25 @@ details.table-view .table-scroll {
   }
   .plan-result {
     position: sticky;
-    top: calc(3.75rem + env(safe-area-inset-top, 0px));
+    top: calc(var(--space-3) + env(safe-area-inset-top, 0px));
     z-index: 10;
     padding-block: var(--space-2);
     box-shadow: var(--shadow);
   }
   .plan-result strong {
     font-size: 1.75rem;
+  }
+}
+/* Below the top bar, where there is one. */
+@media (max-width: 760px) {
+  .plan-result {
+    top: calc(3.75rem + env(safe-area-inset-top, 0px));
+  }
+}
+/* A phone held sideways: kept in sight, it would hide the fields. */
+@media (max-height: 500px) {
+  .plan-result {
+    position: static;
   }
 }
 

@@ -1,27 +1,23 @@
-import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
+import { isSample } from "@/lib/samples";
 import { DiveStore } from "@/lib/server/diveStore";
 import { assertLocal, handle, readBody } from "@/lib/server/http";
 import { logVersion } from "@/lib/server/version";
 
 /** The fictional sample log in examples/ (a diver's progression from spring to autumn). */
-async function samples(): Promise<{ name: string; data: Uint8Array; sha256: string }[]> {
+async function samples(): Promise<{ name: string; data: Uint8Array }[]> {
   const dir = path.join(process.cwd(), "examples");
   const names = (await fs.readdir(dir)).filter((n) => n.endsWith(".uddf")).sort();
   return Promise.all(
-    names.map(async (name) => {
-      const data = new Uint8Array(await fs.readFile(path.join(dir, name)));
-      return { name, data, sha256: createHash("sha256").update(data).digest("hex") };
-    }),
+    names.map(async (name) => ({ name, data: new Uint8Array(await fs.readFile(path.join(dir, name))) })),
   );
 }
 
 /** The sample dives in the log: those imported from the sample files. */
 async function sampleDives(store: DiveStore) {
-  const hashes = new Set((await samples()).map((s) => s.sha256));
-  return (await store.list()).filter((r) => hashes.has(r.source.sha256));
+  return (await store.list()).filter(isSample);
 }
 
 /** How many sample dives are in the log, so the Import page can offer to remove them. */

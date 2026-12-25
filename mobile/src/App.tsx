@@ -11,11 +11,13 @@ import type { Key } from "@/lib/i18n";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import { exportName, logCsv, logUddf } from "@/lib/logExport";
 import { diveFileKind } from "@/lib/diveFile";
+import { SAMPLE_HASHES } from "@/lib/samples";
+import { loadSamples, samplesHere } from "./samples";
 import { isPhoneDives, phoneDivesFileName, phoneFile } from "@/lib/phoneDives";
 import { type OAuthClient, SignInFailed, type SignInProblem } from "@/lib/driveSignIn";
 import { canReconnect, canSignIn, connectDrive, disconnectDrive, downloadPhoneFile, driveAccount, DriveSignInError, findPhoneCopy, findPhoneFile, forgetPhoneId, isOwnDrive, loadDrive, OtherCopyError, reconnectDrive, uploadFromPhone } from "./drive";
 import { DriveLive, useDriveState } from "./driveState";
-import { addPhoneFile, forgetPhoneLog, loadPhoneLog, packLog, sendingFailed, startAlone, takeCopy, takeExport, usePhoneLog } from "./log";
+import { addPhoneFile, forgetPhoneLog, loadPhoneLog, packLog, removePhoneFiles, sendingFailed, startAlone, takeCopy, takeExport, usePhoneLog } from "./log";
 import { ScreenError } from "./ScreenError";
 import { Home } from "./screens/home";
 import { Welcome } from "./screens/welcome";
@@ -361,6 +363,24 @@ export function App() {
     }
   }
 
+  /** A log to look around in before the diver's own. */
+  async function trySamples() {
+    try {
+      setNotice(t("import.samplesLoaded", { n: await loadSamples() }), "ok");
+      go("/");
+    } catch (e) {
+      setNotice((e as Error).message, "warn");
+    }
+  }
+  async function removeSamples() {
+    try {
+      await removePhoneFiles((f) => SAMPLE_HASHES.has(f.sha256));
+      setNotice(t("phone.samplesRemoved"), "ok");
+    } catch (e) {
+      setNotice((e as Error).message, "warn");
+    }
+  }
+
   /**
    * Through Google Drive in the diver's own build (the PC picks it up by itself), else the share sheet.
    * `quiet`: by itself, only through Drive and only when something changed since the last time.
@@ -457,7 +477,7 @@ export function App() {
         />
       </>
     );
-  else if (!log) screen = <Welcome onReconnect={onReconnect} reconnecting={waitingGoogle} onImport={pickFile} onByHand={() => void logByHand()} onDrive={fromDrive} onRestore={() => void restoreCopy()} drive={drive ? driveState : null} />;
+  else if (!log) screen = <Welcome onReconnect={onReconnect} reconnecting={waitingGoogle} onImport={pickFile} onByHand={() => void logByHand()} onSamples={() => void trySamples()} onDrive={fromDrive} onRestore={() => void restoreCopy()} drive={drive ? driveState : null} />;
   else if (path === "/dives") screen = <DiveLog />;
   else if (path === "/dives/new") screen = <NewDive />;
   else if (path.startsWith("/dives/")) screen = <DivePage />;
@@ -486,6 +506,8 @@ export function App() {
         onSend={() => void sendToPc()}
         onExport={(format) => void exportLog(format)}
         onForget={forget}
+        samples={samplesHere(log)}
+        onRemoveSamples={() => void removeSamples()}
       />
     );
   else if (path !== "/") screen = <NotFound />;

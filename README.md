@@ -428,8 +428,8 @@ looks the same on both. It needs Android 8.0 or newer.
   phone, tap **Import your DiveDeck file** (later *Your file → Import a newer file*) and open it from
   the Drive or OneDrive app. *Settings → On your phone* shows where the file is, writes it at once, or
   downloads a copy to send another way.
-- **Without the PC:** start with a `.uddf` file or a dive typed in. When you import the PC's file
-  later, the two logs are merged.
+- **Without the PC:** start with a `.uddf` file, a dive typed in, or the sample dives (*Your file*
+  removes them again). When you import the PC's file later, the two logs are merged.
 - **What it does:** the same as the web app, with the same pages: the dashboard, the dive log with
   its bin, dives logged by hand, a dive's analysis, how it went, memories, details and earlier
   versions, *Plan*, trips (adding one, to-dos, sites, packing, dive cards), gear and sets, dive sites,
