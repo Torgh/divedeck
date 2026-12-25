@@ -3,6 +3,8 @@ import { pastLimit } from "../../lib/certs";
 import type { TripEmergency } from "../../lib/beforeTrip";
 import { tripReadiness } from "../../lib/server/tripReady";
 import { daysSince, REFRESHER_DAYS } from "../../lib/progressPath";
+import { findSet, type Water } from "../../lib/kit";
+import { setTripGear } from "../../lib/trip";
 import { z } from "zod";
 import { DESCRIPTIONS, divePrep, resolveDive, snakeKeys, tripCardUrl, tripPlans } from "../../lib/coach";
 import { isoDate, kits, READ_ONLY, store, tool, trips, WRITES } from "./common";
@@ -123,6 +125,8 @@ export function registerTripTools(server: McpServer) {
           .max(40)
           .optional()
           .describe("What is still to sort out before the dives. Replaces your earlier list (a to-do with the same text stays ticked off); the diver's own stay. Omit to keep; [] removes yours."),
+        gear_set: z.string().max(100).optional().describe('The gear set the diver takes on the trip, by id or name (get_kit). Omit to keep the saved one; "" goes back to the usual set.'),
+        water: z.enum(["fresh", "brackish", "salt", ""]).optional().describe('The water dived there: the lead in the plan goes by it. Omit to keep; "" removes it.'),
         dives: z.array(tripCard).max(100).describe("Every dive card of the trip."),
       },
       annotations: WRITES,
@@ -136,11 +140,15 @@ export function registerTripTools(server: McpServer) {
       summary_markdown?: string;
       flights?: { date: string; time?: string; from?: string; to?: string }[];
       todos?: { text: string; item_id?: string }[];
+      gear_set?: string;
+      water?: Water | "";
       dives: z.infer<typeof tripCard>[];
     }) => {
       const records = await store().list();
       const target = trips();
-      const plan = await target.save({
+      const set = args.gear_set ? findSet(await kits().get(), args.gear_set) : undefined;
+      if (args.gear_set && !set) throw new Error(`No gear set "${args.gear_set}". get_kit lists them.`);
+      let plan = await target.save({
         id: args.trip_id,
         name: args.trip_name,
         destination: args.destination,
@@ -169,6 +177,9 @@ export function registerTripTools(server: McpServer) {
           siteId: c.site_id,
         })),
       });
+      if (args.gear_set !== undefined || args.water !== undefined) {
+        plan = await target.update(plan.id, (p) => setTripGear(p, { gearSetId: args.gear_set === undefined ? undefined : (set?.id ?? null), water: args.water === "" ? null : args.water }));
+      }
       return {
         saved: true,
         trip_id: plan.id,

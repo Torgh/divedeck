@@ -61,6 +61,8 @@ describe("before a trip", () => {
     const list = packingList(kit, [], trip([{ title: "Night dive", gas: "EAN32" }]));
     expect(list.filter((l) => !l.isKey).map((l) => l.name)).toEqual(["Wetsuit 5", "Fins"]);
     expect(list.filter((l) => l.isKey).map((l) => l.name)).toEqual(["certCards", "logbook", "mask2", "smb", "torch", "nitroxCard", "insurance"]);
+    // The set chosen for the trip comes before both.
+    expect(packingList(kit, [], { ...trip([]), gearSetId: "cold" }).filter((l) => !l.isKey).map((l) => l.name)).toEqual(["Drysuit", "Fins", "Light"]);
     // No set for new dives: the one dived most; its own light means no extra torch.
     const noDefault = { ...kit, sets: kit.sets.map((s) => ({ ...s, forNewDives: undefined })) };
     const cold = packingList(noDefault, [dive(8, "ok", "cold", 3)], trip([{ title: "Night dive" }]));

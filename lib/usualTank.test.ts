@@ -35,6 +35,12 @@ describe("the tank to plan with", () => {
     expect(usualTank([], emptyKit())).toEqual({ setId: null, tankL: null, startBar: 200 });
   });
 
+  it("is the trip's set's when one was chosen for it", () => {
+    const other = kit.sets.find((s) => s.id !== usualTank(records, kit).setId)!;
+    expect(usualTank(records, kit, other.id).setId).toBe(other.id);
+    expect(usualTank(records, kit, "gone")).toEqual(usualTank(records, kit));
+  });
+
   it("gives way to the one the plan names", () => {
     expect(withUsualTank({ tankL: 18 }, records, kit)).toEqual({ tankL: 18, startBar: 200 });
   });

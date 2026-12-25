@@ -1,14 +1,14 @@
 /**
- * Less to fill in after a dive. A new dive gets the gear set marked for new dives with its tank's
- * volume, and the site of the trip card planned for that day (TripDeck) when there is one. For the
+ * Less to fill in after a dive. A new dive gets the gear set chosen for the trip it is on, else the one
+ * marked for new dives, with its tank's volume, and the site of the trip card planned for that day (TripDeck) when there is one. For the
  * site field, the trip's cards that day come first among the suggestions, then the diver's sites.
  */
 
 import type { Dive } from "./dive";
-import type { Kit } from "./kit";
+import { type Kit, waterOf } from "./kit";
 import { type DiveDetails, type DiveRecord, parseGas } from "./record";
 import { siteCatalogue } from "./siteCatalogue";
-import type { TripPlan } from "./trip";
+import { tripOn, type TripPlan } from "./trip";
 
 /** The trip cards planned on the dive's day that name a site. */
 function cardsOn(dive: Dive, trips: TripPlan[]) {
@@ -17,10 +17,11 @@ function cardsOn(dive: Dive, trips: TripPlan[]) {
   return trips.flatMap((t) => t.dives.filter((d) => d.date === day && d.site?.trim()).map((d) => ({ card: d, trip: t })));
 }
 
-/** What a dive just imported is given before anyone looks at it. */
-export function newDiveDetails(dive: Dive, kit: Kit, trips: TripPlan[]): DiveDetails {
+/** What a dive just imported is given before anyone looks at it. `setId`: the set the diver already said. */
+export function newDiveDetails(dive: Dive, kit: Kit, trips: TripPlan[], setId?: string): DiveDetails {
   const details: DiveDetails = {};
-  const set = kit.sets.find((s) => s.forNewDives);
+  const onTrip = dive.start ? tripOn(dive.start.slice(0, 10), trips) : undefined;
+  const set = kit.sets.find((s) => s.id === setId) ?? kit.sets.find((s) => s.id === onTrip?.gearSetId) ?? kit.sets.find((s) => s.forNewDives);
   if (set) {
     details.gearSetId = set.id;
     const tank = set.itemIds.map((id) => kit.items.find((i) => i.id === id)).find((i) => i?.kind === "tank" && i.volumeL);
@@ -38,7 +39,16 @@ export function newDiveDetails(dive: Dive, kit: Kit, trips: TripPlan[]): DiveDet
       if (gas && !Object.keys(dive.gasMixes).length) details.gas = gas;
     }
   }
+  // Only where the kit doesn't know the site's water: setting that later must still count.
+  if (onTrip?.water && !waterOf(kit, {}, details.site ?? dive.site)) details.water = onTrip.water;
   return details;
+}
+
+/** A dive logged by hand gets the same, except where the diver said something else. */
+export function fillInManual(record: DiveRecord, kit: Kit, trips: TripPlan[]): DiveRecord {
+  const said = record.details;
+  const given = newDiveDetails({ ...record.dive, site: said.site ?? null, location: said.location ?? null }, kit, trips, said.gearSetId);
+  return { ...record, details: { ...given, ...said } };
 }
 
 export interface SiteSuggestion {

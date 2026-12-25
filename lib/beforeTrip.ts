@@ -4,7 +4,7 @@
  * emergency card the companion researched for the trip's region (kept offline on the phone).
  */
 
-import type { GearItem, Kit } from "./kit";
+import type { GearItem, GearSet, Kit } from "./kit";
 import { effectiveDive, type DiveRecord } from "./record";
 import type { TripPlan } from "./trip";
 
@@ -98,11 +98,16 @@ export interface PackingLine {
   reason: PackingReason;
 }
 
-/** The set for new dives (else the set dived most), and what the trip's cards ask for. */
-export function packingList(kit: Kit, records: DiveRecord[], plan: TripPlan): PackingLine[] {
+/** The set a trip is packed from: the one chosen for it, else the set for new dives, else the set dived most. */
+export function tripSet(kit: Kit, records: DiveRecord[], plan: Pick<TripPlan, "gearSetId">): GearSet | undefined {
   const used = new Map<string, number>();
   for (const r of records) if (r.details.gearSetId) used.set(r.details.gearSetId, (used.get(r.details.gearSetId) ?? 0) + 1);
-  const set = kit.sets.find((s) => s.forNewDives) ?? [...kit.sets].sort((a, b) => (used.get(b.id) ?? 0) - (used.get(a.id) ?? 0))[0];
+  return kit.sets.find((s) => s.id === plan.gearSetId) ?? kit.sets.find((s) => s.forNewDives) ?? [...kit.sets].sort((a, b) => (used.get(b.id) ?? 0) - (used.get(a.id) ?? 0))[0];
+}
+
+/** The trip's set, and what its cards ask for. */
+export function packingList(kit: Kit, records: DiveRecord[], plan: TripPlan): PackingLine[] {
+  const set = tripSet(kit, records, plan);
   const lines: PackingLine[] = (set?.itemIds ?? []).flatMap((id) => {
     const item = kit.items.find((i) => i.id === id);
     return item ? [{ name: item.name, isKey: false, reason: item.rented ? ("rent" as const) : ("set" as const) }] : [];

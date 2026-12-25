@@ -230,7 +230,7 @@ export function tripView(plans: TripPlan[], records: DiveRecord[], id: string, t
     links.get(id) ?? { id, seq: null, start: null, site: null, maxDepthM: null, durationMin: null, score: null };
   const linked = new Set(plan.dives.flatMap((d) => d.loggedDiveIds));
   const row = tripRow(plan, today);
-  const tank = withUsualTank({}, records, kit);
+  const tank = withUsualTank({}, records, kit, plan.gearSetId);
 
   return {
     ...row,

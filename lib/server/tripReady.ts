@@ -1,5 +1,6 @@
 import { serviceStatus } from "../gearService";
-import { documentStatus, missingDocuments, packingList, suitAdvice } from "../beforeTrip";
+import { documentStatus, missingDocuments, packingList, suitAdvice, tripSet } from "../beforeTrip";
+import { estimateWeighting } from "../weighting";
 import { DiveStore } from "./diveStore";
 import { KitStore } from "./kitStore";
 import { TripStore } from "./tripStore";
@@ -12,11 +13,14 @@ export async function tripReadiness(id: string, waterC: number | null, today = n
   const dates = plan.dives.flatMap((d) => (d.date ? [d.date] : [])).sort();
   const end = plan.endDate ?? dates[dates.length - 1] ?? null;
   const docs = kit.documents ?? [];
+  const set = tripSet(kit, records, plan) ?? null;
   return {
     end,
     documents: documentStatus(docs, end, today),
     missing: missingDocuments(docs, plan),
     packing: packingList(kit, records, plan),
+    // What the list is packed from; `chosen` only when the diver picked it for this trip.
+    gear: { sets: kit.sets.map((s) => ({ id: s.id, name: s.name })), setId: set?.id ?? null, chosen: !!set && set.id === plan.gearSetId, water: plan.water ?? null, leadKg: set && plan.water ? estimateWeighting(kit, records, set, plan.water).leadKg : null },
     waterC,
     suits: waterC === null ? [] : suitAdvice(kit, records, waterC),
     emergency: plan.emergency ?? null,

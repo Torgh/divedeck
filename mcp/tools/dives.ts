@@ -11,6 +11,7 @@ import { DESCRIPTIONS, snakeKeys, diveAnalysis, diveGear, diveProfile, listDives
 import { manualDive, refuseFuture } from "../../lib/manualDive";
 import { siteCatalogue } from "../../lib/siteCatalogue";
 import { renameSite } from "../../lib/server/siteRename";
+import { fillInManual } from "../../lib/diveDefaults";
 import { fillInNewDives } from "../../lib/server/newDives";
 import { fillConditions } from "../../lib/server/conditionsSource";
 import { analyzeRecord, DIVE_TAGS, type DiveTag, parseGas, type Weighting, WEIGHTINGS } from "../../lib/record";
@@ -355,8 +356,9 @@ export function registerDiveTools(server: McpServer) {
       const gas = args.gas?.trim() ? parseGas(args.gas) : undefined;
       if (gas === null) throw new Error(`Can't read the gas "${args.gas}". Write it like air, EAN32 or Tx 18/45.`);
       refuseFuture(args.start, new Date().toISOString());
+      const [kit, plans] = await Promise.all([kits().get(), trips().list()]);
       const record = await store().addManual(
-        manualDive(
+        fillInManual(manualDive(
           {
             start: args.start,
             maxDepthM: args.max_depth_m,
@@ -373,10 +375,10 @@ export function registerDiveTools(server: McpServer) {
             ...(gas ? { gas } : {}),
           },
           new Date().toISOString(),
-        ),
+        ), kit, plans),
       );
       const { metrics } = analyzeRecord(record);
-      return { added: true, dive_id: record.id, rmv_l_min: metrics.rmvLMin, note: "Logged by hand: no profile, so ascent and stops aren't analysed." };
+      return { added: true, dive_id: record.id, gear_set_id: record.details.gearSetId ?? null, rmv_l_min: metrics.rmvLMin, note: "Logged by hand: no profile, so ascent and stops aren't analysed." };
     }),
   );
 

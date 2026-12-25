@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useKeptFields } from "@/components/kept";
 import { type SecondFields, SecondDive } from "@/components/SecondDive";
@@ -9,11 +10,12 @@ import { ASCENT_RATE_M_MIN, type GasPlan, planGas, rmvFromLog } from "@/lib/gasP
 import { type Dive, gasLabel } from "@/lib/dive";
 import { formatDate, formatNumber } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n/useLang";
-import { type Kit, waterOf } from "@/lib/kit";
+import type { Kit } from "@/lib/kit";
 import { NAMED_TANKS, type Quantity, readNumber, readTankL, toField, toMetric } from "@/lib/measure";
 import { localNow } from "@/lib/onTrip";
 import { type TripPlan, type UpcomingTripDive, upcomingTripDives } from "@/lib/trip";
 import { localDay } from "@/lib/tripViews";
+import { planWater } from "@/lib/planWater";
 import { prepareDive } from "@/lib/prep";
 import { analyzeRecord, chronological, type DiveRecord, effectiveDive, parseGas } from "@/lib/record";
 import { divedToday } from "@/lib/twoDives";
@@ -110,12 +112,12 @@ function Plan({ records, kit, now, trips = [] }: Props) {
 
   // A trip coming up gives the next dive to plan; without one, the last dive logged.
   const tripDives = useMemo(() => upcomingTripDives(trips, localDay(now)), [trips, now]);
-  const next = tripDives[0];
+  const next = tripDives.at(0);
   const manyTrips = new Set(tripDives.map((d) => d.tripId)).size > 1;
   // The same tank as in the gas plans of the trips' dives.
-  const usual = usualTank(records, kit);
+  const usual = usualTank(records, kit, next?.gearSetId);
   const defaults: Fields = {
-    site: next?.site ?? last?.dive.site ?? "",
+    site: (next ? next.site : last?.dive.site) ?? "",
     depth: toField("depth", next?.maxDepthM ?? (last ? Math.round(last.metrics.maxDepthM) : 18), system),
     gas: next ? (next.gas && parseGas(next.gas) ? next.gas : "air") : lastGas(last?.dive),
     setId: usual.setId ?? "",
@@ -130,8 +132,19 @@ function Plan({ records, kit, now, trips = [] }: Props) {
   const [second, changeSecond, clearSecond] = useKeptFields<SecondFields>("divedeck-plan-second", system, { depth: "depth", start: "pressure" });
   const { site, depth, gas, setId, tank, start, rmv: rmvText, useBottom } = { ...defaults, ...typedFields };
   const anyTyped = Object.keys(typedFields).length + Object.keys(second).length > 0;
-  const pick = (d: UpcomingTripDive) =>
-    change({ ...(d.site ? { site: d.site } : {}), ...(d.maxDepthM ? { depth: toField("depth", d.maxDepthM, system) } : {}), ...(d.gas && parseGas(d.gas) ? { gas: d.gas } : {}) });
+  // The trip the planned dive is on: its water and gear count, not what the set is usually dived in.
+  const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  const onTrip = tripDives.find((d) => same(d.site ?? "", site)) ?? null;
+  const pick = (d: UpcomingTripDive) => {
+    // Another trip, another set; within one, a set changed here stays.
+    const gear = d.tripId === onTrip?.tripId ? null : usualTank(records, kit, d.gearSetId);
+    change({
+      ...(d.site ? { site: d.site } : {}),
+      ...(d.maxDepthM ? { depth: toField("depth", d.maxDepthM, system) } : {}),
+      ...(d.gas && parseGas(d.gas) ? { gas: d.gas } : {}),
+      ...(gear ? { setId: gear.setId ?? "", ...(gear.tankL ? { tank: String(gear.tankL) } : {}) } : {}),
+    });
+  };
   const set = kit.sets.find((s) => s.id === setId) ?? null;
   const metric = (field: keyof typeof QUANTITY, text: string) => {
     const typed = readNumber(text);
@@ -159,10 +172,7 @@ function Plan({ records, kit, now, trips = [] }: Props) {
   // The gas is worked out above from the fields here: a second plan from the log's last tank would contradict it.
   // The React Compiler keeps these from being worked out again on every keystroke elsewhere.
   const prep = prepareDive(records, { site: site.trim() || undefined, maxDepthM: outside.includes("depth") ? undefined : (depthM ?? undefined), gas }, now, lang, { gasNote: false });
-  const siteWater = waterOf(kit, {}, site)?.water;
-  const water = siteWater ?? set?.water ?? "salt";
-  // Neither the site nor the set says: salt water is taken, which needs the most lead.
-  const waterAssumed = !siteWater && !set?.water;
+  const { water, from: waterFrom } = planWater(kit, set, site, onTrip);
   const estimate = set ? estimateWeighting(kit, records, set, water, undefined, null, lang) : null;
   const [ticks, toggle, reset] = useTicks();
   const n = (x: number, digits = 1) => formatNumber(x, digits, "", lang);
@@ -324,9 +334,22 @@ function Plan({ records, kit, now, trips = [] }: Props) {
             </p>
           ))}
           {!mix && gas.trim() && <p className="wide error">{t("plan.badGas")}</p>}
-          {set && waterAssumed && (
+          {set && waterFrom === "assumed" && (
             <p className="wide muted" style={{ margin: 0 }}>
-              {site.trim() ? t("plan.waterAssumedSite", { site: site.trim() }) : t("plan.waterAssumed")}
+              {onTrip ? (
+                <>
+                  {t("plan.waterAssumedTrip", { trip: onTrip.trip })} <Link href={`/trips/${onTrip.tripId}#packing`}>{t("plan.waterOnTrip")}</Link>
+                </>
+              ) : site.trim() ? (
+                t("plan.waterAssumedSite", { site: site.trim() })
+              ) : (
+                t("plan.waterAssumed")
+              )}
+            </p>
+          )}
+          {set && waterFrom === "set" && site.trim() && (
+            <p className="wide muted" style={{ margin: 0 }}>
+              {t("plan.waterFromSet", { site: site.trim(), set: set.name, water: t(`water.long.${water}`) })}
             </p>
           )}
         </form>
