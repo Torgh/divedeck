@@ -48,6 +48,7 @@ describe("the dive computer's name", () => {
   it("drops the company's form and what repeats", () => {
     expect(computerName("Shearwater Research, Inc Peregrine TX Peregrine TX")).toBe("Shearwater Peregrine TX");
     expect(computerName("Suunto Oy D5 D5")).toBe("Suunto D5");
+    expect(computerName("ai-diving-monitor sample generator 0.1.0")).toBe("DiveDeck sample");
     expect(computerName("Garmin Descent Mk3")).toBe("Garmin Descent Mk3");
     expect(computerName("Subsurface 6.0")).toBe("Subsurface 6.0");
     expect(computerName(null)).toBeNull();

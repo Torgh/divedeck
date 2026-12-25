@@ -11,6 +11,7 @@ import { DESCRIPTIONS, snakeKeys, diveAnalysis, diveGear, diveProfile, listDives
 import { manualDive, refuseFuture } from "../../lib/manualDive";
 import { siteCatalogue } from "../../lib/siteCatalogue";
 import { renameSite } from "../../lib/server/siteRename";
+import { linesLeftOut } from "../../lib/diveFile";
 import { fillInManual } from "../../lib/diveDefaults";
 import { fillInNewDives } from "../../lib/server/newDives";
 import { fillConditions } from "../../lib/server/conditionsSource";
@@ -95,8 +96,10 @@ export function registerDiveTools(server: McpServer) {
       const fillIn = await fillInNewDives(kits(), trips());
       for (const file of files) {
         try {
-          const r = await store().importFile(path.basename(file), new Uint8Array(await fs.readFile(file)), { fillIn });
-          results.push({ file, added: r.added.length, duplicates: r.duplicates.length });
+          const data = new Uint8Array(await fs.readFile(file));
+          const r = await store().importFile(path.basename(file), data, { fillIn });
+          const leftOut = linesLeftOut(data, file);
+          results.push({ file, added: r.added.length, duplicates: r.duplicates.length, ...(leftOut.length ? { lines_left_out: leftOut } : {}) });
         } catch (err) {
           if (!(err instanceof UddfParseError) && !(err as NodeJS.ErrnoException).code) throw err;
           results.push({ file, error: (err as Error).message });

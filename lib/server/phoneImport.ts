@@ -1,3 +1,4 @@
+import { linesLeftOut } from "../diveFile";
 import { subsurfaceSites } from "../subsurface";
 import { ExportFileError } from "../exportFile";
 import type { PhoneChange } from "../phoneChanges";
@@ -16,6 +17,8 @@ export interface ImportLine {
   file: string;
   added?: number;
   duplicates?: number;
+  /** Lines of a CSV log that hold no dive (no date, depth or time). */
+  leftOut?: number[];
   error?: string;
   dives?: number;
   todos?: number;
@@ -76,7 +79,8 @@ export async function importUpload(name: string, data: Uint8Array, stores = { di
       // A dive deleted on the PC stays deleted, though the phone still holds it.
       const r = await stores.dives.importFile(file.name, file.data, { keepDeleted: true, fillIn });
       const positions = await savePositions(file.data, stores.kit);
-      lines.push({ file: label, added: r.added.length, duplicates: r.duplicates.length, ...(positions ? { positions } : {}) });
+      const leftOut = linesLeftOut(file.data, file.name);
+      lines.push({ file: label, added: r.added.length, duplicates: r.duplicates.length, ...(leftOut.length ? { leftOut } : {}), ...(positions ? { positions } : {}) });
     } catch (err) {
       if (!(err instanceof UddfParseError)) throw err;
       lines.push({ file: label, error: err.message });

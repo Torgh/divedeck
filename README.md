@@ -43,7 +43,8 @@ gas plan can all be read and changed there, and both sides are merged.
   other tools: several dives per file, duplicates skipped, exporter quirks handled (Shearwater's CNS
   in whole percent and unused tank slots, any declared encoding). Also Subsurface's own logbook
   (.ssrf: profiles, cylinders, gas switches and its sites' GPS positions) and a CSV table (a paper
-  logbook typed in, or another app's dive list; English or Polish headers).
+  logbook typed in, or another app's dive list; English or Polish headers). A CSV table is shown first:
+  its dives as they were read, and every row left out with the reason (no date, 31.02, no depth…).
 - **Your dives as files:** one `*.dive.json` per dive next to the original file, on this PC, in
   OneDrive or on Google Drive. The originals are kept, so a newer parser reads your dives again and
   keeps what you filled in.
