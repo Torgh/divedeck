@@ -83,7 +83,7 @@ export function ProfileCharts({ view }: { view: DiveView }) {
             ]}
             bands={[
               ...view.fastAscents.map((a) => ({ from: a.fromMin, to: a.toMin, label: t("charts.fastAscent"), color: "var(--serious)" })),
-              ...view.safetyStops.map((a) => ({ from: a.fromMin, to: a.toMin, label: t(narrow ? "charts.safetyStopShort" : "charts.safetyStop"), color: "var(--good)" })),
+              ...view.safetyStops.map((a) => ({ from: a.fromMin, to: a.toMin, label: t(a.deco ? "charts.decoStop" : narrow ? "charts.safetyStopShort" : "charts.safetyStop"), color: "var(--good)" })),
             ].sort((a, b) => a.from - b.from)}
             markers={view.gasSwitches.map((g) => ({ x: g.tMin, label: `→ ${g.gas}` }))}
             extraRows={ascent}

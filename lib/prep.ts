@@ -5,8 +5,8 @@
  */
 
 import { formatNumber } from "./format";
-import { planGas, rmvFromLog } from "./gasPlan";
-import { ambientBar, isProblem, PPO2_DECO_LIMIT, PPO2_WORK_LIMIT, RECURRING_DIVES, type Severity, SEVERITY_ORDER, SURFACE_BAR } from "./analysis";
+import { planGas, ppo2Figure, rmvFromLog } from "./gasPlan";
+import { ambientBar, isProblem, PPO2_DECO_LIMIT, PPO2_WORK_LIMIT, RECURRING_DIVES, type Severity, SEVERITY_ORDER, STILL_DIVES, SURFACE_BAR } from "./analysis";
 import { type Key, type Lang, type Params, translate } from "./i18n";
 import { pyRound } from "./py";
 import { analyzeRecord, chronological, type DiveRecord, effectiveDive, parseGas } from "./record";
@@ -224,7 +224,7 @@ export function prepareDive(records: DiveRecord[], plan: PlannedDive, today = ne
   const { rmv, dives: rmvDives } = rmvFromLog(log.map((d) => ({ leftOut: d.leftOut, maxDepthM: d.metrics.maxDepthM, rmvLMin: d.metrics.rmvLMin, bottomRmvLMin: d.metrics.bottomRmvLMin })));
   const bar = depth === null ? null : ambientBar(depth);
   const rawPpo2 = bar !== null && gas?.o2 != null ? gas.o2 * bar : null;
-  const ppo2 = rawPpo2 === null ? null : pyRound(rawPpo2, 2);
+  const ppo2 = rawPpo2 === null ? null : ppo2Figure(rawPpo2);
   const mod = gas?.o2 ? pyRound((PPO2_WORK_LIMIT / gas.o2 - 1) * 10, 1) : null;
   const bestNitrox = bar === null ? null : Math.min(40, Math.floor((PPO2_WORK_LIMIT / bar) * 100));
   const end = bar !== null && gas?.he ? pyRound(Math.max(0, (bar * (1 - gas.he) - 1) * 10), 1) : null;
@@ -248,8 +248,9 @@ export function prepareDive(records: DiveRecord[], plan: PlannedDive, today = ne
       counts.set(f.title, { severity: seen?.severity ?? f.severity, dives: (seen?.dives ?? 0) + 1 });
     }
   }
+  const still = new Set(recent.slice(-STILL_DIVES).flatMap((d) => d.findings.map((f) => f.title)));
   const recurring = [...counts.entries()]
-    .filter(([, c]) => c.dives >= 2)
+    .filter(([title, c]) => c.dives >= 2 && still.has(title))
     .map(([title, c]) => ({ title, severity: c.severity, dives: c.dives, of: recent.length }))
     .sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || b.dives - a.dives);
 
@@ -257,7 +258,7 @@ export function prepareDive(records: DiveRecord[], plan: PlannedDive, today = ne
   const nearDepth = depth === null ? 0 : log.filter((d) => d.metrics.maxDepthM >= depth - NEAR_DEPTH_M).length;
 
   const notes: string[] = [];
-  const n = (x: number) => formatNumber(x, 2, "", lang);
+  const n = (x: number) => formatNumber(x, 3, "", lang);
   const family = gas ? t(`prep.gas.${gas.family}`) : "";
   if (!log.length) notes.push(t("prep.emptyLog"));
   if (!gasNote) {

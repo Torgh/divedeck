@@ -13,6 +13,7 @@ import {
   progressInsights,
   PROGRESS_METRICS,
   RECURRING_DIVES,
+  STILL_DIVES,
   type ProgressMetric,
   type Severity,
   TREND_MIN_DEPTH_M,
@@ -155,7 +156,7 @@ export function logView(records: DiveRecord[], lang: Lang = "en"): LogView {
       latestScore: dives.findLast((d) => d.score !== null)?.score ?? null,
     },
     todos: logTodos(log).map((t) => ({ ...t, seqs: t.dives.map((id) => seqOf.get(id)!) })),
-    insights: progressInsights(h, lang, RECURRING_DIVES),
+    insights: progressInsights(h, lang, RECURRING_DIVES, STILL_DIVES),
     progress,
     goals: goalChecks(records),
     ruleChanges: RULE_CHANGES.map((c) => ({ id: c.id, since: c.since, dives: log.filter((r) => rescoredBy(r, analyzeRecord(r).metrics, [c]).length).map((r) => seqOf.get(r.id)!) })),
@@ -196,7 +197,8 @@ export interface DiveView {
   /** Stretches ascending faster than the recommended rate. */
   fastAscents: { fromMin: number; toMin: number }[];
   /** Safety stops: a minute or more at 2.5–6.5 m after the deepest point (as the analysis counts them). */
-  safetyStops: { fromMin: number; toMin: number }[];
+  /** Time held at 2.5–6.5 m on the way up; `deco`: the computer asked for a stop then. */
+  safetyStops: { fromMin: number; toMin: number; deco: boolean }[];
   source: DiveRecord["source"];
   importedAt: string;
   /** The rule changes that re-scored this dive since it was imported (ruleChanges.ts). */
@@ -249,7 +251,7 @@ export function diveView(records: DiveRecord[], id: string, lang: Lang = "en"): 
     const ends = stopFrom !== null && (!inBand || i === profile.length - 1);
     if (!ends) return;
     const toMin = inBand ? p.tMin : profile[i - 1].tMin;
-    if (toMin - stopFrom! >= 1) safetyStops.push({ fromMin: stopFrom!, toMin });
+    if (toMin - stopFrom! >= 1) safetyStops.push({ fromMin: stopFrom!, toMin, deco: profile.some((x) => x.ceilingM !== null && x.ceilingM > 0 && x.tMin >= stopFrom! && x.tMin <= toMin) });
     stopFrom = null;
   });
 

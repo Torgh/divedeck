@@ -27,7 +27,8 @@ import { useUnits } from "@/components/Units";
 import { useSettings } from "@/components/useSettings";
 import { autoDebrief } from "@/lib/autoDebrief";
 import { diveText } from "@/lib/claudeText";
-import { computerName, formatDate } from "@/lib/format";
+import { computerName, formatDate, localTime } from "@/lib/format";
+import { rich } from "@/lib/i18n/rich";
 import { BIN_DAYS, HISTORY_KEEP } from "@/lib/record";
 import type { Key } from "@/lib/i18n";
 import { useLang, useT } from "@/lib/i18n/useLang";
@@ -74,12 +75,14 @@ function Debrief({ data, onSaved }: { data: Data; onSaved: () => void }) {
         <>
           <ScoreNote data={data} />
           <FoldedMarkdown key={data.review.savedAt} markdown={data.review.markdown} />
-          <p className="muted">{t("common.savedOn", { date: formatDate(data.review.savedAt.slice(0, 19), true, lang) })}</p>
+          <p className="muted">{t("common.savedOn", { date: formatDate(localTime(data.review.savedAt), true, lang) })}</p>
         </>
       ) : (
         <p className="muted">{t("dive.noDebrief")}</p>
       )}
-      {provider?.usesApi ? (
+      {provider?.usesApi && !provider.key ? (
+        <p className="notice">{rich(t("companion.addKey", { name: provider.name }), { a: (s) => <Link href="/settings#companion">{s}</Link> })}</p>
+      ) : provider?.usesApi ? (
         <div className="row">
           <button className="button" disabled={busy} onClick={ask}>
             {busy ? t("dive.debriefing") : data.review ? t("dive.newDebrief") : t("dive.getDebrief")}
@@ -106,7 +109,7 @@ function PhoneDebrief({ data }: { data: Data }) {
         <>
           <ScoreNote data={data} />
           <FoldedMarkdown key={data.review.savedAt} markdown={data.review.markdown} />
-          <p className="muted">{t("common.savedOn", { date: formatDate(data.review.savedAt.slice(0, 19), true, lang) })}</p>
+          <p className="muted">{t("common.savedOn", { date: formatDate(localTime(data.review.savedAt), true, lang) })}</p>
         </>
       ) : (
         <>

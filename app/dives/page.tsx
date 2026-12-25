@@ -115,7 +115,7 @@ export default function DiveLog() {
       ) : (
         <>
           <DiveList log={data} />
-          <p className="muted" style={{ fontSize: "0.85rem" }}>
+          <p className="muted" style={{ fontSize: "0.85rem", overflowWrap: "anywhere" }}>
             {t("log.count", { n: data.dives.length })}
             {!onPhone() && ` · ${data.dataFolder}`}
           </p>

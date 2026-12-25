@@ -58,6 +58,12 @@ export interface GasPlan {
 const roundUp10 = (bar: number) => Math.ceil(bar / 10) * 10;
 const ata = (depthM: number) => ambientBar(depthM) / SURFACE_BAR;
 
+/** A ppO2 to show, bar: two decimals, or a third when it is over a limit that two would round it to ("1.6 is over 1.6"). */
+export function ppo2Figure(ppo2: number): number {
+  const shown = pyRound(ppo2, 2);
+  return [PPO2_WORK_LIMIT, PPO2_DECO_LIMIT].some((limit) => ppo2 > limit && shown <= limit) ? Math.ceil(ppo2 * 1000) / 1000 : shown;
+}
+
 export function planGas(input: GasPlanInput): GasPlan {
   const depth = Math.max(0, input.depthM);
   const o2 = input.o2 ?? 0.21;
@@ -96,7 +102,7 @@ export function planGas(input: GasPlanInput): GasPlan {
     thirdsTurnBar: thirds,
     atDepthLMin: pyRound(atDepth, 1),
     minutesAtDepth: minutes,
-    ppo2: pyRound(ppo2, 2),
+    ppo2: ppo2Figure(ppo2),
     mod14M: pyRound(Math.max(0, (PPO2_WORK_LIMIT / o2 - SURFACE_BAR) * 10), 1),
     mod16M: pyRound(Math.max(0, (PPO2_DECO_LIMIT / o2 - SURFACE_BAR) * 10), 1),
     endM: pyRound(end, 1),

@@ -571,12 +571,15 @@ export const isProblem = (f: { severity: Severity }) => f.severity === "critical
 
 /** How many of the latest dives are searched for problems that come back: the same on every screen. */
 export const RECURRING_DIVES = 10;
+/** A problem none of this many latest dives had is behind the diver: it isn't said to come back. */
+export const STILL_DIVES = 3;
 
 /**
  * Plain-language progress notes from the whole dive log, in chronological order. Recurring problems are
- * counted over the last `recentDives` (6 in the Python version, which the golden files hold).
+ * counted over the last `recentDives` (6 in the Python version, which the golden files hold), and only
+ * when one of the last `stillDives` had them (the Python version didn't look).
  */
-export function progressInsights(history: HistoryEntry[], lang: Lang = "en", recentDives = 6): Finding[] {
+export function progressInsights(history: HistoryEntry[], lang: Lang = "en", recentDives = 6, stillDives = recentDives): Finding[] {
   const t = (key: Key, params?: Params) => translate(lang, key, params);
   const out: Finding[] = [];
   if (forTrends(history).length < 3) return [{ severity: "info", title: t("progress.notEnough.title"), detail: t("progress.notEnough.detail") }];
@@ -600,8 +603,9 @@ export function progressInsights(history: HistoryEntry[], lang: Lang = "en", rec
   const good = new Set(GOOD_FINDINGS.map((key) => t(`finding.${key}.title`)));
   const recurring = new Map<string, number>();
   for (const h of window) for (const title of h.findingTitles ?? []) recurring.set(title, (recurring.get(title) ?? 0) + 1);
+  const still = new Set(window.slice(-stillDives).flatMap((h) => h.findingTitles ?? []));
   for (const [title, count] of [...recurring].sort((a, b) => b[1] - a[1])) {
-    if (count >= 3 && !good.has(title)) {
+    if (count >= 3 && still.has(title) && !good.has(title)) {
       out.push({
         severity: "warning",
         title: t("progress.recurring.title", { title }),

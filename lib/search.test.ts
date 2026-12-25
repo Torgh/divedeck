@@ -45,6 +45,8 @@ describe("errors in the diver's words", () => {
       expect(errorText(m, "pl")).not.toBe(m);
       expect(errorText(m, "en")).not.toMatch(/XML|<|350 m\.$/);
     }
+    expect(errorText("Couldn't find Hel or Bałtyk on the map. Add the town or region as the dive's location.", "pl")).toContain("Hel or Bałtyk");
+    expect(errorText("No API key for Claude API key (Anthropic). Add one in Settings or set ANTHROPIC_API_KEY.", "pl")).toContain("Claude API key (Anthropic)");
     expect(errorText('Can\'t read the gas "nitroxx". Write it like air', "pl")).toContain("nitroxx");
     expect(errorText("There is a dive at that time already: #12.", "es")).toContain("#12");
     expect(errorText("Something new", "pl")).toBe("Something new");

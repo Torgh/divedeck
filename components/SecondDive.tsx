@@ -154,7 +154,7 @@ export function SecondDive({
                   <li key={p} className={STOP.has(p) ? "stop" : undefined}>
                     {p === "deeper" || p === "shortInterval" || p === "gasTooShort" || p === "cnsHigh" || p === "cnsUnsafe"
                       ? t(`second.problem.${p}`, { min: plan.gas.minutesAtDepth, cns: n(Math.max(plan.cnsAfterFirst, plan.cnsAfterSecond)) })
-                      : t(`plan.problem.${p}`, { ppo2: n(plan.gas.ppo2, 2), depth: show("depth", num("depth")), start: show("pressure", num("start")), rb: show("pressure", plan.gas.rockBottomBar), end: show("depth", plan.gas.endM, 0) })}
+                      : t(`plan.problem.${p}`, { ppo2: n(plan.gas.ppo2, 3), depth: show("depth", num("depth")), start: show("pressure", num("start")), rb: show("pressure", plan.gas.rockBottomBar), end: show("depth", plan.gas.endM, 0) })}
                   </li>
                 ))}
               </ul>

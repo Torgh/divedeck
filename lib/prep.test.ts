@@ -69,7 +69,7 @@ describe("prepareDive", () => {
       rmvLMin: 19.3,
       rmvDives: 9,
       consumptionAtMaxDepthLMin: 95.5,
-      ppo2AtMaxDepth: 1.6,
+      ppo2AtMaxDepth: 1.605,
       modM: 33.8,
       bestNitroxPercent: 27,
       endM: null,
@@ -91,9 +91,10 @@ describe("prepareDive", () => {
     // No depth: no plan.
     expect(prepareDive(records, {}, TODAY).gasPlan).toMatchObject({ rockBottomBar: null, thirdsTurnBar: null, minutesAtDepth: null });
     expect(prepareDive([], { maxDepthM: 18 }, TODAY).gasPlan).toMatchObject({ tankL: null, startBar: null, tankFrom: null });
-    expect(prep.recurringIssues[0]).toEqual({ title: "Ascent faster than recommended", severity: "warning", dives: 3, of: 9 });
-    // 1.604 bar rounds to 1.6 but is over the limit.
-    expect(prep.notes[0]).toMatch(/^ppO2 1.6 bar at 40 m is over 1.6 bar: this gas is not safe/);
+    // Fast ascents were in 3 of the 9, but in none of the last three: behind the diver.
+    expect(prep.recurringIssues.map((r) => r.title)).not.toContain("Ascent faster than recommended");
+    // 1.604 bar would round to 1.6, the limit it is over.
+    expect(prep.notes[0]).toMatch(/^ppO2 1\.605 bar at 40 m is over 1.6 bar: this gas is not safe/);
     expect(prep.notes).toContain(`233 days since the last logged dive: worth a refresher or an easy check-out dive first.`);
     expect(prep.notes.some((n) => n.startsWith("2 dives in this outing"))).toBe(true);
   });

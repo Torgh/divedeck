@@ -10,7 +10,7 @@ import { Icon } from "@/components/Icons";
 import { siteFacts } from "@/components/TripSites";
 import { useUnits } from "@/components/Units";
 import { api } from "@/components/useLive";
-import { formatDate, formatDateRange, formatNumber, formatTripWhen } from "@/lib/format";
+import { formatDate, formatDateRange, formatNumber, formatTripWhen, localTime } from "@/lib/format";
 import { LOCALE, type Lang, type T } from "@/lib/i18n";
 import { rich } from "@/lib/i18n/rich";
 import { useLang, useT } from "@/lib/i18n/useLang";
@@ -90,7 +90,7 @@ function Facts({ card }: { card: TripCardView }) {
       </div>
       <div className="tile">
         <div className="label">{t("prep.ui.ppo2AtMax")}</div>
-        <div className="value">{formatNumber(g.ppo2AtMaxDepth, 2, "bar", lang)}</div>
+        <div className="value">{formatNumber(g.ppo2AtMaxDepth, 3, "bar", lang)}</div>
         <div className="note">
           {g.modM !== null
             ? `MOD ${show("depth", g.modM)}`
@@ -238,7 +238,7 @@ function DayCard({ card, sites, open, edit }: { card: TripCardView; sites: TripS
             {card.prep ? (
               <div className="review">
                 <ReactMarkdown remarkPlugins={[remarkGfm]}>{card.prep.markdown}</ReactMarkdown>
-                <p className="muted">{t("common.savedOn", { date: formatDate(card.prep.savedAt.slice(0, 19), true, lang) })}</p>
+                <p className="muted">{t("common.savedOn", { date: formatDate(localTime(card.prep.savedAt), true, lang) })}</p>
               </div>
             ) : (
               <p className="muted">{t("prep.ui.notYet")}</p>
