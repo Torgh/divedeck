@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { fingerprint } from "./dive";
 import { prepareDive } from "./prep";
-import { type DiveRecord, RECORD_FORMAT } from "./record";
+import { chronological, type DiveRecord, RECORD_FORMAT } from "./record";
 import { parseUddf } from "./uddf";
 import { diveView, logView, sparkline } from "./views";
 
@@ -73,6 +73,13 @@ describe("diveView", () => {
     expect(rocket.fastAscents.every((a) => a.toMin > a.fromMin)).toBe(true);
   });
 
+  it("tells a stop the computer asked for from a safety stop", () => {
+    const views = sample.map((r) => diveView(sample, r.id)!);
+    const deco = views.filter((v) => v.profile.some((p) => p.ceilingM));
+    expect(deco.some((v) => v.safetyStops.some((x) => x.deco))).toBe(true);
+    expect(views.filter((v) => !deco.includes(v)).flatMap((v) => v.safetyStops).some((x) => x.deco)).toBe(false);
+  });
+
   it("marks safety stops of a minute or more, as the analysis counts them", () => {
     for (const record of sample) {
       const view = diveView(sample, record.id)!;
@@ -87,8 +94,10 @@ describe("diveView", () => {
 
 describe("problems that come back", () => {
   it("are counted alike on the dashboard and in the plan", () => {
-    const recurring = prepareDive(sample, {}, new Date("2027-01-01T00:00:00Z")).recurringIssues;
-    const notes = logView(sample).insights.filter((f) => f.title.startsWith("Recurring issue: "));
+    // The first dives, while the problems still were there.
+    const spring = chronological(sample).slice(0, 4);
+    const recurring = prepareDive(spring, {}, new Date("2027-01-01T00:00:00Z")).recurringIssues;
+    const notes = logView(spring).insights.filter((f) => f.title.startsWith("Recurring issue: "));
     expect(notes.length).toBeGreaterThan(0);
     for (const note of notes) {
       const same = recurring.find((r) => note.title === `Recurring issue: ${r.title}`);

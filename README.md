@@ -95,7 +95,7 @@ gas plan can all be read and changed there, and both sides are merged.
   clearly too heavy) and the water, with what this dive says against the set's estimate. An odd dive
   (borrowed kit, a floating camera) can be kept from correcting the estimate.
 - **Conditions:** *Get the weather for this dive* looks up the air, wind, waves and water temperature
-  at the dive's place and hour on Open-Meteo (free, no key; only the place and date are sent).
+  at the dive's place (first where you put its site on the map) and hour on Open-Meteo (free, no key; only the place and date are sent).
 - **Memories:** marine life seen (species seen before suggested with one tap) and links to the dive's
   photos or videos; the files stay where they are.
 - **On a trip:** when you may fly (DAN: 12 h after one no-stop dive, 18 h after several dives or
@@ -139,7 +139,8 @@ changes old dives, the dive and the dashboard say why.
 - **To sort out:** the tank size, gas or site your dives miss, one value saved for all of them at once.
   Dives without a debrief are listed apart: a suggestion, not something missing.
 - **Progress charts** (RMV, peak ascent rate, safety stop, score) with their direction, e.g.
-  *improving · 22.5 → 16.7 L/min*, and the problems that keep coming back.
+  *improving · 22.5 → 16.7 L/min*, and the problems that keep coming back (once the last three dives
+  are free of one, it is no longer named).
 - **Goals:** the habits recent debriefs asked for (slow ascents, the last 3 m, the safety stop) and
   the dives since that kept them; three in a row make it a habit.
 - **Your first dives:** until there are three, the latest dive's breathing, ascent rate and safety

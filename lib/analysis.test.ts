@@ -113,6 +113,10 @@ describe("progress", () => {
     const [scoreNote, recurring] = progressInsights(history);
     expect(scoreNote.detail).toBe("Average went from 100 to 75 (-25.0%) across 4 logged dives.");
     expect(recurring.title).toBe("Recurring issue: Sawtooth profile");
+    // Not said to come back once the latest dives are clean.
+    const clean = [...history, ...[1, 2, 3].map(() => ({ score: 90, findingTitles: [] }))];
+    expect(progressInsights(clean, "en", 10).some((f) => f.title.startsWith("Recurring"))).toBe(true);
+    expect(progressInsights(clean, "en", 10, 3).some((f) => f.title.startsWith("Recurring"))).toBe(false);
   });
 
   it("calls a log without changes consistent", () => {

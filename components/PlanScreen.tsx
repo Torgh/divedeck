@@ -259,7 +259,7 @@ function Plan({ records, kit, now, trips = [] }: Props) {
                 )}
                 {shown.map((p) => (
                   <li key={p} className={STOP.has(p) ? "stop" : undefined}>
-                    {t(`plan.problem.${p}`, { ppo2: n(plan.ppo2, 2), depth: show("depth", depthM), start: show("pressure", startBar), rb: show("pressure", plan.rockBottomBar), end: show("depth", plan.endM, 0) })}
+                    {t(`plan.problem.${p}`, { ppo2: n(plan.ppo2, 3), depth: show("depth", depthM), start: show("pressure", startBar), rb: show("pressure", plan.rockBottomBar), end: show("depth", plan.endM, 0) })}
                   </li>
                 ))}
               </ul>
@@ -377,7 +377,7 @@ function Plan({ records, kit, now, trips = [] }: Props) {
                 <h3 id="oxygen-h">{t("plan.oxygen")}</h3>
                 <div className="kv">
                   <span>{t("plan.ppo2", { depth: show("depth", depthM) })}</span>
-                  <strong className={shown.includes("ppo2Unsafe") ? "critical" : shown.includes("ppo2High") ? "warn" : ""}>{n(plan.ppo2, 2)}</strong>
+                  <strong className={shown.includes("ppo2Unsafe") ? "critical" : shown.includes("ppo2High") ? "warn" : ""}>{n(plan.ppo2, 3)}</strong>
                 </div>
                 <div className="kv">
                   <span>{t("plan.mod")}</span>

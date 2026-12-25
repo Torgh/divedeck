@@ -172,7 +172,7 @@ describe.skipIf(!bun)("MCP server", () => {
     const prep = await json("prepare_dive", { site: "Koparki", max_depth_m: 40, gas: "EAN32", dives: 2, date: "2027-05-10" });
     expect(prep.experience).toMatchObject({ dives: 10, deepest_m: 52, deeper_than_ever: false });
     expect(prep.at_this_site.map((d: { site: string }) => d.site)).toEqual(["Koparki", "Koparki"]);
-    expect(prep.gas_plan).toMatchObject({ ppo2_at_max_depth: 1.6, mod_m: 33.8, best_nitrox_percent: 27 });
+    expect(prep.gas_plan).toMatchObject({ ppo2_at_max_depth: 1.605, mod_m: 33.8, best_nitrox_percent: 27 });
     expect(prep.notes[0]).toContain("not safe at that depth");
     expect((await call("prepare_dive", { date: "10.05.2027" })).isError).toBe(true);
   });

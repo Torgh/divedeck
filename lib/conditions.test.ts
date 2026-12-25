@@ -7,6 +7,7 @@ import { manualDive } from "./manualDive";
 import { TRIP_FORMAT, type TripDive, type TripPlan } from "./trip";
 import { fillConditions } from "./server/conditionsSource";
 import { DiveStore } from "./server/diveStore";
+import { KitStore } from "./server/kitStore";
 import { clearSiteCache } from "./server/siteSources";
 import { TripStore } from "./server/tripStore";
 import { isolateEnv, restoreEnv } from "../test-env";
@@ -77,6 +78,19 @@ describe("looking them up", () => {
     expect(asked).toEqual(["geocoding-api.open-meteo.com", "geocoding-api.open-meteo.com", "archive-api.open-meteo.com", "marine-api.open-meteo.com"]);
     expect(c).toMatchObject({ place: "Mszczonów, Poland", airTempC: 17.1, waveM: null });
     expect((await store.get("c".repeat(24)))?.details.conditions?.windKmh).toBe(15);
+  });
+
+  it("takes the place the diver put the site at on the map, without asking for one", async () => {
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      asked.push(new URL(url).hostname);
+      return Response.json(url.includes("marine") ? {} : WEATHER);
+    });
+    await new KitStore().update({ sitePositions: [{ name: "Zakrzówek", lat: 50.04, lng: 19.91 }] });
+    const store = new DiveStore();
+    await store.addManual(dive({ site: "zakrzówek", location: "Kraków, Poland" }));
+    expect(await fillConditions("c".repeat(24), "2026-12-13", store, new TripStore())).toMatchObject({ place: "Zakrzówek", lat: 50.04, lng: 19.91 });
+    expect(asked).toEqual(["archive-api.open-meteo.com", "marine-api.open-meteo.com"]);
   });
 
   it("says what to fill in when the dive can't be placed or dated", async () => {

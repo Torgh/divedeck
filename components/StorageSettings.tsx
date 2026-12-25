@@ -73,7 +73,7 @@ export function StorageSettings() {
       <label className="row" style={{ gap: "0.5rem" }}>
         <input type="radio" name="storage" checked={view.active === "local"} disabled={busy} onChange={() => choose("local")} />
         <span>
-          {t("storage.thisPc")} <span className="muted">· {view.local.folder}</span>
+          {t("storage.thisPc")} <span className="muted" style={{ overflowWrap: "anywhere" }}>· {view.local.folder}</span>
         </span>
       </label>
 
@@ -82,7 +82,7 @@ export function StorageSettings() {
           <input type="radio" name="storage" checked={view.active === "onedrive"} disabled={busy || !view.onedrive.folder} onChange={() => choose("onedrive")} />
           <span>
             OneDrive{" "}
-            <span className="muted">
+            <span className="muted" style={{ overflowWrap: "anywhere" }}>
               · {view.onedrive.folder ? t("storage.oneDriveFound", { folder: view.onedrive.folder }) : t("storage.oneDriveMissing")}
             </span>
           </span>

@@ -10,7 +10,6 @@ type Answer<T> = { data: T } | { error: string };
 type VersionListener = (version: string) => void;
 
 const versionListeners = new Set<VersionListener>();
-let source: EventSource | null = null;
 let phoneChanges = 0;
 
 /**
@@ -32,23 +31,56 @@ export function latestOnly() {
   };
 }
 
+/**
+ * Keeps `open()`'s connection only while it is wanted and the page is on screen. A browser allows six
+ * connections to one address, all its tabs together: held by hidden tabs, the seventh would never load.
+ * The server says the log's version on connecting, so a page shown again learns what it missed.
+ */
+export function whileShown(open: () => { close(): void }, page: Pick<Document, "visibilityState" | "addEventListener" | "removeEventListener">) {
+  let connection: { close(): void } | null = null;
+  const follow = () => {
+    if (page.visibilityState === "visible") connection ??= open();
+    else drop();
+  };
+  const drop = () => {
+    connection?.close();
+    connection = null;
+  };
+  return {
+    start() {
+      page.addEventListener("visibilitychange", follow);
+      follow();
+    },
+    stop() {
+      page.removeEventListener("visibilitychange", follow);
+      drop();
+    },
+  };
+}
+
+let events: ReturnType<typeof whileShown> | null = null;
+
 /** One connection to /api/events for the page, however many parts of it are live. */
 function onVersion(listener: VersionListener): () => void {
   // The phone has no server to listen to: every change there is a new version.
   const phone = onPhone();
   if (phone) return phone.subscribe(() => listener(`phone-${++phoneChanges}`));
   versionListeners.add(listener);
-  if (!source) {
-    source = new EventSource("/api/events");
-    source.addEventListener("version", (e) => {
-      for (const l of versionListeners) l((e as MessageEvent<string>).data);
-    });
+  if (!events) {
+    events = whileShown(() => {
+      const source = new EventSource("/api/events");
+      source.addEventListener("version", (e) => {
+        for (const l of versionListeners) l((e as MessageEvent<string>).data);
+      });
+      return source;
+    }, document);
+    events.start();
   }
   return () => {
     versionListeners.delete(listener);
     if (!versionListeners.size) {
-      source?.close();
-      source = null;
+      events?.stop();
+      events = null;
     }
   };
 }

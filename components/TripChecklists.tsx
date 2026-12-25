@@ -1,5 +1,5 @@
 import { type DocumentStatus, type PackingLine, packingKey, type TravelDocument, type TripEmergency } from "@/lib/beforeTrip";
-import { formatDate } from "@/lib/format";
+import { formatDate, localTime } from "@/lib/format";
 import type { Key } from "@/lib/i18n";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import type { ReactNode } from "react";
@@ -97,7 +97,7 @@ export function EmergencyCard({ emergency: e }: { emergency: TripEmergency | nul
             <>
               <dt>{t("before.source")}</dt>
               <dd className="muted">
-                {e.source} · {formatDate(e.savedAt.slice(0, 10), false, lang)}
+                {e.source} · {formatDate(localTime(e.savedAt), false, lang)}
               </dd>
             </>
           )}

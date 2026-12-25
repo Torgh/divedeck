@@ -7,7 +7,7 @@ import type { TripEdit } from "@/components/TripPrep";
 import { useUnits } from "@/components/Units";
 import { api } from "@/components/useLive";
 import { onPhone } from "@/components/phone";
-import { formatDate } from "@/lib/format";
+import { formatDate, localTime } from "@/lib/format";
 import type { T } from "@/lib/i18n";
 import { rich } from "@/lib/i18n/rich";
 import { useLang, useT } from "@/lib/i18n/useLang";
@@ -112,7 +112,7 @@ function ChosenSite({ site, busy, onUndo }: { site: TripSite; busy: boolean; onU
       {site.profile ? (
         <div className="review">
           <FoldedMarkdown markdown={site.profile.markdown} />
-          <p className="muted">{t("sites.researched", { date: formatDate(site.profile.savedAt.slice(0, 19), true, lang) })}</p>
+          <p className="muted">{t("sites.researched", { date: formatDate(localTime(site.profile.savedAt), true, lang) })}</p>
         </div>
       ) : (
         <p className="muted" style={{ margin: 0 }}>
@@ -186,7 +186,7 @@ export function TripSites({ trip, shop, sites, notes, edit }: { trip: string; sh
             {t("sites.weighed")}
           </h3>
           <FoldedMarkdown markdown={notes.markdown} />
-          <p className="muted">{t("common.savedOn", { date: formatDate(notes.savedAt.slice(0, 19), true, lang) })}</p>
+          <p className="muted">{t("common.savedOn", { date: formatDate(localTime(notes.savedAt), true, lang) })}</p>
         </section>
       )}
 
