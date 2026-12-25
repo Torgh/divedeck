@@ -1,7 +1,7 @@
 import { useUnits } from "@/components/Units";
 import { type GearSet, type Water, WATERS } from "@/lib/kit";
 import { useT } from "@/lib/i18n/useLang";
-import { MODEL_OFF_KG, type WeightingEstimate } from "@/lib/weighting";
+import { correctionAsBuoyancy, MODEL_OFF_KG, type WeightingEstimate } from "@/lib/weighting";
 
 /** From this far off on average, the model alone is not worth much: say so, and what would help. */
 
@@ -25,6 +25,8 @@ export function ResultCard({
   const total = estimate.parts.reduce((s, p) => s + p.kg, 0);
   const c = estimate.confidence;
   const offset = estimate.calibration?.offsetKg ?? 0;
+  // As the balance beside it shows it, so one correction isn't two numbers.
+  const correction = correctionAsBuoyancy(estimate) ?? 0;
   // Only for the set's own tank: a rental is for one trip, not what the set usually takes.
   const canSetUsual =
     !!onSetUsual && estimate.leadKg !== null && !estimate.rentalTank && (set.ballastKg !== estimate.leadKg || (set.water !== undefined && set.water !== estimate.water));
@@ -75,7 +77,7 @@ export function ResultCard({
           : estimate.calibration
             ? t("gear.result.corrected", {
                 n: estimate.calibration.dives,
-                offset: `${offset > 0 ? "+" : ""}${show("weight", offset)}`,
+                offset: `${correction > 0 ? "+" : ""}${show("weight", correction)}`,
               })
             : total < 0
               ? `${t("gear.result.sinks", { kg: show("weight", -total) })}${hasTank ? "" : ` ${t("gear.result.tankDecides")}`}`
@@ -83,7 +85,7 @@ export function ResultCard({
       </p>
       {Math.abs(offset) >= MODEL_OFF_KG && (
         <p className="secondary" style={{ margin: 0, fontSize: "0.9rem" }}>
-          {t("gear.result.modelOff", { kg: show("weight", Math.abs(offset)) })}
+          {t("gear.result.modelOff", { kg: show("weight", Math.abs(correction)) })}
         </p>
       )}
       <div className="stack" style={{ gap: "0.35rem" }}>

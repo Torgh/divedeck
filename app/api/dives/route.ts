@@ -1,3 +1,4 @@
+import { fillInManual } from "@/lib/diveDefaults";
 import { drillsToPractise } from "@/lib/drills";
 import { z } from "zod";
 import { manualDive, refuseFuture, sameTimeDive } from "@/lib/manualDive";
@@ -10,6 +11,7 @@ import { kitReminders } from "@/lib/kitReminders";
 import { clockFindings } from "@/lib/clockCheck";
 import { localNow } from "@/lib/onTrip";
 import { KitStore } from "@/lib/server/kitStore";
+import { TripStore } from "@/lib/server/tripStore";
 
 export const GET = handle(async (req) => {
   assertLocal(req);
@@ -48,13 +50,14 @@ export const POST = handle(async (req) => {
   const { gas: gasText, anyway, ...input } = await readBody(req, manual);
   const gas = gasText?.trim() ? parseGas(gasText) : undefined;
   if (gas === null) throw new HttpError(400, `Can't read the gas "${gasText}". Write it like air, EAN32 or Tx 18/45.`);
-  if (input.gearSetId && !(await new KitStore().get()).sets.some((s) => s.id === input.gearSetId)) throw new HttpError(400, `No gear set with id "${input.gearSetId}". Make it on the Gear page first.`);
+  const kit = await new KitStore().get();
+  if (input.gearSetId && !kit.sets.some((s) => s.id === input.gearSetId)) throw new HttpError(400, `No gear set with id "${input.gearSetId}". Make it on the Gear page first.`);
   const store = new DiveStore();
   const at = new Date().toISOString();
   refuseFuture(input.start, at);
   const made = manualDive({ ...input, ...(gas ? { gas } : {}) }, at);
   const same = anyway ? null : sameTimeDive(await store.list(), input);
   if (same !== null) throw new HttpError(409, `There is a dive at that time already: #${same}.`);
-  const record = await store.addManual(made);
+  const record = await store.addManual(fillInManual(made, kit, await new TripStore(store.backend).list()));
   return { id: record.id };
 });

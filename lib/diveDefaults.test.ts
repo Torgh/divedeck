@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Dive } from "./dive";
-import { newDiveDetails, siteSuggestions } from "./diveDefaults";
+import { fillInManual, newDiveDetails, siteSuggestions } from "./diveDefaults";
 import { emptyKit, type Kit, updateKit } from "./kit";
 import { manualDive } from "./manualDive";
 import { TRIP_FORMAT, type TripDive, type TripPlan } from "./trip";
@@ -54,6 +54,25 @@ describe("what a new dive is given", () => {
     // The computer's site wins; no date, no card.
     expect(newDiveDetails(dive({ site: "Mine" }), emptyKit(), plans)).toEqual({});
     expect(newDiveDetails(dive({ start: null }), emptyKit(), plans)).toEqual({});
+  });
+
+  it("the set and the water chosen for the trip the dive is on, by its dates or a card", () => {
+    const egypt = { ...trip([]), startDate: "2027-03-01", endDate: "2027-03-08", gearSetId: "cold", water: "salt" as const };
+    expect(newDiveDetails(dive(), kit, [egypt])).toEqual({ gearSetId: "cold", water: "salt" });
+    expect(newDiveDetails(dive({ start: "2027-03-09T09:00:00" }), kit, [egypt])).toEqual({ gearSetId: "warm-water", tankVolumeL: 12 });
+    // The kit knows the site's water: the dive goes on following it.
+    const known = updateKit(kit, { sites: [{ name: "Lake", water: "fresh" }] }, AT);
+    expect(newDiveDetails(dive({ site: "Lake" }), known, [egypt])).toEqual({ gearSetId: "cold" });
+    // A set deleted since: back to the one for new dives.
+    expect(newDiveDetails(dive(), kit, [{ ...egypt, gearSetId: "gone", water: undefined }])).toMatchObject({ gearSetId: "warm-water" });
+  });
+
+  it("a dive logged by hand gets the same, and what was typed wins", () => {
+    const by = (over: object) => fillInManual(manualDive({ start: "2027-03-02T09:00", maxDepthM: 20, durationMin: 50, ...over }, AT), kit, [trip([card("2027-03-02", "Abu Nuhas", "EAN32")])]).details;
+    expect(by({})).toEqual({ gearSetId: "warm-water", tankVolumeL: 12, site: "Abu Nuhas", location: "Hurghada", gas: { o2: 0.32, he: 0 } });
+    expect(by({ site: "House reef", tankVolumeL: 15 })).toEqual({ gearSetId: "warm-water", tankVolumeL: 15, site: "House reef" });
+    // Another set: its tank, not the usual one's.
+    expect(by({ site: "House reef", gearSetId: "cold" })).toEqual({ gearSetId: "cold", site: "House reef" });
   });
 
   it("suggests the day's cards first, then the log's sites", () => {

@@ -82,8 +82,8 @@ gas plan can all be read and changed there, and both sides are merged.
 
 ### After a dive
 
-- **Less to fill in:** a gear set marked *Use for new dives* goes on each new dive with its tank's
-  volume, so gas consumption works at once. A dive on a day a trip planned one site gets that site, the
+- **Less to fill in:** a gear set marked *Use for new dives* (or the one chosen for the trip) goes on
+  each new dive, imported or added by hand, with its tank's volume, so gas consumption works at once. A dive on a day a trip planned one site gets that site, the
   trip's place and the planned gas. *Copy from #…* fills the empty buddy, set, lead and dive
   centre from the dive before, and going to the next dive keeps the tab you are on.
 - **How it went,** a tap each: cold / fine / warm, the current, visibility, ear trouble, seasickness,
@@ -182,7 +182,8 @@ Without AI, on the PC and offline on the phone (*Plan*):
 - **What your log says** about the dive: deeper than ever, a long break, narcosis on air, problems
   that keep coming back.
 - **From your trips:** with a trip coming, it starts from its next dive card (site, depth, gas) and
-  offers the next few to pick from; without one, from your last dive. The tank is your gear set's (else
+  the set and water chosen for the trip, and offers the next few to pick from; without one, from your
+  last dive. The tank is your gear set's (else
   the last one logged) at 200 bar, the same as in the trips' gas plans.
 - **Before the dive:** a checklist with the set's gear, the lead in the site's water (said so when the
   water isn't known and salt water is taken), the gas, the agreed rock bottom and turn, the buddy check
@@ -220,7 +221,8 @@ cards.
   dot shows where something is still to sort out.
 - **Ready to go:** the companion's and your own to-dos, documents checked against the trip's
   last day, gear service due before it ends,
-  each suit against the water temperature (from how it felt before), a packing list from your set
+  each suit against the water temperature (from how it felt before), a packing list from the set
+  you take (chosen on *Packing*, with the water there, which the lead in *Plan* then goes by)
   plus what the cards ask for (SMB, torch, nitrox card), and an emergency card (nearest chamber,
   DAN's line, local number) researched by your companion. All of it is on the phone, offline.
 

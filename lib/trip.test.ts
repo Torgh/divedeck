@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addTodo, chooseSites, mergeTripPlan, proposeSites, removeTodo, saveSiteProfile, setCardSite, setTodoDone, siteForCard, siteSlug, TripInputError, tripFileName, type TripPlanInput, upcomingTripDives } from "./trip";
+import { addTodo, chooseSites, mergeTripPlan, setTripGear, proposeSites, removeTodo, saveSiteProfile, setCardSite, setTodoDone, siteForCard, siteSlug, TripInputError, tripFileName, type TripPlanInput, upcomingTripDives } from "./trip";
 
 const input = (over: Partial<TripPlanInput> = {}): TripPlanInput => ({
   id: "malta-27",
@@ -282,6 +282,20 @@ describe("to-dos", () => {
     expect(() => addTodo(p, "x", "zz", "T")).toThrow("no dive card zz");
     expect(() => mergeTripPlan(undefined, input({ todos: [{ text: "" }] }), "T")).toThrow("needs a text");
     expect(() => mergeTripPlan(undefined, input({ todos: [{ text: "x".repeat(301) }] }), "T")).toThrow("one line");
+  });
+});
+
+describe("a trip's gear and water", () => {
+  it("stay when TripDeck's cards are saved again, reach the dives to plan, and can be taken away", () => {
+    const plan = mergeTripPlan(undefined, input(), "T1");
+    setTripGear(plan, { gearSetId: "tropics", water: "salt" });
+    setTripGear(plan, {});
+    const again = mergeTripPlan(plan, input(), "T2");
+    expect(again).toMatchObject({ gearSetId: "tropics", water: "salt" });
+    expect(upcomingTripDives([again], "2027-05-10")[0]).toMatchObject({ gearSetId: "tropics", water: "salt" });
+    setTripGear(again, { gearSetId: null, water: null });
+    expect(again).not.toHaveProperty("gearSetId");
+    expect(again).not.toHaveProperty("water");
   });
 });
 

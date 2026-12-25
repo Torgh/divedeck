@@ -6,6 +6,7 @@
  */
 
 import type { TripEmergency } from "./beforeTrip";
+import type { Water } from "./kit";
 
 export const TRIP_FORMAT = "ai-diving-monitor/trip";
 export const TRIP_VERSION = 1;
@@ -138,6 +139,10 @@ export interface TripPlan {
   siteNotes?: SavedText;
   /** The nearest chamber and emergency lines for the trip's region, researched by the companion. */
   emergency?: TripEmergency;
+  /** The gear set the diver takes: the packing list, the plan and the dives logged on the trip go by it. */
+  gearSetId?: string;
+  /** The kind of water dived there, for sites whose water the kit doesn't name. */
+  water?: Water;
   /** The packing list's lines ticked off, by key ("set:Fins", "boat:smb"; packingKey). */
   packed?: string[];
   /** What is still to sort out before the trip (older files have none). */
@@ -233,6 +238,8 @@ export function mergeTripPlan(saved: TripPlan | undefined, input: TripPlanInput,
   };
   if (saved?.own) plan.own = true;
   if (saved?.emergency) plan.emergency = saved.emergency;
+  if (saved?.gearSetId) plan.gearSetId = saved.gearSetId;
+  if (saved?.water) plan.water = saved.water;
   if (saved?.packed) plan.packed = saved.packed;
   if (saved?.shop) plan.shop = saved.shop;
   if (saved?.sites) plan.sites = saved.sites;
@@ -417,6 +424,19 @@ export function setCardSite(plan: TripPlan, itemId: string, siteId: string | nul
   else delete card.siteId;
 }
 
+/** The gear set and the water of the trip, as the diver chose them; null takes one away, left out it stays. */
+export function setTripGear(plan: TripPlan, choice: { gearSetId?: string | null; water?: Water | null }): void {
+  if (choice.gearSetId) plan.gearSetId = choice.gearSetId;
+  else if (choice.gearSetId === null) delete plan.gearSetId;
+  if (choice.water) plan.water = choice.water;
+  else if (choice.water === null) delete plan.water;
+}
+
+/** The trip a day falls on: by its dates, or by a dive card on that day. */
+export function tripOn(day: string, trips: TripPlan[]): TripPlan | undefined {
+  return trips.find((t) => t.dives.some((d) => d.date === day)) ?? trips.find((t) => t.startDate && t.endDate && t.startDate <= day && day <= t.endDate);
+}
+
 /** A dive card of a trip still to come, for planning it. */
 export interface UpcomingTripDive {
   tripId: string;
@@ -426,6 +446,9 @@ export interface UpcomingTripDive {
   site?: string;
   maxDepthM?: number;
   gas?: string;
+  /** What the diver chose for the trip. */
+  gearSetId?: string;
+  water?: Water;
 }
 
 /** The dive cards dated today or later on the saved trips, the soonest first (by date and start time). */
@@ -434,7 +457,7 @@ export function upcomingTripDives(trips: TripPlan[], today: string, max = 6): Up
     .flatMap((trip) =>
       trip.dives
         .filter((d) => d.date && d.date >= today && (d.site || d.maxDepthM))
-        .map((d) => ({ tripId: trip.id, trip: trip.name, itemId: d.itemId, date: d.date!, site: d.site, maxDepthM: d.maxDepthM, gas: d.gas, time: d.startTime ?? "" })),
+        .map((d) => ({ tripId: trip.id, trip: trip.name, itemId: d.itemId, date: d.date!, site: d.site, maxDepthM: d.maxDepthM, gas: d.gas, gearSetId: trip.gearSetId, water: trip.water, time: d.startTime ?? "" })),
     )
     .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time))
     .slice(0, max)
