@@ -14,13 +14,36 @@
   margin: 0;
 }
 
-/* A toast: on the page's own surface, with its tone's icon and a coloured edge, under the top bar
-   (where it covers no button and nothing being read at the bottom of the screen). */
+/* Held sideways, the menu is at the side and there is no top bar: the page keeps clear of the clock,
+   the camera's cut-out and Android's buttons, and the menu scrolls when it is longer than the screen. */
+@media (min-width: 761px) {
+  .app {
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  }
+  /* What scrolls up passes behind this strip, not behind the clock. */
+  .app::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    height: env(safe-area-inset-top, 0px);
+    background: var(--bg);
+    z-index: 35;
+  }
+  .nav {
+    top: env(safe-area-inset-top, 0px);
+    height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    padding-block: var(--space-3);
+  }
+}
+
+/* A toast: on the page's own surface, with its tone's icon and a coloured edge, over the top bar:
+   under it, it covered the page's title and first buttons. */
 .toast {
   position: fixed;
   left: var(--space-4);
   right: var(--space-4);
-  top: calc(env(safe-area-inset-top, 0px) + 4.25rem);
+  top: calc(env(safe-area-inset-top, 0px) + 0.3rem);
   animation: toast-in 0.18s ease-out;
   z-index: 40;
   max-width: 520px;
@@ -54,6 +77,13 @@
 }
 .toast.warn svg {
   color: var(--warning-text);
+}
+/* No top bar: at the bottom, where there is no tab bar either. */
+@media (min-width: 761px) {
+  .toast {
+    top: auto;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-4));
+  }
 }
 @keyframes toast-in {
   from {

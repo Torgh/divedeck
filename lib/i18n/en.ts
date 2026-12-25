@@ -1603,6 +1603,7 @@ export const en = {
     onlyHereShort: "only on this phone",
     withoutPc: "No DiveDeck on a PC, or it is far away? Start here:",
     addByHand: "Add a dive by hand",
+    samplesRemoved: "The sample dives are out of your log.",
     startedHere: "This log was started on this phone. When you import the PC's file, your dives here join it.",
     send: "Send to PC",
     changesOnPhone: plural({

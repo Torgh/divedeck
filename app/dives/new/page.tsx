@@ -127,7 +127,8 @@ function DiveForm() {
     try {
       const { id } = await api<{ id: string }>("/api/dives", "POST", body);
       forget(DRAFT);
-      router.push(`/dives/${id}`);
+      // In the form's place: going back leads to where it was opened, not to an empty form.
+      router.replace(`/dives/${id}`);
     } catch (err) {
       setFailure((err as Error).message);
       setSameTime(err instanceof ApiError && err.status === 409);

@@ -140,6 +140,16 @@ export async function addPhoneFile(file: PhoneFile): Promise<void> {
   show();
 }
 
+/** Takes files imported here (their dives with them) out of the log again. */
+export async function removePhoneFiles(which: (file: PhoneFile) => boolean): Promise<void> {
+  if (!held) return;
+  const files = held.state.files.filter((f) => !which(f));
+  await keep(() => savePhoneFiles(files));
+  open(held.pc, { ...held.state, files });
+  await keepState();
+  show();
+}
+
 /** The file for the PC with everything that waits (`whole`: with the PC's export too, a copy to restore from); remembered as sent, so its confirmation is recognised. */
 export async function packLog(at: string, whole = false): Promise<string> {
   if (!held) throw new Error("No log on this phone yet.");

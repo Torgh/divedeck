@@ -5,7 +5,7 @@ import { formatDate, localTime } from "@/lib/format";
 import type { DriveState } from "../driveState";
 import { SignInNotice, How } from "./notices";
 
-export function Welcome({ onReconnect, reconnecting, onImport, onByHand, onDrive, onRestore, drive }: { onReconnect?: () => void; reconnecting: boolean; onImport: () => void; onByHand: () => void; onDrive?: () => void; onRestore: () => void; drive: DriveState | null }) {
+export function Welcome({ onReconnect, reconnecting, onImport, onByHand, onSamples, onDrive, onRestore, drive }: { onReconnect?: () => void; reconnecting: boolean; onImport: () => void; onByHand: () => void; onSamples: () => void; onDrive?: () => void; onRestore: () => void; drive: DriveState | null }) {
   const t = useT();
   const lang = useLang();
   const copyAt = !drive?.syncing && drive?.copyAt;
@@ -66,6 +66,12 @@ export function Welcome({ onReconnect, reconnecting, onImport, onByHand, onDrive
           <button type="button" className="link-button" onClick={onByHand}>
             {t("phone.addByHand")}
           </button>
+          {/* Not on a Drive phone: what is loaded there goes to the diver's own log on the PC. */}
+          {!drive && (
+            <button type="button" className="link-button" onClick={onSamples}>
+              {t("start.samples")}
+            </button>
+          )}
         </div>
       </div>
       <div className="welcome-bottom">

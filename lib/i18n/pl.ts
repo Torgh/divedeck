@@ -1781,6 +1781,7 @@ export const pl: Messages = {
     onlyHereShort: "tylko na telefonie",
     withoutPc: "Nie masz DiveDeck na komputerze albo jest daleko? Zacznij tutaj:",
     addByHand: "Dodaj nurkowanie ręcznie",
+    samplesRemoved: "Przykładowe nurkowania usunięte z dziennika.",
     startedHere: "Ten dziennik powstał na tym telefonie. Gdy zaimportujesz plik z komputera, nurkowania stąd do niego dołączą.",
     send: "Wyślij na komputer",
     changesOnPhone: plural({

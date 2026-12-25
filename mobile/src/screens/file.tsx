@@ -19,6 +19,8 @@ export function FileScreen({
   onSend,
   onExport,
   onForget,
+  samples,
+  onRemoveSamples,
 }: {
   log: DiveDeckExport;
   onPhone: number;
@@ -34,6 +36,9 @@ export function FileScreen({
   /** The log for other programs, through the share sheet. */
   onExport: (format: "csv" | "uddf") => void;
   onForget: () => void;
+  /** The sample dives loaded here. */
+  samples: number;
+  onRemoveSamples: () => void;
 }) {
   const t = useT();
   const lang = useLang();
@@ -120,6 +125,16 @@ export function FileScreen({
           )}
         </div>
       </section>
+      {samples > 0 && (
+        <section className="card stack">
+          <p style={{ margin: 0 }}>{t("import.samplesInLog", { n: samples })}</p>
+          <div className="row actions">
+            <button type="button" className="button" onClick={onRemoveSamples}>
+              {t("import.removeSamples")}
+            </button>
+          </div>
+        </section>
+      )}
       <section className="card stack" aria-labelledby="export-h">
         <h2 id="export-h" style={{ margin: 0 }}>
           {t("settings.exportLog")}

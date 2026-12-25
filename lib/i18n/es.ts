@@ -1657,6 +1657,7 @@ export const es: Messages = {
     onlyHereShort: "solo en este móvil",
     withoutPc: "¿No tienes DiveDeck en un PC, o está lejos? Empieza aquí:",
     addByHand: "Añadir una inmersión a mano",
+    samplesRemoved: "Las inmersiones de ejemplo ya no están en tu bitácora.",
     startedHere: "Esta bitácora empezó en este móvil. Cuando importes el archivo del PC, tus inmersiones de aquí se le unirán.",
     send: "Enviar al PC",
     changesOnPhone: plural({
