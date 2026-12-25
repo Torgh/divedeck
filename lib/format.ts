@@ -77,6 +77,8 @@ export function localTime(iso: string): string | null {
  */
 export function computerName(text: string | null): string | null {
   if (!text) return null;
+  // The sample files keep the app's first name: changed, the samples already in a log wouldn't be known as such.
+  if (/^ai-diving-monitor sample/.test(text)) return "DiveDeck sample";
   const words = text
     .replace(/^Shearwater Research\b/i, "Shearwater")
     .replace(/,?\s+(Inc|Ltd|LLC|GmbH|Corp|Oy)\b\.?/gi, "")

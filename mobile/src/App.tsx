@@ -1,5 +1,6 @@
 import { App as NativeApp } from "@capacitor/app";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { CsvPreviewCard } from "@/components/CsvPreview";
 import { Icon } from "@/components/Icons";
 import { Glyph } from "@/components/NavIcons";
 import { UnitsProvider } from "@/components/Units";
@@ -9,6 +10,7 @@ import { formatShortDate, localTime } from "@/lib/format";
 import type { Key } from "@/lib/i18n";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import { exportName, logCsv, logUddf } from "@/lib/logExport";
+import { diveFileKind } from "@/lib/diveFile";
 import { isPhoneDives, phoneDivesFileName, phoneFile } from "@/lib/phoneDives";
 import { type OAuthClient, SignInFailed, type SignInProblem } from "@/lib/driveSignIn";
 import { canReconnect, canSignIn, connectDrive, disconnectDrive, downloadPhoneFile, driveAccount, DriveSignInError, findPhoneCopy, findPhoneFile, forgetPhoneId, isOwnDrive, loadDrive, OtherCopyError, reconnectDrive, uploadFromPhone } from "./drive";
@@ -99,6 +101,8 @@ export function App() {
   // More stays open on the screen it was opened on; going to another closes it.
   const [moreOn, setMoreOn] = useState<string | null>(null);
   const moreOpen = moreOn === address;
+  // A CSV log waiting for a yes, over the screen it was chosen on; leaving that screen lets it go.
+  const [csv, setCsv] = useState<{ file: File; on: string } | null>(null);
   const [units, setUnits] = usePhoneUnits();
   const [boat, setBoat] = useBoatMode();
   const t = useT();
@@ -315,7 +319,7 @@ export function App() {
   const pull = usePullToRefresh(!!drive && !!log, () => void syncRef.current(false));
 
   // One picker for both: the export from the PC (JSON), or a UDDF file from the dive computer's app.
-  async function importFile(file: File) {
+  async function importFile(file: File, accepted = false) {
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
       const text = new TextDecoder().decode(bytes);
@@ -323,6 +327,11 @@ export function App() {
         const next = await takeNewer(JSON.parse(text));
         setNotice(t("phone.imported", { dives: t("log.count", { n: next.dives.length }), trips: t("phone.trips", { n: next.trips.length }) }), "ok");
         go("/");
+        return;
+      }
+      // A table typed in by hand is easily read wrong: shown first.
+      if (!accepted && diveFileKind(bytes, file.name) === "csv") {
+        setCsv({ file, on: address });
         return;
       }
       const { file: added, records } = phoneFile(file.name, bytes, new Date().toISOString());
@@ -481,6 +490,20 @@ export function App() {
     );
   else if (path !== "/") screen = <NotFound />;
   else screen = <Home dives={log.content.dives} onPhone={log.phoneOnly.size} signIn={!!drive && !!driveState.signIn} onReconnect={onReconnect} reconnecting={waitingGoogle} now={now} />;
+
+  if (csv?.on === address)
+    screen = (
+      <CsvPreviewCard
+        key={`${csv.file.name}:${csv.file.size}:${csv.file.lastModified}`}
+        file={csv.file}
+        known={log?.content.dives.map((d) => d.id) ?? []}
+        onCancel={() => setCsv(null)}
+        onImport={() => {
+          setCsv(null);
+          void importFile(csv.file, true);
+        }}
+      />
+    );
 
   // What the PC still has to get: the diver's own build sends it by itself.
   const toSend = log && !drive ? log.phoneOnly.size + log.changes : 0;

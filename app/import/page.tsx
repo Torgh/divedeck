@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { type DragEvent, useEffect, useState } from "react";
+import { CsvPreviewCard } from "@/components/CsvPreview";
 import { Icon } from "@/components/Icons";
 import { api, useLive } from "@/components/useLive";
 import { rich } from "@/lib/i18n/rich";
@@ -18,7 +19,8 @@ function resultText(r: Result, t: ReturnType<typeof useT>): string {
     const saved = t("import.phoneChanges", { list: parts.filter(Boolean).join(", ") || t("common.none") });
     return r.skipped?.length ? `${saved}; ${t("import.phoneSkipped", { list: r.skipped.join(", ") })}` : saved;
   }
-  return t("import.fileResult", { added: r.added ?? 0, n: r.duplicates ?? 0 });
+  const result = t("import.fileResult", { added: r.added ?? 0, n: r.duplicates ?? 0 });
+  return r.leftOut?.length ? `${result}; ${t("csv.linesLeftOut", { n: r.leftOut.length, lines: r.leftOut.slice(0, 12).join(", ") + (r.leftOut.length > 12 ? "…" : "") })}` : result;
 }
 
 /** What the import did, file by file, and where to go next. */
@@ -77,6 +79,8 @@ export default function ImportPage() {
   const t = useT();
   const [results, setResults] = useState<Result[] | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  // CSV logs waiting for the diver's yes: a table typed in by hand is easily read wrong.
+  const [waiting, setWaiting] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
   const [python, setPython] = useState<{ database: string; available: boolean } | null>(null);
@@ -103,8 +107,18 @@ export default function ImportPage() {
       .catch(() => setPython(null));
   }, []);
 
-  async function upload(files: FileList | File[]) {
-    const list = [...files];
+  /** CSV logs are shown first; everything else goes in at once. */
+  async function choose(files: FileList | File[]) {
+    const csv: File[] = [];
+    const rest: File[] = [];
+    for (const f of files) (/\.csv$/i.test(f.name) ? csv : rest).push(f);
+    setResults(null);
+    setMessage(null);
+    setWaiting(csv);
+    await upload(rest);
+  }
+
+  async function upload(list: File[]) {
     if (!list.length) return;
     setBusy(true);
     setMessage(null);
@@ -114,7 +128,7 @@ export default function ImportPage() {
       const res = await fetch("/api/import", { method: "POST", body: form });
       const body = await res.json();
       if (!res.ok) throw new Error(errorText(body.error, readLang()));
-      setResults(body.results);
+      setResults((before) => [...(before ?? []), ...body.results]);
       await refreshLog();
     } catch (err) {
       setMessage((err as Error).message);
@@ -151,7 +165,7 @@ export default function ImportPage() {
   const drop = (e: DragEvent) => {
     e.preventDefault();
     setOver(false);
-    void upload(e.dataTransfer.files);
+    void choose(e.dataTransfer.files);
   };
 
   return (
@@ -173,10 +187,28 @@ export default function ImportPage() {
         </p>
         <label className="button primary">
           {busy ? t("import.importing") : t("import.choose")}
-          <input type="file" accept=".uddf,.xml,.ssrf,.csv,.json" multiple hidden disabled={busy} onChange={(e) => e.target.files && upload(e.target.files)} />
+          <input type="file" accept=".uddf,.xml,.ssrf,.csv,.json" multiple hidden disabled={busy} onChange={(e) => {
+              const files = [...(e.target.files ?? [])];
+              // The same file, corrected, can be chosen again.
+              e.target.value = "";
+              void choose(files);
+            }} />
         </label>
         <p className="muted">{t("import.skipped")}</p>
       </div>
+
+      {waiting.map((file) => (
+        <CsvPreviewCard
+          key={`${file.name}:${file.size}:${file.lastModified}`}
+          file={file}
+          busy={busy}
+          onCancel={() => setWaiting((w) => w.filter((f) => f !== file))}
+          onImport={() => {
+            setWaiting((w) => w.filter((f) => f !== file));
+            void upload([file]);
+          }}
+        />
+      ))}
 
       {results && <ImportSummary results={results} after={after} />}
       {message && (
