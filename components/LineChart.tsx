@@ -1,6 +1,6 @@
 "use client";
 
-import { type KeyboardEvent, type PointerEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, memo, type PointerEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useT } from "@/lib/i18n/useLang";
 
 export interface Series {
@@ -124,9 +124,19 @@ export function nearestIndex(x: number[], value: number): number {
   return Math.abs(x[lo] - value) <= Math.abs(x[hi] - value) ? lo : hi;
 }
 
+// The same empty list every time: a new one would draw the chart anew.
+const NO_VALUES: number[] = [];
+const NO_REF_LINES: NonNullable<ChartProps["refLines"]> = [];
+const NO_BANDS: NonNullable<ChartProps["bands"]> = [];
+const NO_MARKERS: NonNullable<ChartProps["markers"]> = [];
+
+/**
+ * A line chart with a crosshair. Only the crosshair and the tooltip follow the pointer: the drawing
+ * and the table stay as they are while the props keep their identity (see ProfileCharts).
+ */
 export function LineChart(props: ChartProps) {
   const t = useT();
-  const { title, x, series, formatX, formatY, xUnit, height = 200, invertY, includeY = [], refLines = [], bands = [], markers = [] } = props;
+  const { title, x, series, formatX, formatY, xUnit, height = 200, invertY, includeY = NO_VALUES, refLines = NO_REF_LINES, bands = NO_BANDS, markers = NO_MARKERS } = props;
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(640);
   const [ownHover, setOwnHover] = useState<number | null>(null);
@@ -164,6 +174,144 @@ export function LineChart(props: ChartProps) {
     return { xs: sx, ys: sy, yTicks: ticks, xTicks };
   }, [series, includeY, refLines, x, width, height, invertY, right, props.xTicks]);
 
+  const indexAt = (clientX: number): number | null => {
+    const rect = box.current?.getBoundingClientRect();
+    if (!rect || !x.length) return null;
+    const x0 = x[0];
+    const x1 = x[x.length - 1];
+    const ratio = (clientX - rect.left - PAD.left) / (rect.width - PAD.left - right);
+    return nearestIndex(x, x0 + ratio * (x1 - x0));
+  };
+  const pick = (clientX: number) => {
+    const i = indexAt(clientX);
+    if (i !== null) setHover(i);
+    return i;
+  };
+  // Where a drag started (an index), while one goes on.
+  const [dragFrom, setDragFrom] = useState<number | null>(null);
+  const ordered = (a: number, b: number): [number, number] => (a < b ? [a, b] : [b, a]);
+
+  const onKey = (e: KeyboardEvent) => {
+    if (!x.length) return;
+    const step = e.shiftKey ? 10 : 1;
+    if (e.key === "ArrowRight") setHover(Math.min(x.length - 1, (hover ?? -1) + step));
+    else if (e.key === "ArrowLeft") setHover(Math.max(0, (hover ?? x.length) - step));
+    else if (e.key === "Home") setHover(0);
+    else if (e.key === "End") setHover(x.length - 1);
+    else if (e.key === "Escape") setHover(null);
+    else return;
+    e.preventDefault();
+  };
+
+  const rows = (i: number) => [
+    ...series.flatMap((s) => (s.values[i] === null ? [] : [{ label: s.label, value: formatY(s.values[i]!), color: s.color }])),
+    ...(props.extraRows?.(i) ?? []).map((r) => ({ ...r, color: null as string | null })),
+  ];
+
+  const innerBottom = height - PAD.bottom;
+  const hx = hover !== null && x[hover] !== undefined ? xs(x[hover]) : null;
+
+  return (
+    <div className="chart" ref={box}>
+      {series.length >= 2 && (
+        <div className="legend" aria-hidden="true">
+          {series.map((s) => (
+            <span key={s.key}>
+              <span className="key" style={{ background: s.color, height: s.muted ? 1 : 2 }} />
+              {s.label}
+            </span>
+          ))}
+        </div>
+      )}
+      <svg
+        width={width}
+        height={height}
+        role="img"
+        aria-label={t("chart.aria", { title })}
+        aria-describedby={tableId}
+        tabIndex={0}
+        onPointerDown={(e: PointerEvent) => {
+          if (!props.onSelect) return;
+          const i = indexAt(e.clientX);
+          if (i === null) return;
+          setDragFrom(i);
+          (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+        }}
+        onPointerMove={(e: PointerEvent) => {
+          const i = pick(e.clientX);
+          if (dragFrom !== null && i !== null && Math.abs(i - dragFrom) > 1) props.onSelect?.(ordered(dragFrom, i));
+        }}
+        onPointerUp={(e: PointerEvent) => {
+          if (dragFrom === null) return;
+          const i = indexAt(e.clientX);
+          // A tap (no real drag) clears the stretch.
+          props.onSelect?.(i !== null && Math.abs(i - dragFrom) > 1 ? ordered(dragFrom, i) : null);
+          setDragFrom(null);
+        }}
+        onPointerLeave={() => {
+          if (dragFrom === null) setHover(null);
+        }}
+        style={props.onSelect ? { touchAction: "pan-y", cursor: "crosshair" } : undefined}
+        onKeyDown={onKey}
+        onBlur={() => setHover(null)}
+      >
+        {props.selection && x[props.selection[0]] !== undefined && x[props.selection[1]] !== undefined && (
+          <rect
+            className="selection"
+            x={xs(x[props.selection[0]])}
+            y={PAD.top}
+            width={Math.max(2, xs(x[props.selection[1]]) - xs(x[props.selection[0]]))}
+            height={innerBottom - PAD.top}
+          />
+        )}
+        <Drawing {...{ x, series, formatX, formatY, width, height, invertY, refLines, bands, markers, xs, ys, xTicks, yTicks, right, gradId }} labelMargin={props.labelMargin} />
+        {hx !== null && hover !== null && (
+          <g pointerEvents="none">
+            <line x1={hx} x2={hx} y1={PAD.top} y2={innerBottom} stroke="var(--fg-2)" strokeWidth={1} />
+            {series.map((s) =>
+              s.values[hover] === null || s.muted ? null : (
+                <circle key={`h${s.key}`} cx={hx} cy={ys(s.values[hover]!)} r={4.5} fill={s.color} stroke="var(--surface)" strokeWidth={2} />
+              ),
+            )}
+          </g>
+        )}
+      </svg>
+      {hx !== null && hover !== null && (
+        <div className="tooltip" style={{ left: Math.min(hx + 12, width - 170), top: PAD.top }}>
+          <div className="head">{formatX(x[hover])}</div>
+          {rows(hover).map((r) => (
+            <div className="row" key={r.label}>
+              {r.color ? <span className="legend"><span className="key" style={{ background: r.color }} /></span> : null}
+              <strong>{r.value}</strong>
+              <span className="secondary">{r.label}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      <ChartTable {...{ title, x, series, formatX, formatY, xUnit }} id={tableId} rows={props.tableRows} />
+    </div>
+  );
+}
+
+interface DrawingProps extends Pick<ChartProps, "x" | "series" | "formatX" | "formatY" | "invertY" | "labelMargin"> {
+  width: number;
+  height: number;
+  refLines: NonNullable<ChartProps["refLines"]>;
+  bands: NonNullable<ChartProps["bands"]>;
+  markers: NonNullable<ChartProps["markers"]>;
+  /** The scales, from a value to a pixel. */
+  xs: (v: number) => number;
+  ys: (v: number) => number;
+  xTicks: number[];
+  yTicks: number[];
+  /** The right margin. */
+  right: number;
+  gradId: string;
+}
+
+/** Everything drawn but the crosshair and the chosen stretch. */
+const Drawing = memo(function Drawing({ x, series, formatX, formatY, width, height, invertY, labelMargin, refLines, bands, markers, xs, ys, xTicks, yTicks, right, gradId }: DrawingProps) {
+  const innerBottom = height - PAD.bottom;
   // Reference labels in the margin, pushed apart when two limits are close (ppO2 1.4 and 1.6).
   const refLabelY: number[] = [];
   [...refLines]
@@ -213,234 +361,130 @@ export function LineChart(props: ChartProps) {
     i === 0 || xs(b.from) - xs(bands[i - 1].to) > 70 ? [{ key: i, label: b.label, ...placeBandLabel({ x0: xs(b.from), x1: xs(b.to) }, b.label, linePoints, plot, markers.map((m) => xs(m.x))) }] : [],
   );
 
-  const indexAt = (clientX: number): number | null => {
-    const rect = box.current?.getBoundingClientRect();
-    if (!rect || !x.length) return null;
-    const x0 = x[0];
-    const x1 = x[x.length - 1];
-    const ratio = (clientX - rect.left - PAD.left) / (rect.width - PAD.left - right);
-    return nearestIndex(x, x0 + ratio * (x1 - x0));
-  };
-  const pick = (clientX: number) => {
-    const i = indexAt(clientX);
-    if (i !== null) setHover(i);
-    return i;
-  };
-  // Where a drag started (an index), while one goes on.
-  const [dragFrom, setDragFrom] = useState<number | null>(null);
-  const ordered = (a: number, b: number): [number, number] => (a < b ? [a, b] : [b, a]);
-
-  const onKey = (e: KeyboardEvent) => {
-    if (!x.length) return;
-    const step = e.shiftKey ? 10 : 1;
-    if (e.key === "ArrowRight") setHover(Math.min(x.length - 1, (hover ?? -1) + step));
-    else if (e.key === "ArrowLeft") setHover(Math.max(0, (hover ?? x.length) - step));
-    else if (e.key === "Home") setHover(0);
-    else if (e.key === "End") setHover(x.length - 1);
-    else if (e.key === "Escape") setHover(null);
-    else return;
-    e.preventDefault();
-  };
-
-  const rows = (i: number) => [
-    ...series.flatMap((s) => (s.values[i] === null ? [] : [{ label: s.label, value: formatY(s.values[i]!), color: s.color }])),
-    ...(props.extraRows?.(i) ?? []).map((r) => ({ ...r, color: null as string | null })),
-  ];
-
-  const tableStep = Math.max(1, Math.ceil(x.length / (props.tableRows ?? 120)));
-  const innerBottom = height - PAD.bottom;
-  const hx = hover !== null && x[hover] !== undefined ? xs(x[hover]) : null;
-
   return (
-    <div className="chart" ref={box}>
-      {series.length >= 2 && (
-        <div className="legend" aria-hidden="true">
-          {series.map((s) => (
-            <span key={s.key}>
-              <span className="key" style={{ background: s.color, height: s.muted ? 1 : 2 }} />
-              {s.label}
-            </span>
-          ))}
-        </div>
+    <>
+      {yTicks.map((t) => (
+        <g key={`y${t}`}>
+          <line x1={PAD.left} x2={width - right} y1={ys(t)} y2={ys(t)} stroke="var(--grid)" strokeWidth={1} />
+          <text className="tick" x={PAD.left - 6} y={ys(t)} dy="0.32em" textAnchor="end">
+            {formatY(t)}
+          </text>
+        </g>
+      ))}
+      {xTicks.map((t) => (
+        <text key={`x${t}`} className="tick" x={xs(t)} y={innerBottom + 16} textAnchor="middle">
+          {formatX(t)}
+        </text>
+      ))}
+      {bands.map((b, i) => (
+        <g key={`b${i}`}>
+          <rect x={xs(b.from)} y={PAD.top} width={Math.max(2, xs(b.to) - xs(b.from))} height={innerBottom - PAD.top} fill={b.color} opacity={0.14} />
+          <rect x={xs(b.from)} y={PAD.top} width={Math.max(2, xs(b.to) - xs(b.from))} height={3} fill={b.color} />
+        </g>
+      ))}
+      {refLines.map((r, i) => (
+        <g key={`r${r.y}`}>
+          <line x1={PAD.left} x2={width - right} y1={ys(r.y)} y2={ys(r.y)} stroke="var(--axis)" strokeWidth={1} />
+          {labelMargin ? (
+            <text className="ref-label" x={width - right + 6} y={refLabelY[i]} dy="0.32em">
+              {r.label}
+            </text>
+          ) : (
+            <text className="ref-label on-line" x={width - right} y={ys(r.y) - 5} textAnchor="end">
+              {r.label}
+            </text>
+          )}
+        </g>
+      ))}
+      {markers.map((m, i) => (
+        <g key={`m${i}`}>
+          <line x1={xs(m.x)} x2={xs(m.x)} y1={PAD.top} y2={innerBottom} stroke="var(--axis)" strokeWidth={1} />
+          <text className="marker-label" x={xs(m.x) + 4} y={innerBottom - 6}>
+            {m.label}
+          </text>
+        </g>
+      ))}
+      <line x1={PAD.left} x2={width - right} y1={innerBottom} y2={innerBottom} stroke="var(--axis)" strokeWidth={1} />
+      {series.map((s, i) =>
+        s.area ? (
+          <g key={`a${s.key}`}>
+            <defs>
+              {/* Light by zero, stronger towards the far end of the axis (with depth, the bottom). */}
+              <linearGradient id={`${gradId}-${s.key}`} x1="0" y1={invertY ? "0" : "1"} x2="0" y2={invertY ? "1" : "0"}>
+                <stop offset="0%" style={{ stopColor: s.color, stopOpacity: 0.04 }} />
+                <stop offset="100%" style={{ stopColor: s.color, stopOpacity: 0.32 }} />
+              </linearGradient>
+            </defs>
+            <path d={areas[i]} fill={`url(#${gradId}-${s.key})`} stroke="none" />
+          </g>
+        ) : null,
       )}
-      <svg
-        width={width}
-        height={height}
-        role="img"
-        aria-label={t("chart.aria", { title })}
-        aria-describedby={tableId}
-        tabIndex={0}
-        onPointerDown={(e: PointerEvent) => {
-          if (!props.onSelect) return;
-          const i = indexAt(e.clientX);
-          if (i === null) return;
-          setDragFrom(i);
-          (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
-        }}
-        onPointerMove={(e: PointerEvent) => {
-          const i = pick(e.clientX);
-          if (dragFrom !== null && i !== null && Math.abs(i - dragFrom) > 1) props.onSelect?.(ordered(dragFrom, i));
-        }}
-        onPointerUp={(e: PointerEvent) => {
-          if (dragFrom === null) return;
-          const i = indexAt(e.clientX);
-          // A tap (no real drag) clears the stretch.
-          props.onSelect?.(i !== null && Math.abs(i - dragFrom) > 1 ? ordered(dragFrom, i) : null);
-          setDragFrom(null);
-        }}
-        onPointerLeave={() => {
-          if (dragFrom === null) setHover(null);
-        }}
-        style={props.onSelect ? { touchAction: "pan-y", cursor: "crosshair" } : undefined}
-        onKeyDown={onKey}
-        onBlur={() => setHover(null)}
-      >
-        {yTicks.map((t) => (
-          <g key={`y${t}`}>
-            <line x1={PAD.left} x2={width - right} y1={ys(t)} y2={ys(t)} stroke="var(--grid)" strokeWidth={1} />
-            <text className="tick" x={PAD.left - 6} y={ys(t)} dy="0.32em" textAnchor="end">
-              {formatY(t)}
-            </text>
-          </g>
-        ))}
-        {xTicks.map((t) => (
-          <text key={`x${t}`} className="tick" x={xs(t)} y={innerBottom + 16} textAnchor="middle">
-            {formatX(t)}
-          </text>
-        ))}
-        {props.selection && x[props.selection[0]] !== undefined && x[props.selection[1]] !== undefined && (
-          <rect
-            className="selection"
-            x={xs(x[props.selection[0]])}
-            y={PAD.top}
-            width={Math.max(2, xs(x[props.selection[1]]) - xs(x[props.selection[0]]))}
-            height={innerBottom - PAD.top}
-          />
-        )}
-        {bands.map((b, i) => (
-          <g key={`b${i}`}>
-            <rect x={xs(b.from)} y={PAD.top} width={Math.max(2, xs(b.to) - xs(b.from))} height={innerBottom - PAD.top} fill={b.color} opacity={0.14} />
-            <rect x={xs(b.from)} y={PAD.top} width={Math.max(2, xs(b.to) - xs(b.from))} height={3} fill={b.color} />
-          </g>
-        ))}
-        {refLines.map((r, i) => (
-          <g key={`r${r.y}`}>
-            <line x1={PAD.left} x2={width - right} y1={ys(r.y)} y2={ys(r.y)} stroke="var(--axis)" strokeWidth={1} />
-            {props.labelMargin ? (
-              <text className="ref-label" x={width - right + 6} y={refLabelY[i]} dy="0.32em">
-                {r.label}
-              </text>
-            ) : (
-              <text className="ref-label on-line" x={width - right} y={ys(r.y) - 5} textAnchor="end">
-                {r.label}
-              </text>
-            )}
-          </g>
-        ))}
-        {markers.map((m, i) => (
-          <g key={`m${i}`}>
-            <line x1={xs(m.x)} x2={xs(m.x)} y1={PAD.top} y2={innerBottom} stroke="var(--axis)" strokeWidth={1} />
-            <text className="marker-label" x={xs(m.x) + 4} y={innerBottom - 6}>
-              {m.label}
-            </text>
-          </g>
-        ))}
-        <line x1={PAD.left} x2={width - right} y1={innerBottom} y2={innerBottom} stroke="var(--axis)" strokeWidth={1} />
-        {series.map((s, i) =>
-          s.area ? (
-            <g key={`a${s.key}`}>
-              <defs>
-                {/* Light by zero, stronger towards the far end of the axis (with depth, the bottom). */}
-                <linearGradient id={`${gradId}-${s.key}`} x1="0" y1={invertY ? "0" : "1"} x2="0" y2={invertY ? "1" : "0"}>
-                  <stop offset="0%" style={{ stopColor: s.color, stopOpacity: 0.04 }} />
-                  <stop offset="100%" style={{ stopColor: s.color, stopOpacity: 0.32 }} />
-                </linearGradient>
-              </defs>
-              <path d={areas[i]} fill={`url(#${gradId}-${s.key})`} stroke="none" />
-            </g>
-          ) : null,
-        )}
-        {series.map((s, i) => (
-          <path
-            key={s.key}
-            d={paths[i]}
-            fill="none"
-            stroke={s.color}
-            strokeWidth={s.muted ? 1 : 2}
-            strokeLinejoin="round"
-            strokeLinecap="round"
-            opacity={s.muted ? 0.8 : 1}
-          />
-        ))}
-        {series.map((s) =>
-          s.dots
-            ? s.values.map((v, i) =>
-                v === null ? null : (
-                  <circle key={`${s.key}${i}`} cx={xs(x[i])} cy={ys(v)} r={4} fill={s.color} stroke="var(--surface)" strokeWidth={2} />
-                ),
-              )
-            : null,
-        )}
-        {/* Over the areas and lines, on a halo of the card's colour. */}
-        {bandLabels.map((l) => (
-          <text key={l.key} className="band-label" x={l.x} y={l.y} textAnchor={l.anchor}>
-            {l.label}
-          </text>
-        ))}
-        {hx !== null && hover !== null && (
-          <g pointerEvents="none">
-            <line x1={hx} x2={hx} y1={PAD.top} y2={innerBottom} stroke="var(--fg-2)" strokeWidth={1} />
-            {series.map((s) =>
-              s.values[hover] === null || s.muted ? null : (
-                <circle key={`h${s.key}`} cx={hx} cy={ys(s.values[hover]!)} r={4.5} fill={s.color} stroke="var(--surface)" strokeWidth={2} />
+      {series.map((s, i) => (
+        <path
+          key={s.key}
+          d={paths[i]}
+          fill="none"
+          stroke={s.color}
+          strokeWidth={s.muted ? 1 : 2}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+          opacity={s.muted ? 0.8 : 1}
+        />
+      ))}
+      {series.map((s) =>
+        s.dots
+          ? s.values.map((v, i) =>
+              v === null ? null : (
+                <circle key={`${s.key}${i}`} cx={xs(x[i])} cy={ys(v)} r={4} fill={s.color} stroke="var(--surface)" strokeWidth={2} />
               ),
-            )}
-          </g>
-        )}
-      </svg>
-      {hx !== null && hover !== null && (
-        <div className="tooltip" style={{ left: Math.min(hx + 12, width - 170), top: PAD.top }}>
-          <div className="head">{formatX(x[hover])}</div>
-          {rows(hover).map((r) => (
-            <div className="row" key={r.label}>
-              {r.color ? <span className="legend"><span className="key" style={{ background: r.color }} /></span> : null}
-              <strong>{r.value}</strong>
-              <span className="secondary">{r.label}</span>
-            </div>
-          ))}
-        </div>
+            )
+          : null,
       )}
-      <details className="table-view" id={tableId}>
-        <summary>{t("chart.table", { title })}</summary>
-        <div className="table-scroll">
-          <table className="log">
-            <thead>
-              <tr>
-                <th>{xUnit}</th>
-                {series.map((s) => (
-                  <th key={s.key} className="num">
-                    {s.label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {x.map((xv, i) =>
-                i % tableStep === 0 || i === x.length - 1 ? (
-                  <tr key={i}>
-                    <td>{formatX(xv)}</td>
-                    {series.map((s) => (
-                      <td key={s.key} className="num">
-                        {s.values[i] === null ? "–" : formatY(s.values[i]!)}
-                      </td>
-                    ))}
-                  </tr>
-                ) : null,
-              )}
-            </tbody>
-          </table>
-        </div>
-      </details>
-    </div>
+      {/* Over the areas and lines, on a halo of the card's colour. */}
+      {bandLabels.map((l) => (
+        <text key={l.key} className="band-label" x={l.x} y={l.y} textAnchor={l.anchor}>
+          {l.label}
+        </text>
+      ))}
+    </>
   );
-}
+});
+
+/** The chart's values as a table, for screen readers and anyone who wants the numbers. */
+const ChartTable = memo(function ChartTable({ id, title, x, series, formatX, formatY, xUnit, rows = 120 }: Pick<ChartProps, "title" | "x" | "series" | "formatX" | "formatY" | "xUnit"> & { id: string; rows?: number }) {
+  const t = useT();
+  const step = Math.max(1, Math.ceil(x.length / rows));
+  return (
+    <details className="table-view" id={id}>
+      <summary>{t("chart.table", { title })}</summary>
+      <div className="table-scroll">
+        <table className="log">
+          <thead>
+            <tr>
+              <th>{xUnit}</th>
+              {series.map((s) => (
+                <th key={s.key} className="num">
+                  {s.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {x.map((xv, i) =>
+              i % step === 0 || i === x.length - 1 ? (
+                <tr key={i}>
+                  <td>{formatX(xv)}</td>
+                  {series.map((s) => (
+                    <td key={s.key} className="num">
+                      {s.values[i] === null ? "–" : formatY(s.values[i]!)}
+                    </td>
+                  ))}
+                </tr>
+              ) : null,
+            )}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  );
+});

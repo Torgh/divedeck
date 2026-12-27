@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, memo, useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { api, useLive } from "@/components/useLive";
@@ -27,6 +27,13 @@ function keptMessages(): Message[] {
     return [];
   }
 }
+
+const PLUGINS = [remarkGfm];
+
+/** An answer, rendered once: typing the next question doesn't render the whole conversation again. */
+const Answer = memo(function Answer({ text }: { text: string }) {
+  return <ReactMarkdown remarkPlugins={PLUGINS}>{text}</ReactMarkdown>;
+});
 
 export default function CompanionPage() {
   const { settings, error } = useSettings();
@@ -142,7 +149,7 @@ export default function CompanionPage() {
         {messages.map((m, i) =>
           m.role === "assistant" ? (
             <div key={i} className="bubble assistant review">
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>{m.content}</ReactMarkdown>
+              <Answer text={m.content} />
             </div>
           ) : (
             <div key={i} className="bubble user">
