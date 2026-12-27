@@ -21,3 +21,5 @@ jobs:
   app:
     name: App
     uses: Torgh/tripdeck/.github/workflows/bun-app.yml@main
+    with:
+      mobile: true

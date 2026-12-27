@@ -96,7 +96,8 @@ sickness, contact DAN or the nearest hyperbaric facility immediately.
 
 DiveDeck is free and open source. If it made your diving better, you can
 [sponsor its development](https://github.com/sponsors/Torgh). A star or a
-[bug report](https://github.com/Torgh/divedeck/issues) helps too.
+[bug report](https://github.com/Torgh/divedeck/issues) helps too. Want to change
+something yourself? Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
