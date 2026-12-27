@@ -1,17 +1,19 @@
-<img src="public/icon.svg" alt="" width="72" height="72">
-
-<h1>DiveDeck <a href="https://github.com/sponsors/Torgh"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/sponsor-dark.svg"><img src="docs/sponsor.svg" alt="Sponsor DiveDeck" width="96" height="28" align="right"></picture></a></h1>
+<h1><img src="public/icon.svg" alt="" width="40" height="40" align="center"> DiveDeck <a href="https://github.com/sponsors/Torgh"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/sponsor-dark.svg"><img src="docs/sponsor.svg" alt="Sponsor DiveDeck" width="96" height="28" align="right"></picture></a></h1>
 
 **Your AI dive companion.** Drop in the log from your dive computer and find out what your dives say
 about you: what went well, what to watch, how your gas use is changing, how much lead you really need,
 and whether you are ready for the next trip.
 
-![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)
-[![Wiki](https://img.shields.io/badge/manual-wiki-0e7490)](https://github.com/Torgh/divedeck/wiki)
+[Quick start](#quick-start) · [No extra bill](#yours-and-no-extra-bill) · [With TripDeck](#better-together-with-tripdeck) · [**Manual (wiki)**](https://github.com/Torgh/divedeck/wiki)
 
-![The dashboard: what needs attention, the next trips, the latest dive, totals and progress charts](docs/screenshots/dashboard.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dashboard-dark.png">
+  <img src="docs/screenshots/dashboard.png" alt="The dashboard: what needs attention, the next trips, the latest dive, totals and what to work on">
+</picture>
 
-## Why divers use it
+Free and open source, runs on your own computer, and needs no account and no API keys. In English, Polish and Spanish.
+
+## Why DiveDeck
 
 - **A debrief of every dive.** A score, clear findings and the full profile: ascent rate, stops, gas,
   ppO2, CNS. Your companion then writes it up in plain words, compared with your own history, with one
@@ -59,7 +61,7 @@ Plan the trip once, in TripDeck, then ask your companion to get you ready for it
 - **Speaks your language.** English, Polish or Spanish, metric or imperial, light or dark.
 - **Free and open source.**
 
-## Try it in a minute
+## Quick start
 
 You need [Bun](https://bun.sh).
 
