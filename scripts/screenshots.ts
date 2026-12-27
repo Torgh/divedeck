@@ -214,7 +214,8 @@ async function shots(): Promise<Shot[]> {
   const { trips } = (await (await fetch(`${BASE}/api/trips`)).json()) as { trips: { id: string; name: string }[] };
   const own = trips.find((t) => t.name.startsWith("Hańcza"));
   return [
-    { file: "dashboard.png", url: "/", size: [1280, 1500] },
+    // Low enough for the top of the README, and cut between two cards.
+    { file: "dashboard.png", url: "/", size: [1280, 760] },
     { file: "dive.png", url: `/dives/${deep.id}`, size: [1280, 1700] },
     { file: "how-it-went.png", url: `/dives/${latest.id}#went`, size: [1280, 1350] },
     { file: "dive-log.png", url: "/dives", size: [1280, 1000] },
@@ -224,7 +225,7 @@ async function shots(): Promise<Shot[]> {
     { file: "plan.png", url: "/plan", size: [1280, 1500] },
     { file: "trip.png", url: "/trips/red-sea-2027", size: [1280, 1500] },
     ...(own ? [{ file: "trip-form.png", url: `/trips/${own.id}`, size: [1280, 960] as [number, number], press: "Edit trip" }] : []),
-    { file: "dashboard-dark.png", url: "/", size: [1280, 1500], dark: true },
+    { file: "dashboard-dark.png", url: "/", size: [1280, 760], dark: true },
   ];
 }
 
