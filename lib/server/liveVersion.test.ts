@@ -31,11 +31,12 @@ const writeDive = (name: string, text: string) => {
 };
 
 /** A backend that can't be watched, like Google Drive, with files the test changes. */
-function driveLike(files: StoredFile[], fail = { now: false }): Backend {
+function driveLike(files: StoredFile[], fail = { now: false }, asked = { times: 0 }): Backend {
   return {
     kind: "google",
     location: "My Drive › DiveDeck",
     list: async (area) => {
+      asked.times++;
       if (fail.now) throw new Error("offline");
       return area === "dives" ? files : [];
     },
@@ -59,11 +60,15 @@ describe("LiveVersion", () => {
   it("checks Google Drive on a timer and stays quiet while nothing changes or Drive is unreachable", async () => {
     const files: StoredFile[] = [{ name: "a.dive.json", version: "1" }];
     const fail = { now: false };
-    const live = new LiveVersion({ backend: () => driveLike(files, fail), driveMs: 10 });
+    const asked = { times: 0 };
+    const live = new LiveVersion({ backend: () => driveLike(files, fail, asked), driveMs: 10 });
     const seen = listen(live);
-    await vi.waitFor(() => expect(seen).toHaveLength(1));
+    // Each check lists every area: enough for a few whole checks, however slow the computer is.
+    const fewChecks = async (since = asked.times) => vi.waitFor(() => expect(asked.times).toBeGreaterThan(since + 20), { timeout: 10_000 });
+    await fewChecks();
+    expect(seen).toHaveLength(1);
     fail.now = true;
-    await new Promise((r) => setTimeout(r, 50));
+    await fewChecks();
     expect(seen).toHaveLength(1);
     fail.now = false;
     files.push({ name: "b.dive.json", version: "1" });

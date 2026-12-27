@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildExport, type DiveDeckExport, noExportYet, readExport } from "../exportFile";
 import { manualDive } from "../manualDive";
 import { mergeChange, type PhoneChange, readChanges } from "../phoneChanges";
@@ -20,13 +20,15 @@ import { ROOT, tempHomePerTest } from "../../app/api/apiTestKit";
 const SPRING = new Uint8Array(fs.readFileSync(path.join(ROOT, "examples", "spring-2026.uddf")));
 tempHomePerTest();
 
-/** Times that only go forward, though a test takes less than a millisecond a step. */
-let clock = Date.now();
+/** The clock stands still but for these ticks: what the test does next is always later than what it did before. */
 const tick = async () => {
-  await new Promise((r) => setTimeout(r, 3));
-  clock = Math.max(clock + 1, Date.now());
-  return new Date(clock).toISOString();
+  vi.setSystemTime(Date.now() + 1);
+  const now = new Date().toISOString();
+  vi.setSystemTime(Date.now() + 1);
+  return now;
 };
+beforeEach(() => void vi.useFakeTimers({ toFake: ["Date"] }));
+afterEach(() => void vi.useRealTimers());
 
 /** A phone as the app keeps it, with the web app's stores on its log. */
 class Phone {

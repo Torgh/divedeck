@@ -1,5 +1,6 @@
 import { applyClockShift, shiftStart } from "../clockCheck";
 import fs from "node:fs";
+import fsAsync from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -250,16 +251,25 @@ describe("DiveStore", () => {
 });
 
 describe("withLock", () => {
+  /** Counts the tries to take a lock, so a test can hold it until the others have really come up against it. */
+  function countTries(name: string) {
+    const write = vi.spyOn(fsAsync, "writeFile");
+    const tries = () => write.mock.calls.filter(([file]) => String(file).endsWith(`${name}.lock`)).length;
+    return { more: (n: number, since = tries()) => vi.waitFor(() => expect(tries()).toBeGreaterThanOrEqual(since + n), { timeout: 10_000 }) };
+  }
+  afterEach(() => vi.restoreAllMocks());
+
   it("runs one holder at a time and recovers a lock left by a crashed process", async () => {
     const order: string[] = [];
-    await Promise.all([
-      withLock("x", async () => {
-        order.push("a-start");
-        await new Promise((r) => setTimeout(r, 50));
-        order.push("a-end");
-      }),
-      new Promise((r) => setTimeout(r, 10)).then(() => withLock("x", async () => void order.push("b"))),
-    ]);
+    const tries = countTries("x");
+    let b: Promise<void> | undefined;
+    await withLock("x", async () => {
+      order.push("a-start");
+      b = withLock("x", async () => void order.push("b"));
+      await tries.more(2);
+      order.push("a-end");
+    });
+    await b;
     expect(order).toEqual(["a-start", "a-end", "b"]);
 
     const stale = path.join(home, "locks", "y.lock");
@@ -276,12 +286,14 @@ describe("withLock", () => {
     fs.writeFileSync(stale, "crashed");
     const old = new Date(Date.now() - STALE_MS - 30_000);
     fs.utimesSync(stale, old, old);
+    const tries = countTries("s");
+    let waiting = 3;
     let inside = 0;
     let most = 0;
     const hold = () =>
       withLock("s", async () => {
         most = Math.max(most, ++inside);
-        await new Promise((r) => setTimeout(r, 30));
+        if (--waiting) await tries.more(2);
         inside--;
       });
     await Promise.all([hold(), hold(), hold()]);
