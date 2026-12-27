@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
-import { detectLang, LANG_KEY, parseLang, translator, type Lang, type T } from "./index";
+import { detectLang, hasLang, LANG_KEY, loadLang, parseLang, translator, type Lang, type T } from "./index";
 
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((l) => l());
@@ -17,6 +17,20 @@ export function readLang(): Lang {
   return detectLang(navigator.languages?.length ? navigator.languages : [navigator.language]);
 }
 
+let shown: Lang = "en";
+/** The language the screens are in: the one chosen, or the one before while the phone still reads its texts. */
+export function shownLang(): Lang {
+  const lang = readLang();
+  if (hasLang(lang)) shown = lang;
+  return shown;
+}
+
+/** Reads the chosen language's texts where they aren't here yet (the phone app), then shows them. */
+function getTexts() {
+  const lang = readLang();
+  if (!hasLang(lang)) loadLang(lang).then(notify, (e) => console.warn("Language:", e));
+}
+
 /** Shows the app in `lang` now and remembers it for the next visit. */
 export function setLang(lang: Lang) {
   try {
@@ -26,24 +40,29 @@ export function setLang(lang: Lang) {
   }
   document.documentElement.lang = lang;
   notify();
+  getTexts();
 }
 
-function subscribe(listener: () => void) {
+export function onLangChange(listener: () => void) {
   listeners.add(listener);
   // Another tab changed the language, or the browser's languages changed.
-  const onStorage = (e: StorageEvent) => e.key === LANG_KEY && listener();
+  const onStorage = (e: StorageEvent) => e.key === LANG_KEY && changed();
+  const changed = () => {
+    listener();
+    getTexts();
+  };
   window.addEventListener("storage", onStorage);
-  window.addEventListener("languagechange", listener);
+  window.addEventListener("languagechange", changed);
   return () => {
     listeners.delete(listener);
     window.removeEventListener("storage", onStorage);
-    window.removeEventListener("languagechange", listener);
+    window.removeEventListener("languagechange", changed);
   };
 }
 
 /** The app's language; English during server rendering. */
 export function useLang(): Lang {
-  return useSyncExternalStore(subscribe, readLang, () => "en");
+  return useSyncExternalStore(onLangChange, shownLang, () => "en");
 }
 
 /** `t("key", params)` in the app's language. */

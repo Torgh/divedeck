@@ -1,6 +1,5 @@
-import { en } from "./en";
-import { es } from "./es";
-import { pl } from "./pl";
+import type { en } from "./en";
+import { MESSAGES } from "./messages";
 import type { Plural } from "./plural";
 
 export type Lang = "en" | "pl" | "es";
@@ -46,7 +45,9 @@ export type Key = Paths<typeof en>;
 export type Params = Record<string, string | number>;
 export type T = (key: Key, params?: Params) => string;
 
-const MESSAGES: Record<Lang, Messages> = { en, pl, es };
+export { loadLang } from "./messages";
+/** Whether the texts are here; on the phone a language is read when it is first used. */
+export const hasLang = (lang: Lang): boolean => lang in MESSAGES;
 
 function lookup(lang: Lang, key: string): string | Plural | undefined {
   let node: unknown = MESSAGES[lang];
