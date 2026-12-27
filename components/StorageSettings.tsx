@@ -18,8 +18,8 @@ interface StorageView {
   copied?: number;
 }
 
-/** Where the dive log is stored: this PC, the OneDrive folder, or Google Drive. */
-export function StorageSettings() {
+/** Where the dive log is stored: this PC, the OneDrive folder, or Google Drive. `onLoaded`: the card has its full height, or failed. */
+export function StorageSettings({ onLoaded }: { onLoaded?: () => void }) {
   const t = useT();
   const [view, setView] = useState<StorageView | null>(null);
   const [message, setMessage] = useState<Outcome>(null);
@@ -39,7 +39,8 @@ export function StorageSettings() {
         if (params.get("google") === "connected") setMessage(done(t("storage.googleConnected", { n: Number(params.get("copied") ?? 0) })));
         if (params.get("google") === "error") setMessage(failed(params.get("message") ?? t("storage.googleFailed")));
       })
-      .catch((err: Error) => alive && setMessage(failed(err)));
+      .catch((err: Error) => alive && setMessage(failed(err)))
+      .finally(() => alive && onLoaded?.());
     return () => {
       alive = false;
     };
@@ -61,7 +62,14 @@ export function StorageSettings() {
     }
   }
 
-  if (!view) return null;
+  // The card keeps its place while it loads: "/settings#storage" leads to it, and a failure is said in it.
+  if (!view)
+    return (
+      <div className="card stack" id="storage">
+        <h2>{t("storage.title")}</h2>
+        {message ? <StatusLine outcome={message} /> : <p className="muted">{t("common.loading")}</p>}
+      </div>
+    );
   const copied = (v: StorageView) => (v.copied ? ` ${t("storage.copied", { n: v.copied })}` : "");
   const choose = (storage: StorageView["active"]) => post({ storage }, (v) => done(`${t("storage.nowIn", { location: v.location })}${copied(v)}`));
 

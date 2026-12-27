@@ -356,6 +356,8 @@ export const es: Messages = {
     badGas: "No entiendo el gas «{gas}». Escríbelo así: air, EAN32 o Tx 18/45.",
     badDepth: "{site}: la profundidad va en metros, hasta 200.",
     badDives: "{site}: el número de inmersiones va de 1 a 10.",
+    restored: "Han vuelto tus cambios sin guardar del {when}.",
+    startOver: "Empezar de nuevo",
   },
   tripHint: {
     ask: "Pídeselo a tu compañero en Claude Code o Codex, con el servidor MCP de TripDeck también conectado:",

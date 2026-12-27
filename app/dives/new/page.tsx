@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState, useSyncExternalStore } from "react";
-import { forget, keep, type Kept, readKept } from "@/components/kept";
+import { DRAFT_MS, forget, keep, type Kept, readKept } from "@/components/kept";
 import { usePageTitle } from "@/components/LangAgent";
 import { pageHash } from "@/components/phone";
 import { TankNames } from "@/components/PlanScreen";
@@ -30,8 +30,6 @@ interface Draft {
   from: { id: string; seq: number; extra: DiveTemplate["extra"] } | null;
 }
 const DRAFT = "divedeck-dive-draft";
-/** Long enough for a trip without a quiet evening. */
-const DRAFT_MS = 60 * 86_400_000;
 const asked = () => /^#from-([\w-]+)$/.exec(pageHash())?.[1] ?? null;
 
 /** A dive logged by hand: a rented computer, a flat battery, an old paper logbook. */

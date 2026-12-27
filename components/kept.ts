@@ -15,6 +15,9 @@ export interface Kept<T> {
   value: T;
 }
 
+/** How long an unsaved dive or trip is kept: long enough for a trip without a quiet evening. */
+export const DRAFT_MS = 60 * 86_400_000;
+
 export function readKept<T>(key: string, maxAgeMs: number, now = Date.now()): Kept<T> | null {
   try {
     const kept = JSON.parse(localStorage.getItem(key) ?? "null") as Kept<T> | null;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { StorageSettings } from "@/components/StorageSettings";
 import { rich } from "@/lib/i18n/rich";
@@ -8,6 +8,7 @@ import { useLang, useT } from "@/lib/i18n/useLang";
 import { ThemePicker } from "@/components/ThemePicker";
 import { UnitsPicker } from "@/components/UnitsPicker";
 import { type ProviderView, useSettings } from "@/components/useSettings";
+import { pageHash } from "@/components/phone";
 import { api } from "@/components/useLive";
 import type { AppStatus } from "@/lib/server/agentApps";
 import { Command } from "@/components/Command";
@@ -127,10 +128,23 @@ const SECTIONS = [
 export default function SettingsPage() {
   const { settings, error, save } = useSettings();
   const [installed, setInstalled] = useState<Outcome>(null);
+  const [notChosen, setNotChosen] = useState<Outcome>(null);
   const t = useT();
+  // A link to a card ("/settings#companion"): the cards come only after the settings, too late for the browser
+  // to go there itself, and the storage card pushes the ones below it down when it fills in.
+  const [storageLoaded, setStorageLoaded] = useState(false);
+  const ready = !!settings && storageLoaded;
+  useEffect(() => {
+    const place = decodeURIComponent(pageHash().slice(1));
+    if (ready && place) document.getElementById(place)?.scrollIntoView({ block: "start" });
+  }, [ready]);
   if (error) return <div className="error">{error}</div>;
   if (!settings) return <p className="muted">{t("settings.loading")}</p>;
   const active = settings.providers.find((p) => p.id === settings.provider)!;
+  const choose = (provider: ProviderView["id"]) => {
+    setNotChosen(null);
+    save({ provider }).catch((err: Error) => setNotChosen(failed(t("common.notSaved", { reason: err.message }))));
+  };
 
   return (
     <div className="stack">
@@ -152,7 +166,7 @@ export default function SettingsPage() {
         <ThemePicker />
       </div>
 
-      <StorageSettings />
+      <StorageSettings onLoaded={() => setStorageLoaded(true)} />
 
       <PhoneCard file={settings.phoneFile} />
 
@@ -176,7 +190,7 @@ export default function SettingsPage() {
           <legend className="muted">{t("settings.howRun")}</legend>
           {settings.providers.map((p) => (
             <label key={p.id} className="row" style={{ gap: "0.5rem" }}>
-              <input type="radio" name="provider" checked={p.id === settings.provider} onChange={() => save({ provider: p.id })} />
+              <input type="radio" name="provider" checked={p.id === settings.provider} onChange={() => choose(p.id)} />
               <span>
                 {p.name}
                 <span className="muted"> · {p.usesApi ? t("companion.billed") : t("settings.noCost")}</span>
@@ -184,6 +198,7 @@ export default function SettingsPage() {
             </label>
           ))}
         </fieldset>
+        <StatusLine outcome={notChosen} />
         <h3 style={{ margin: "0.5rem 0 0" }}>{active.name}</h3>
         {active.usesApi ? (
           <ApiProvider key={active.id} p={active} onSave={save} />

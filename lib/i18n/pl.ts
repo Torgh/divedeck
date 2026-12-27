@@ -393,6 +393,8 @@ export const pl: Messages = {
     badGas: "Nie rozumiem gazu „{gas}”. Zapisz go tak: air, EAN32 albo Tx 18/45.",
     badDepth: "{site}: głębokość podaj w metrach, najwyżej 200.",
     badDives: "{site}: liczba nurkowań to od 1 do 10.",
+    restored: "Wróciły niezapisane zmiany z {when}.",
+    startOver: "Zacznij od nowa",
   },
   tripHint: {
     ask: "Poproś swojego kompana w Claude Code lub Codex, z podłączonym też serwerem MCP TripDeck:",
