@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GET as getReady } from "./trips/[id]/ready/route";
+import { PUT as putGear } from "./trips/[id]/gear/route";
 import { PUT as putPacked } from "./trips/[id]/packed/route";
 import { GET as getDives } from "./dives/route";
 import { PUT as putKit } from "./kit/route";
@@ -14,6 +15,7 @@ import {
 } from "./trips/[id]/todos/route";
 import { DELETE as deleteTrip, GET as getTrip, PUT as putTrip } from "./trips/[id]/route";
 import { GET as getTrips, POST as addTrip } from "./trips/route";
+import { KitStore } from "../../lib/server/kitStore";
 import { TripStore } from "../../lib/server/tripStore";
 import { proposeSites } from "../../lib/trip";
 import { req, json, ctx, read, tempHomePerTest } from "./apiTestKit";
@@ -44,6 +46,29 @@ describe("API: trips", () => {
     expect(await read(await tick({ key: "set:Fins", done: false }))).toEqual([200, { packed: [] }]);
     expect((await read(await tick({ key: "set:Fins", done: true }, "nope")))[0]).toBe(404);
     expect((await read(await tick({ key: "" })))[0]).toBe(400);
+  });
+
+  it("keeps the gear set and the water chosen for the trip, until they are put back to the usual", async () => {
+    await new TripStore().save({ id: "egypt", name: "Egypt", dives: [] });
+    await putKit(json("/api/kit", "PUT", { items: [{ name: "Shorty", kind: "suit" }], sets: [{ name: "Warm water", items: ["Shorty"] }] }), {});
+    const choose = async (body: object, id = "egypt") => read(await putGear(json(`/api/trips/${id}/gear`, "PUT", body), ctx(id)));
+    const saved = async () => {
+      const { gearSetId, water } = (await new TripStore().get("egypt"))!;
+      return { gearSetId, water };
+    };
+    const [{ id: gearSetId }] = (await new KitStore().get()).sets;
+
+    expect(await choose({ gearSetId, water: "salt" })).toEqual([200, { gearSetId, water: "salt" }]);
+    expect(await saved()).toEqual({ gearSetId, water: "salt" });
+    // Only what is sent changes.
+    expect(await choose({ water: "fresh" })).toEqual([200, { gearSetId, water: "fresh" }]);
+    expect(await choose({ gearSetId: null })).toEqual([200, { gearSetId: null, water: "fresh" }]);
+    expect(await choose({ water: null })).toEqual([200, { gearSetId: null, water: null }]);
+
+    expect((await choose({ gearSetId: "nope" }))[0]).toBe(400);
+    expect((await choose({ water: "lava" }))[0]).toBe(400);
+    expect((await choose({ water: "salt" }, "nope"))[0]).toBe(404);
+    expect(await saved()).toEqual({ gearSetId: undefined, water: undefined });
   });
 
   it("says what to sort out before a trip", async () => {
