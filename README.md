@@ -1,4 +1,4 @@
-<h1><img src="public/icon.svg" alt="" width="40" height="40" align="center"> DiveDeck <a href="https://github.com/sponsors/Torgh"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/sponsor-dark.svg"><img src="docs/sponsor.svg" alt="Sponsor DiveDeck" width="96" height="28" align="right"></picture></a></h1>
+<h1><img src="public/icon.svg" alt="" width="44" height="44" align="top"> DiveDeck <a href="https://github.com/sponsors/Torgh"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/sponsor-dark.svg"><img src="docs/sponsor.svg" alt="Sponsor DiveDeck" width="96" height="28" align="right"></picture></a></h1>
 
 **Your AI dive companion.** Drop in the log from your dive computer and find out what your dives say
 about you: what went well, what to watch, how your gas use is changing, how much lead you really need,
