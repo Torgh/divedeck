@@ -1,6 +1,6 @@
 <img src="public/icon.svg" alt="" width="72" height="72">
 
-# DiveDeck
+<h1>DiveDeck <a href="https://github.com/sponsors/Torgh"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/sponsor-dark.svg"><img src="docs/sponsor.svg" alt="Sponsor DiveDeck" width="96" height="28" align="right"></picture></a></h1>
 
 **Your AI dive companion.** Drop in the log from your dive computer and find out what your dives say
 about you: what went well, what to watch, how your gas use is changing, how much lead you really need,
@@ -91,6 +91,12 @@ Planning whole trips, not only the dives? DiveDeck works together with its siste
 DiveDeck is a training and logbook aid. It is **not** a decompression planner, and it does not replace
 your training, your dive computer or medical advice. If you have any symptoms of decompression
 sickness, contact DAN or the nearest hyperbaric facility immediately.
+
+## Support DiveDeck
+
+DiveDeck is free and open source. If it made your diving better, you can
+[sponsor its development](https://github.com/sponsors/Torgh). A star or a
+[bug report](https://github.com/Torgh/divedeck/issues) helps too.
 
 ## License
 
