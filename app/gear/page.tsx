@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useOpenTabInView } from "@/components/Tabs";
+import { onTabKey, useOpenTabInView } from "@/components/Tabs";
 import { useLive } from "@/components/useLive";
 import { useT } from "@/lib/i18n/useLang";
 import type { GearKind, GearSet, Water } from "@/lib/kit";
@@ -27,7 +27,7 @@ export default function GearPage() {
   const [editYou, setEditYou] = useState(0);
   const { save, failure } = useSave();
   const setTabs = useOpenTabInView(setId ?? undefined);
-  if (error && !data) return <div className="error">{t("gearPage.loadFailed", { error })}</div>;
+  if (error && !data) return <div className="error" role="alert">{t("gearPage.loadFailed", { error })}</div>;
   if (!data) return <p className="muted">{t("gearPage.loading")}</p>;
 
   const set = data.sets.find((s) => s.id === setId) ?? data.sets[0] ?? null;
@@ -64,23 +64,28 @@ export default function GearPage() {
       )}
       {!data.sets.length && items}
 
-      {data.sets.length > 0 && <div className="tabs set-tabs" role="tablist" ref={setTabs} aria-label={t("gearPage.sets")}>
-        {data.sets.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            role="tab"
-            aria-selected={s.id === set?.id}
-            onClick={() => {
-              setSetId(s.id);
-              setWaterChoice(null);
-              setEditingSet(null);
-            }}
-          >
-            {s.name} <span className="muted">· {t("gearPage.items", { n: s.itemIds.length })}</span>
-          </button>
-        ))}
-        <button type="button" role="tab" aria-selected={false} className="new-set" onClick={() => setEditingSet("new")}>
+      {data.sets.length > 0 && <div className="tabs set-tabs" ref={setTabs}>
+        <div role="tablist" aria-label={t("gearPage.sets")} onKeyDown={onTabKey}>
+          {data.sets.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              role="tab"
+              id={`set-${s.id}`}
+              aria-selected={s.id === set?.id}
+              tabIndex={s.id === set?.id ? 0 : -1}
+              aria-controls={estimate ? "set-panel" : undefined}
+              onClick={() => {
+                setSetId(s.id);
+                setWaterChoice(null);
+                setEditingSet(null);
+              }}
+            >
+              {s.name} <span className="muted">· {t("gearPage.items", { n: s.itemIds.length })}</span>
+            </button>
+          ))}
+        </div>
+        <button type="button" className="new-set" onClick={() => setEditingSet("new")}>
           + {t("gearPage.newSet")}
         </button>
       </div>}
@@ -126,7 +131,7 @@ export default function GearPage() {
       )}
 
       {set && estimate && (
-        <div className="balance-grid">
+        <div className="balance-grid" id="set-panel" role="tabpanel" aria-labelledby={`set-${set.id}`}>
           <BalanceCard estimate={estimate} hasTank={hasTank} water={water} setWater={setWaterChoice} tank={tank} setTank={setTank} ownTank={ownTank} />
           <ResultCard
             estimate={estimate}

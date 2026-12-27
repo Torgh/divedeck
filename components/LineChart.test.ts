@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nearestIndex, niceTicks, placeBandLabel } from "./LineChart";
+import { chartKey, nearestIndex, niceTicks, placeBandLabel } from "./LineChart";
 
 describe("chart helpers", () => {
   it("picks round tick values", () => {
@@ -8,6 +8,28 @@ describe("chart helpers", () => {
     expect(niceTicks(12, 31)).toEqual([10, 15, 20, 25, 30, 35]);
     expect(niceTicks(0, 100, 4)).toEqual([0, 25, 50, 75, 100]);
     expect(niceTicks(5, 5)).toEqual([5]);
+  });
+
+  it("reads values with the keys, and chooses a stretch with Shift", () => {
+    const at: Parameters<typeof chartKey>[1] = { hover: 5, anchor: null, count: 50, chooses: true };
+    const press = (key: string, state: Partial<typeof at> = {}, shiftKey = false) => chartKey({ key, shiftKey }, { ...at, ...state });
+    expect(press("ArrowRight")).toEqual({ hover: 6, anchor: null });
+    expect(press("ArrowRight", { hover: null })).toEqual({ hover: 0, anchor: null });
+    expect(press("ArrowLeft", { hover: 0 })).toEqual({ hover: 0, anchor: null });
+    expect(press("PageUp")).toEqual({ hover: 15, anchor: null });
+    expect(press("End")).toEqual({ hover: 49, anchor: null });
+
+    expect(press("ArrowRight", {}, true)).toEqual({ hover: 6, anchor: 5, range: [5, 6] });
+    expect(press("PageUp", { hover: 6, anchor: 5 }, true)).toEqual({ hover: 16, anchor: 5, range: [5, 16] });
+    // Back past where it started: the other way round.
+    expect(press("ArrowLeft", { hover: 6, anchor: 5 }, true)).toEqual({ hover: 5, anchor: 5, range: null });
+    expect(press("Home", { hover: 6, anchor: 5 }, true)).toEqual({ hover: 0, anchor: 5, range: [0, 5] });
+    expect(press("Escape", { hover: 6, anchor: 5 })).toEqual({ hover: null, anchor: null, range: null });
+
+    // A chart with nothing to choose, other keys, and no values.
+    expect(press("ArrowRight", { chooses: false }, true)).toEqual({ hover: 15, anchor: null });
+    expect(press("Tab")).toBeNull();
+    expect(press("End", { count: 0 })).toBeNull();
   });
 
   it("finds the nearest x", () => {

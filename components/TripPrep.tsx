@@ -300,7 +300,7 @@ function DayCard({ card, sites, open, edit }: { card: TripCardView; sites: TripS
             </ul>
           </div>
         )}
-        {failure && <div className="error">{failure}</div>}
+        {failure && <div className="error" role="alert">{failure}</div>}
       </div>
     </article>
   );

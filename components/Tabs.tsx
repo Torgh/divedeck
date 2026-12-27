@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { hashOf, pageHash } from "./phone";
 
 export interface Tab {
@@ -18,6 +18,30 @@ export function tabFromHash(hash: string, tabs: { id: string }[], aliases: Recor
   const h = hash.replace(/^#/, "").replace(/-h$/, "");
   const prefix = Object.keys(aliases).find((a) => a.endsWith("*") && h.startsWith(a.slice(0, -1)));
   return tabs.find((t) => t.id === h)?.id ?? aliases[h] ?? (prefix && aliases[prefix]) ?? tabs[0].id;
+}
+
+/** The tab a key leads to from the one at `now`, round the ends; null when the key isn't for tabs. */
+export function tabForKey(key: string, now: number, count: number): number | null {
+  if (key === "ArrowRight") return (now + 1) % count;
+  if (key === "ArrowLeft") return (now - 1 + count) % count;
+  if (key === "Home") return 0;
+  if (key === "End") return count - 1;
+  return null;
+}
+
+/**
+ * For the `onKeyDown` of a tab list: the arrow keys, Home and End open a tab and move the focus to it.
+ * The Tab key stops only at the open tab (`tabIndex` 0, the others -1), then goes on to the page.
+ */
+export function onTabKey(e: KeyboardEvent<HTMLElement>) {
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const tabs = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')];
+  const now = tabs.indexOf(e.target as HTMLElement);
+  const next = now < 0 ? null : tabForKey(e.key, now, tabs.length);
+  if (next === null) return;
+  e.preventDefault();
+  tabs[next].focus();
+  tabs[next].click();
 }
 
 /** Marks the sides where tabs are hidden; the stylesheet fades them out. */
@@ -47,7 +71,7 @@ export function useOpenTabInView(open: string | undefined) {
     const mark = () => markHidden(el);
     const sizes = new ResizeObserver(mark);
     sizes.observe(el);
-    for (const tab of el.children) sizes.observe(tab);
+    for (const tab of el.querySelectorAll("button")) sizes.observe(tab);
     el.addEventListener("scroll", mark, { passive: true });
     return () => {
       list.current = null;
@@ -88,9 +112,9 @@ export function Tabs({ tabs, label, aliases, children }: { tabs: Tab[]; label: s
   };
   return (
     <>
-      <div className="tabs" role="tablist" ref={list} aria-label={label}>
+      <div className="tabs" role="tablist" ref={list} aria-label={label} onKeyDown={onTabKey}>
         {tabs.map((t) => (
-          <button key={t.id} type="button" role="tab" id={`tab-${t.id}`} aria-selected={t.id === tab} aria-controls={`panel-${t.id}`} className="tab" onClick={() => open(t.id)}>
+          <button key={t.id} type="button" role="tab" id={`tab-${t.id}`} aria-selected={t.id === tab} tabIndex={t.id === tab ? 0 : -1} aria-controls={`panel-${t.id}`} className="tab" onClick={() => open(t.id)}>
             {t.label}
             {t.dot && <span className="tab-dot" aria-hidden="true" />}
           </button>

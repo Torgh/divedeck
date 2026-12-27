@@ -78,7 +78,7 @@ function SiteEdit({ site, others, onDone }: { site: SiteEntry; others: SiteEntry
           </button>
         </div>
       )}
-      {failure && <div className="error">{failure}</div>}
+      {failure && <div className="error" role="alert">{failure}</div>}
     </div>
   );
 }
@@ -90,7 +90,7 @@ export default function SitesPage() {
   const { show } = useUnits();
   const { data, error, reload } = useLive<Data>("/api/sites");
   const [editing, setEditing] = useState<string | null>(null);
-  if (error && !data) return <div className="error">{error}</div>;
+  if (error && !data) return <div className="error" role="alert">{error}</div>;
   if (!data) return <p className="muted">{t("mySites.loading")}</p>;
 
   return (

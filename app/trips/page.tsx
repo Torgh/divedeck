@@ -27,7 +27,7 @@ function Group({ title, trips }: { title: string; trips: TripRow[] }) {
 export default function Trips() {
   const { data, error, loading } = useLive<Data>("/api/trips");
   const t = useT();
-  if (error && !data) return <div className="error">{t("trips.loadFailed", { error })}</div>;
+  if (error && !data) return <div className="error" role="alert">{t("trips.loadFailed", { error })}</div>;
   if (!data) return <p className="muted">{t("trips.loading")}</p>;
   const of = (...when: TripRow["when"][]) => data.trips.filter((trip) => when.includes(trip.when));
   const add = (className: string) => (

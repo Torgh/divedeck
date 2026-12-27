@@ -3,6 +3,7 @@ import { LangAgent, TitleAgent } from "@/components/LangAgent";
 import { Nav } from "@/components/Nav";
 import { Offline } from "@/components/Offline";
 import { SyncNotices } from "@/components/PhoneStatus";
+import { MAIN_ID, SkipLink } from "@/components/SkipLink";
 import { UnitsProvider } from "@/components/Units";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
@@ -29,12 +30,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body>
+        <SkipLink />
         <LangAgent />
         <TitleAgent />
         <UnitsProvider>
           <div className="app">
             <Nav />
-            <main className="page">
+            <main className="page" id={MAIN_ID} tabIndex={-1}>
               <Offline />
               <SyncNotices />
               {children}

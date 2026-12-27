@@ -254,6 +254,7 @@ export const en = {
     none: "none",
   },
   nav: {
+    skip: "Skip to content",
     groupLog: "My log",
     groupTools: "Tools",
     year: "Year",
@@ -390,6 +391,7 @@ export const en = {
   },
   chart: {
     aria: "{title}. Use the arrow keys to read values; the table below lists them.",
+    ariaChoose: "{title}. Use the arrow keys to read values, with Shift to choose a part of the dive; the table below lists them.",
     table: "Table: {title}",
   },
   summary: {
@@ -1520,6 +1522,7 @@ export const en = {
   },
   range: {
     hint: "Drag across a chart to see the figures of that part of the dive.",
+    hintKeys: "With the keyboard: hold Shift and use the arrow keys on a chart.",
     time: "Time",
     depth: "Avg / max",
     gas: "Gas used",

@@ -66,7 +66,7 @@ export function AskClaude({ title, about, defaultQuestion, personal = false, ope
             {copied ? t("common.copied") : t("common.copy")}
           </button>
         </div>
-        {failure && <div className="error">{failure}</div>}
+        {failure && <div className="error" role="alert">{failure}</div>}
       </div>
     </details>
   );

@@ -286,6 +286,7 @@ export const es: Messages = {
     none: "ninguna",
   },
   nav: {
+    skip: "Ir al contenido",
     groupLog: "Mi registro",
     groupTools: "Herramientas",
     year: "Año",
@@ -422,6 +423,7 @@ export const es: Messages = {
   },
   chart: {
     aria: "{title}. Usa las flechas para leer los valores; la tabla de abajo los muestra.",
+    ariaChoose: "{title}. Usa las flechas para leer los valores y, con Mayús, para elegir una parte de la inmersión; la tabla de abajo los muestra.",
     table: "Tabla: {title}",
   },
   summary: {
@@ -1571,6 +1573,7 @@ export const es: Messages = {
   },
   range: {
     hint: "Arrastra sobre un gráfico para ver las cifras de esa parte de la inmersión.",
+    hintKeys: "Con el teclado: mantén pulsada Mayús y usa las flechas sobre un gráfico.",
     time: "Tiempo",
     depth: "Media / máx.",
     gas: "Gas usado",

@@ -28,7 +28,7 @@ export function UnitsPicker() {
       <p className="muted" style={{ margin: 0 }}>
         {t("settings.unitsNote")}
       </p>
-      {failure && <div className="error">{failure}</div>}
+      {failure && <div className="error" role="alert">{failure}</div>}
     </div>
   );
 }

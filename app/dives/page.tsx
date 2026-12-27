@@ -77,7 +77,7 @@ function Bin() {
           </li>
         ))}
       </ul>
-      {failure && <div className="error">{failure}</div>}
+      {failure && <div className="error" role="alert">{failure}</div>}
     </section>
   );
 }
@@ -85,7 +85,7 @@ function Bin() {
 export default function DiveLog() {
   const { data, error, loading } = useLive<Data>("/api/dives");
   const t = useT();
-  if (error && !data) return <div className="error">{t("log.loadFailed", { error })}</div>;
+  if (error && !data) return <div className="error" role="alert">{t("log.loadFailed", { error })}</div>;
   if (!data) return <p className="muted">{t("log.loading")}</p>;
 
   return (
