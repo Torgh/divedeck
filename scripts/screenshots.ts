@@ -1,5 +1,5 @@
 /**
- * The README's screenshots, from fictional data only: the sample dives in examples/ with a made-up
+ * The README's and the wiki's screenshots, from fictional data only: the sample dives in examples/ with a made-up
  * diver, kit and trip, in a data folder of their own. Your own log is never read.
  *
  *   bun run screenshots
