@@ -63,7 +63,7 @@ export default function CompanionPage() {
     end.current?.scrollIntoView({ block: "end" });
   }, [messages.length, busy]);
 
-  if (error) return <div className="error">{error}</div>;
+  if (error) return <div className="error" role="alert">{error}</div>;
   if (!settings) return <p className="muted">{t("common.loading")}</p>;
   const provider = settings.providers.find((p) => p.id === settings.provider)!;
 
@@ -160,7 +160,7 @@ export default function CompanionPage() {
         {busy && <p className="typing">{t("companion.reading")}</p>}
         <div ref={end} />
       </div>
-      {failure && <div className="error">{failure}</div>}
+      {failure && <div className="error" role="alert">{failure}</div>}
       <form className="composer" onSubmit={submit}>
         <label className="visually-hidden" htmlFor="ask">
           {t("companion.ask")}

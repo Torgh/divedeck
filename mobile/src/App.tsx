@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { CsvPreviewCard } from "@/components/CsvPreview";
 import { Icon } from "@/components/Icons";
 import { Glyph } from "@/components/NavIcons";
+import { MAIN_ID, SkipLink } from "@/components/SkipLink";
 import { UnitsProvider } from "@/components/Units";
 import { errorText } from "@/lib/errorText";
 import { readExport } from "@/lib/exportFile";
@@ -540,6 +541,7 @@ export function App() {
 
   return (
     <UnitsProvider fixed={units ?? log?.pc.units ?? "metric"} onChoose={setUnits}>
+      <SkipLink />
       <div className="app">
         <header className="topbar">
           <a href="#/" className="brand">
@@ -585,7 +587,7 @@ export function App() {
             </div>
           </nav>
         )}
-        <main className="page" data-tab={tabTitle ? "" : undefined}>
+        <main className="page" id={MAIN_ID} tabIndex={-1} data-tab={tabTitle ? "" : undefined}>
           {pull > 0 && (
             <div className="pull" style={{ height: pull * 0.6 }} aria-hidden="true">
               <span className={pull >= PULL_PX ? "ready" : ""}>{pull >= PULL_PX ? t("phone.pullRelease") : t("phone.pullDown")}</span>

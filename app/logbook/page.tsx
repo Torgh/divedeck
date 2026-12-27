@@ -65,7 +65,7 @@ function DiverForm({ data, onSaved }: { data: Data; onSaved: () => void }) {
           {t("common.save")}
         </button>
       </div>
-      {failure && <div className="error">{failure}</div>}
+      {failure && <div className="error" role="alert">{failure}</div>}
     </form>
   );
 }
@@ -153,7 +153,7 @@ function AddCert({ certs, onSaved, onClose }: { certs: Cert[]; onSaved: () => vo
           {t("common.cancel")}
         </button>
       </div>
-      {failure && <div className="error">{failure}</div>}
+      {failure && <div className="error" role="alert">{failure}</div>}
     </form>
   );
 }
@@ -250,7 +250,7 @@ function Documents({ docs, onSaved }: { docs: TravelDocument[]; onSaved: () => v
           </form>
         )}
       </Adding>
-      {failure && <div className="error">{failure}</div>}
+      {failure && <div className="error" role="alert">{failure}</div>}
     </section>
   );
 }
@@ -263,7 +263,7 @@ export default function LogbookPage() {
   const lang = useLang();
   const { show } = useUnits();
   const { data, error, reload } = useLive<Data>("/api/logbook");
-  if (error && !data) return <div className="error">{error}</div>;
+  if (error && !data) return <div className="error" role="alert">{error}</div>;
   if (!data) return <p className="muted">{t("logbook.loading")}</p>;
   const e = data.experience;
 

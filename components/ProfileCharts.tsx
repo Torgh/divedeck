@@ -6,7 +6,7 @@ import type { Lang, T } from "@/lib/i18n";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import type { DiveView } from "@/lib/views";
 import { type ChartProps, LineChart } from "./LineChart";
-import { useOpenTabInView } from "./Tabs";
+import { onTabKey, useOpenTabInView } from "./Tabs";
 import { useUnits } from "./Units";
 
 /** Water this even (°C from the coldest to the warmest) is one figure, not a chart. */
@@ -49,19 +49,28 @@ export function ProfileCharts({ view }: { view: DiveView }) {
   return (
     <div className="stack">
       {narrow && charts.length > 1 && (
-        <div className="tabs chart-tabs" role="tablist" ref={chartTabs} aria-label={t("charts.charts")}>
+        <div className="tabs chart-tabs" role="tablist" ref={chartTabs} aria-label={t("charts.charts")} onKeyDown={onTabKey}>
           {charts.map(({ key }) => (
-            <button key={key} type="button" role="tab" aria-selected={showing(key)} onClick={() => setTab(key)}>
+            <button key={key} type="button" role="tab" id={`chart-tab-${key}`} aria-selected={showing(key)} tabIndex={showing(key) ? 0 : -1} aria-controls={showing(key) ? `chart-${key}` : undefined} onClick={() => setTab(key)}>
               {t(`charts.tab.${key}`)}
             </button>
           ))}
         </div>
       )}
-      {range ? <RangeStats view={view} range={range} onClear={() => setRange(null)} /> : <p className="muted" style={{ margin: 0, fontSize: "0.85rem" }}>{t("range.hint")}</p>}
+      {/* Always there, so a screen reader hears it change. */}
+      <div role="status">
+        {range ? (
+          <RangeStats view={view} range={range} onClear={() => setRange(null)} />
+        ) : (
+          <p className="muted" style={{ margin: 0, fontSize: "0.85rem" }}>
+            {t("range.hint")} {!narrow && t("range.hintKeys")}
+          </p>
+        )}
+      </div>
       {charts
         .filter((c) => showing(c.key))
         .map((c) => (
-          <div key={c.key}>
+          <div key={c.key} id={`chart-${c.key}`} {...(narrow && charts.length > 1 ? { role: "tabpanel", "aria-labelledby": `chart-tab-${c.key}` } : {})}>
             <h3>{c.heading}</h3>
             {c.note && (
               <p className="muted" style={{ margin: 0, fontSize: "0.8rem" }}>
@@ -190,7 +199,7 @@ function RangeStats({ view, range: [a, b], onClear }: { view: DiveView; range: [
   const volume = view.tanks.length === 1 ? view.tanks[0].volumeL : null;
   const rmv = used !== null && volume && minutesLong > 0 ? (used * volume) / (minutesLong * (1 + avgDepth / 10)) : null;
   return (
-    <div className="range-stats" role="status">
+    <div className="range-stats">
       <span>
         {t("range.time")} <strong>{minutes(part[0].tMin)}–{minutes(part[part.length - 1].tMin)}</strong> ({minutes(minutesLong)})
       </span>

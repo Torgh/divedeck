@@ -56,7 +56,7 @@ export function CsvPreviewCard({ file, known, busy = false, onImport, onCancel }
       <h2 id="csv-h" style={{ margin: 0, overflowWrap: "anywhere" }}>
         {t("csv.title", { file: file.name })}
       </h2>
-      {failure && <div className="error">{failure}</div>}
+      {failure && <div className="error" role="alert">{failure}</div>}
       {!preview && !failure && <p className="muted">{t("csv.reading")}</p>}
       {preview && (
         <>

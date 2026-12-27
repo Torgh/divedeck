@@ -111,7 +111,7 @@ export default function TripPage() {
           )}
         </div>
       </div>
-      {failure && <div className="error">{failure}</div>}
+      {failure && <div className="error" role="alert">{failure}</div>}
 
       <Tabs
         label={t("trip.tabs")}

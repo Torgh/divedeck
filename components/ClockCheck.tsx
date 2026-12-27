@@ -85,7 +85,7 @@ export function ClockCheck({ findings, onFixed }: { findings: ClockFinding[]; on
           </li>
         ))}
       </ul>
-      {failure && <div className="error">{failure}</div>}
+      {failure && <div className="error" role="alert">{failure}</div>}
     </section>
   );
 }

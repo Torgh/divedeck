@@ -225,7 +225,7 @@ export function TripSites({ trip, shop, sites, notes, edit }: { trip: string; sh
         </details>
       )}
 
-      {failure && <div className="error">{failure}</div>}
+      {failure && <div className="error" role="alert">{failure}</div>}
       <p className="muted" style={{ margin: 0, fontSize: "0.85rem" }}>
         {rich(t("sites.credits"), {
           a: (s) => (

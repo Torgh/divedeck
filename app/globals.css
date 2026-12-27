@@ -2370,6 +2370,10 @@ ul.parts strong {
   }
 }
 
+/* The sets are the tabs; the button for a new one stands after them on the same line. */
+.set-tabs [role="tablist"] {
+  display: contents;
+}
 .set-tabs .new-set {
   color: var(--accent);
 }
@@ -3371,6 +3375,22 @@ a.today-card:hover strong {
   margin-top: var(--space-2);
 }
 
+/* Past the menu to the content: seen only when the Tab key reaches it. */
+.skip-link {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + var(--space-2));
+  left: var(--space-2);
+  z-index: 50;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-s);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.skip-link:not(:focus) {
+  transform: translateY(-200%);
+}
+
 /* Keyboard focus: always visible, the same ring everywhere. */
 a:focus-visible,
 button:focus-visible,
@@ -3382,6 +3402,10 @@ summary:focus-visible,
   outline: 2px solid var(--accent);
   outline-offset: 2px;
   border-radius: var(--radius-s);
+}
+/* The page itself, reached by the skip link: a ring round the whole page would say nothing. */
+main:focus-visible {
+  outline: none;
 }
 
 /* One place for the notices on every page: the most pressing one, the others behind "more". */

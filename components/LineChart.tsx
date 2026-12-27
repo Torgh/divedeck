@@ -50,7 +50,7 @@ export interface ChartProps {
   tableRows?: number;
   /** A chosen stretch, as indexes into x (first, last), drawn shaded. */
   selection?: [number, number] | null;
-  /** Dragging across the chart chooses a stretch; a tap clears it. */
+  /** Dragging across the chart, or the arrow keys with Shift, choose a stretch; a tap or Escape clears it. */
   onSelect?: (range: [number, number] | null) => void;
 }
 
@@ -124,6 +124,29 @@ export function nearestIndex(x: number[], value: number): number {
   return Math.abs(x[lo] - value) <= Math.abs(x[hi] - value) ? lo : hi;
 }
 
+/**
+ * Where a key takes the crosshair, from `hover` among `count` values: the arrows go by one, Page Up and
+ * Page Down by ten, Home and End to the ends. With Shift they choose a stretch from `anchor`, where
+ * Shift was first used; on a chart that has none to choose, Shift makes an arrow go by ten. Null: not a key for the chart.
+ */
+export function chartKey(
+  e: { key: string; shiftKey: boolean },
+  { hover, anchor, count, chooses }: { hover: number | null; anchor: number | null; count: number; chooses: boolean },
+): { hover: number | null; anchor: number | null; range?: [number, number] | null } | null {
+  if (!count) return null;
+  if (e.key === "Escape") return { hover: null, anchor: null, ...(chooses ? { range: null } : {}) };
+  const step = e.key.startsWith("Page") || (e.shiftKey && !chooses) ? 10 : 1;
+  let to: number;
+  if (e.key === "ArrowRight" || e.key === "PageUp") to = Math.min(count - 1, (hover ?? -1) + step);
+  else if (e.key === "ArrowLeft" || e.key === "PageDown") to = Math.max(0, (hover ?? count) - step);
+  else if (e.key === "Home") to = 0;
+  else if (e.key === "End") to = count - 1;
+  else return null;
+  if (!e.shiftKey || !chooses) return { hover: to, anchor: null };
+  const from = anchor ?? hover ?? to;
+  return { hover: to, anchor: from, range: from === to ? null : from < to ? [from, to] : [to, from] };
+}
+
 // The same empty list every time: a new one would draw the chart anew.
 const NO_VALUES: number[] = [];
 const NO_REF_LINES: NonNullable<ChartProps["refLines"]> = [];
@@ -191,15 +214,15 @@ export function LineChart(props: ChartProps) {
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const ordered = (a: number, b: number): [number, number] => (a < b ? [a, b] : [b, a]);
 
+  // Where Shift with the arrow keys started choosing.
+  const [anchor, setAnchor] = useState<number | null>(null);
   const onKey = (e: KeyboardEvent) => {
-    if (!x.length) return;
-    const step = e.shiftKey ? 10 : 1;
-    if (e.key === "ArrowRight") setHover(Math.min(x.length - 1, (hover ?? -1) + step));
-    else if (e.key === "ArrowLeft") setHover(Math.max(0, (hover ?? x.length) - step));
-    else if (e.key === "Home") setHover(0);
-    else if (e.key === "End") setHover(x.length - 1);
-    else if (e.key === "Escape") setHover(null);
-    else return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const next = chartKey(e, { hover, anchor, count: x.length, chooses: !!props.onSelect });
+    if (!next) return;
+    setHover(next.hover);
+    setAnchor(next.anchor);
+    if (next.range !== undefined) props.onSelect?.(next.range);
     e.preventDefault();
   };
 
@@ -227,7 +250,7 @@ export function LineChart(props: ChartProps) {
         width={width}
         height={height}
         role="img"
-        aria-label={t("chart.aria", { title })}
+        aria-label={t(props.onSelect ? "chart.ariaChoose" : "chart.aria", { title })}
         aria-describedby={tableId}
         tabIndex={0}
         onPointerDown={(e: PointerEvent) => {
@@ -235,6 +258,7 @@ export function LineChart(props: ChartProps) {
           const i = indexAt(e.clientX);
           if (i === null) return;
           setDragFrom(i);
+          setAnchor(null);
           (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
         }}
         onPointerMove={(e: PointerEvent) => {
@@ -253,7 +277,10 @@ export function LineChart(props: ChartProps) {
         }}
         style={props.onSelect ? { touchAction: "pan-y", cursor: "crosshair" } : undefined}
         onKeyDown={onKey}
-        onBlur={() => setHover(null)}
+        onBlur={() => {
+          setHover(null);
+          setAnchor(null);
+        }}
       >
         {props.selection && x[props.selection[0]] !== undefined && x[props.selection[1]] !== undefined && (
           <rect

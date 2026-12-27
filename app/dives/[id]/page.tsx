@@ -1,7 +1,7 @@
 "use client";
 
 import { DRILLS } from "@/lib/drills";
-import { Tabs } from "@/components/Tabs";
+import { onTabKey, Tabs } from "@/components/Tabs";
 import { SaveError, SaveStatus, useSaveState } from "@/components/SaveStatus";
 import { formatShift } from "@/lib/clockCheck";
 import type { SiteSuggestion } from "@/lib/diveDefaults";
@@ -94,7 +94,7 @@ function Debrief({ data, onSaved }: { data: Data; onSaved: () => void }) {
           {t("dive.askIn", { app: provider.app ?? "Claude Code / Codex" })} <Command text={`/mcp__divedeck__dive-review ${data.seq}`} />
         </p>
       ) : null}
-      {failure && <div className="error">{failure}</div>}
+      {failure && <div className="error" role="alert">{failure}</div>}
     </div>
   );
 }
@@ -135,7 +135,7 @@ function DebriefAndFindings({ data, onSaved }: { data: Data; onSaved: () => void
   ] as const;
   return (
     <section className="card" aria-label={t("dive.debriefAndFindings")}>
-      <div className="tabs" role="tablist">
+      <div className="tabs" role="tablist" aria-label={t("dive.debriefAndFindings")} onKeyDown={onTabKey}>
         {tabs.map((x) => (
           <button
             key={x.id}
@@ -143,6 +143,7 @@ function DebriefAndFindings({ data, onSaved }: { data: Data; onSaved: () => void
             type="button"
             role="tab"
             aria-selected={tab === x.id}
+            tabIndex={tab === x.id ? 0 : -1}
             aria-controls={`panel-${x.id}`}
             onClick={() => setTab(x.id)}
           >
@@ -222,7 +223,7 @@ function EarlierVersions({ id, onRestored }: { id: string; onRestored: () => voi
           </li>
         ))}
       </ul>
-      {failure && <div className="error">{failure}</div>}
+      {failure && <div className="error" role="alert">{failure}</div>}
     </details>
   );
 }
@@ -499,7 +500,7 @@ function Conditions({ data, onChanged }: { data: Data; onChanged: () => void }) 
           <span className="muted">{t("conditions.help")}</span>
         </div>
       )}
-      {failure && <div className="error">{failure}</div>}
+      {failure && <div className="error" role="alert">{failure}</div>}
     </section>
   );
 }
@@ -552,7 +553,7 @@ function InLog({ data, onChanged }: { data: Data; onChanged: () => void }) {
           {t("dive.delete")}
         </button>
       </div>
-      {failure && <div className="error">{failure}</div>}
+      {failure && <div className="error" role="alert">{failure}</div>}
     </section>
   );
 }

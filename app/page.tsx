@@ -514,7 +514,7 @@ export default function Dashboard() {
   const [lastSave, setLastSave] = useState<BulkSave | null>(null);
   const [today] = useState(() => new Date().toISOString().slice(0, 10));
   const t = useT();
-  if (error && !data) return <div className="error">{t("log.loadFailed", { error })}</div>;
+  if (error && !data) return <div className="error" role="alert">{t("log.loadFailed", { error })}</div>;
   if (!data) return <p className="muted">{t("log.loading")}</p>;
   // The phone app has its own top of the dashboard, and its own way to the first dives.
   const phone = !!onPhone();

@@ -323,6 +323,7 @@ export const pl: Messages = {
     none: "brak",
   },
   nav: {
+    skip: "Przejdź do treści",
     groupLog: "Mój dziennik",
     groupTools: "Narzędzia",
     year: "Rok",
@@ -479,6 +480,7 @@ export const pl: Messages = {
   },
   chart: {
     aria: "{title}. Użyj strzałek, by odczytać wartości; tabela poniżej je wymienia.",
+    ariaChoose: "{title}. Użyj strzałek, by odczytać wartości, a z klawiszem Shift, by wybrać fragment nurkowania; tabela poniżej je wymienia.",
     table: "Tabela: {title}",
   },
   summary: {
@@ -1687,6 +1689,7 @@ export const pl: Messages = {
   },
   range: {
     hint: "Przeciągnij po wykresie, aby zobaczyć liczby dla tego fragmentu nurkowania.",
+    hintKeys: "Z klawiatury: przytrzymaj Shift i użyj strzałek na wykresie.",
     time: "Czas",
     depth: "Śr. / maks.",
     gas: "Zużyty gaz",
