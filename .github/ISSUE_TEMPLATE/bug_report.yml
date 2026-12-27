@@ -1,0 +1,58 @@
+name: Bug report
+description: Something doesn't work, or a figure looks wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Please leave out API keys, tokens and anything personal.
+        Found a security problem? [Report it privately](https://github.com/Torgh/divedeck/security/advisories/new).
+        If you may have decompression sickness, contact DAN or the nearest hyperbaric facility now.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce it
+      placeholder: |
+        1. Open …
+        2. Click …
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - Web app
+        - Android app
+        - AI companion (MCP)
+    validations:
+      required: true
+  - type: dropdown
+    id: safety
+    attributes:
+      label: Could it mislead a diver about safety?
+      description: For example a wrong gas, deco, ppO2, no-fly or lead figure, or a missing warning.
+      options:
+        - "No"
+        - "Yes"
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version and system
+      placeholder: "1.3.1, Windows 11, Chrome"
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Screenshots, your dive computer's model, the program that exported the file. Attach a dive file only if you are happy for it to be public.

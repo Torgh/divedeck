@@ -14,6 +14,8 @@ concurrency:
   group: codeql-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# The phone app is built before its Java is scanned: Capacitor's Gradle files only exist after
+# `cap sync`, and without them half the calls would have no known target. Same as in TripDeck.
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
@@ -25,13 +27,55 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [actions, javascript-typescript]
+        include:
+          - language: actions
+            build-mode: none
+          - language: javascript-typescript
+            build-mode: none
+          - language: java-kotlin
+            build-mode: manual
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: ${{ matrix.language }}
-          build-mode: none
+          build-mode: ${{ matrix.build-mode }}
+
+      # Java: the APK the way `bun run android` builds it, without any keys.
+      - if: matrix.build-mode == 'manual'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - if: matrix.build-mode == 'manual'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - if: matrix.build-mode == 'manual'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - if: matrix.build-mode == 'manual'
+        name: Build the Android app
+        run: |
+          bun install --frozen-lockfile
+          bun run build:mobile
+          bunx cap sync android
+          cd mobile/android
+          sh ./gradlew assembleDebug --no-daemon
+
+      # Alerts only for our code: the build compiles Capacitor's Java from node_modules, and
+      # paths-ignore has no effect on compiled languages, so its results are dropped here.
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
+          category: /language:${{ matrix.language }}
+          upload: never
+          output: sarif-results
+      - name: Drop results in dependencies
+        run: |
+          for f in sarif-results/*.sarif; do
+            jq '.runs[].results |= map(select(any(.locations[]?; .physicalLocation.artifactLocation.uri | startswith("node_modules/")) | not))' "$f" > "$f.tmp"
+            mv "$f.tmp" "$f"
+          done
+      - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: sarif-results
           category: /language:${{ matrix.language }}
