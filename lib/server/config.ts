@@ -18,7 +18,7 @@ export interface Settings {
   storage?: string;
   /** The OneDrive folder on this PC, when it isn't found automatically. */
   oneDriveFolder?: string;
-  /** The OAuth client for Google Drive (each diver creates their own; see the README). */
+  /** The OAuth client for Google Drive (each diver creates their own; see the wiki). */
   googleClientId?: string;
   googleClientSecret?: string;
   /** How the pages show depths, pressures and temperatures: "metric" (default) or "imperial". */
