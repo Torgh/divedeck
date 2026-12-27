@@ -18,6 +18,9 @@ You need [Bun](https://bun.sh) and Node 20.9 or newer.
 bun install
 bun run dev      # http://localhost:3001
 bun run check    # typecheck, lint, tests with coverage, both builds
+
+bunx playwright install chromium   # once
+bun run test:e2e                   # both apps in a browser, on a dive log of their own
 ```
 
 The wiki has the rest: [development](https://github.com/Torgh/divedeck/wiki/Development) and

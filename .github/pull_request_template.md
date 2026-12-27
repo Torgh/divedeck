@@ -5,6 +5,7 @@
 ## Checklist
 
 - [ ] `bun run check` passes locally (typecheck, lint, tests with coverage, build)
+- [ ] `bun run test:e2e` passes, when the interface changed
 - [ ] New behaviour has tests; bug fixes have a test that failed before the fix
 - [ ] Parsing or analysis changes: `PARSER_VERSION` bumped so stored dives are parsed again; golden fixtures rewritten (`bun run golden`) only for a change meant to alter the numbers, with the diff checked
 - [ ] Storage changes: tested against a temporary data folder, never the real dive log

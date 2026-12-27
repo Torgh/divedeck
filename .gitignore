@@ -1,6 +1,10 @@
 node_modules/
 .next/
 .next-screenshots/
+# Browser tests (Playwright)
+.next-e2e/
+test-results/
+playwright-report/
 # The fictional demo log scripts/screenshots.ts builds
 .screenshots/
 out/
