@@ -17,17 +17,17 @@ type Ctx = { params: Promise<{ id: string }> };
 export const GET = handle(async (req, { params }: Ctx) => {
   assertLocal(req);
   const { id } = await params;
+  // First: a change made while the rest is read has a newer version, and the page loads again.
   const version = await logVersion();
-  const records = await new DiveStore().list();
+  const [records, kit, trips] = await Promise.all([new DiveStore().list(), new KitStore().get(), new TripStore().list()]);
   const view = diveView(records, id, langOf(req));
   if (!view) throw new HttpError(404, `No dive with id ${id}.`);
   const record = records.find((r) => r.id === id)!;
-  const kit = await new KitStore().get();
   return {
     version,
     ...view,
     template: templateOf(effectiveDive(record), record.details, kit.sets.map((s) => s.id)),
-    siteSuggestions: siteSuggestions(record, records, await new TripStore().list()),
+    siteSuggestions: siteSuggestions(record, records, trips),
     pastCert: pastLimit(view.dive.maxDepthM, kit.certs ?? []),
     lifeSuggestions: lifeSuggestions(record, records),
   };

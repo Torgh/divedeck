@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { formatNumber } from "@/lib/format";
+import type { Lang, T } from "@/lib/i18n";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import type { DiveView } from "@/lib/views";
-import { LineChart } from "./LineChart";
+import { type ChartProps, LineChart } from "./LineChart";
 import { useOpenTabInView } from "./Tabs";
 import { useUnits } from "./Units";
 
@@ -36,30 +37,20 @@ export function ProfileCharts({ view }: { view: DiveView }) {
   const [range, setRange] = useState<[number, number] | null>(null);
   const narrow = useNarrow();
   const chartTabs = useOpenTabInView(tab);
-  const { show, value, unit } = useUnits();
+  const units = useUnits();
   const t = useT();
   const lang = useLang();
-  const num = (v: number, digits: number) => formatNumber(v, digits, "", lang);
-  // Values in the diver's units; a missing one stays missing.
-  const to = (quantity: Parameters<typeof value>[0], v: number | null) => (v === null ? null : value(quantity, v));
-  const { profile } = view;
-  const x = profile.map((p) => p.tMin);
-  const has = (key: "tankBar" | "ppo2" | "tempC" | "ceilingM") => profile.some((p) => p[key] !== null);
-  const shared = { x, formatX: minutes, xUnit: t("charts.time"), hover, onHover: setHover, labelMargin: !narrow, selection: range, onSelect: setRange };
-  const ascent = (i: number) => [{ label: t("charts.ascentRate"), value: show("speed", Math.max(0, profile[i].ascentMMin)) }];
+  // Made once per dive, language and units: the pointer moving over a chart draws only the crosshair anew.
+  const { charts, evenTemp } = useMemo(() => profileCharts(view, { t, lang, units, narrow }), [view, t, lang, units, narrow]);
 
-  const temps = profile.flatMap((p) => (p.tempC === null ? [] : [p.tempC]));
-  const [coldest, warmest] = [Math.min(...temps), Math.max(...temps)];
-  const evenTemp = temps.length > 0 && warmest - coldest < EVEN_TEMP_C;
-
-  if (!profile.length) return <p className="muted">{t("charts.noProfile")}</p>;
-  const charts: ChartKey[] = ["depth", ...(has("tankBar") ? (["tank"] as const) : []), ...(has("ppo2") ? (["ppo2"] as const) : []), ...(has("tempC") && !evenTemp ? (["temp"] as const) : [])];
-  const showing = (key: ChartKey) => !narrow || (charts.includes(tab) ? tab : "depth") === key;
+  if (!charts.length) return <p className="muted">{t("charts.noProfile")}</p>;
+  const showing = (key: ChartKey) => !narrow || (charts.some((c) => c.key === tab) ? tab : "depth") === key;
+  const shared = { xUnit: t("charts.time"), formatX: minutes, hover, onHover: setHover, labelMargin: !narrow, selection: range, onSelect: setRange };
   return (
     <div className="stack">
       {narrow && charts.length > 1 && (
         <div className="tabs chart-tabs" role="tablist" ref={chartTabs} aria-label={t("charts.charts")}>
-          {charts.map((key) => (
+          {charts.map(({ key }) => (
             <button key={key} type="button" role="tab" aria-selected={showing(key)} onClick={() => setTab(key)}>
               {t(`charts.tab.${key}`)}
             </button>
@@ -67,68 +58,117 @@ export function ProfileCharts({ view }: { view: DiveView }) {
         </div>
       )}
       {range ? <RangeStats view={view} range={range} onClear={() => setRange(null)} /> : <p className="muted" style={{ margin: 0, fontSize: "0.85rem" }}>{t("range.hint")}</p>}
-      {showing("depth") && (
-        <div>
-          <h3>{t("charts.depth")}</h3>
-          <LineChart
-            {...shared}
-            title={t("charts.depthProfile")}
-            invertY
-            includeY={[0]}
-            height={260}
-            formatY={(v) => `${num(v, 1)} ${unit("depth")}`}
-            series={[
-              { key: "depth", label: t("charts.depth"), color: "var(--series-1)", area: true, values: profile.map((p) => value("depth", p.depthM)) },
-              ...(has("ceilingM") ? [{ key: "ceiling", label: t("charts.decoStop"), color: "var(--series-2)", values: profile.map((p) => to("depth", p.ceilingM)) }] : []),
-            ]}
-            bands={[
-              ...view.fastAscents.map((a) => ({ from: a.fromMin, to: a.toMin, label: t("charts.fastAscent"), color: "var(--serious)" })),
-              ...view.safetyStops.map((a) => ({ from: a.fromMin, to: a.toMin, label: t(a.deco ? "charts.decoStop" : narrow ? "charts.safetyStopShort" : "charts.safetyStop"), color: "var(--good)" })),
-            ].sort((a, b) => a.from - b.from)}
-            markers={view.gasSwitches.map((g) => ({ x: g.tMin, label: `→ ${g.gas}` }))}
-            extraRows={ascent}
-          />
-        </div>
-      )}
-      {has("tankBar") && showing("tank") && (
-        <div>
-          <h3>{t("charts.tankPressure")}</h3>
-          <LineChart {...shared} title={t("charts.tankPressure")} height={140} formatY={(v) => `${num(v, 0)} ${unit("pressure")}`} includeY={[0]} series={[{ key: "tank", label: t("charts.tankPressure"), color: "var(--series-1)", values: profile.map((p) => to("pressure", p.tankBar)) }]} />
-        </div>
-      )}
-      {has("ppo2") && showing("ppo2") && (
-        <div>
-          <h3>ppO2</h3>
-          <p className="muted" style={{ margin: 0, fontSize: "0.8rem" }}>
-            {t("charts.ppo2Lines")}
-          </p>
-          <LineChart
-            {...shared}
-            title="ppO2"
-            height={140}
-            formatY={(v) => `${num(v, 2)} bar`}
-            includeY={[0]}
-            refLines={[
-              { y: 1.4, label: t("charts.work") },
-              { y: 1.6, label: t("charts.deco") },
-            ]}
-            series={[{ key: "ppo2", label: "ppO2", color: "var(--series-1)", values: profile.map((p) => p.ppo2) }]}
-          />
-        </div>
-      )}
-      {evenTemp && (
+      {charts
+        .filter((c) => showing(c.key))
+        .map((c) => (
+          <div key={c.key}>
+            <h3>{c.heading}</h3>
+            {c.note && (
+              <p className="muted" style={{ margin: 0, fontSize: "0.8rem" }}>
+                {c.note}
+              </p>
+            )}
+            <LineChart {...shared} {...c.props} />
+          </div>
+        ))}
+      {evenTemp !== null && (
         <p style={{ margin: 0 }}>
-          {t("charts.waterTemp")}: <strong>{show("temperature", (coldest + warmest) / 2)}</strong> <span className="muted">· {t("charts.evenTemp")}</span>
+          {t("charts.waterTemp")}: <strong>{units.show("temperature", evenTemp)}</strong> <span className="muted">· {t("charts.evenTemp")}</span>
         </p>
-      )}
-      {has("tempC") && !evenTemp && showing("temp") && (
-        <div>
-          <h3>{t("charts.waterTemp")}</h3>
-          <LineChart {...shared} title={t("charts.waterTemp")} height={120} formatY={(v) => `${num(v, 1)} ${unit("temperature")}`} series={[{ key: "temp", label: t("charts.temperature"), color: "var(--series-1)", values: profile.map((p) => to("temperature", p.tempC)) }]} />
-        </div>
       )}
     </div>
   );
+}
+
+interface ProfileChart {
+  key: ChartKey;
+  heading: string;
+  note?: string;
+  props: Pick<ChartProps, "title" | "x" | "series" | "formatY" | "height" | "invertY" | "includeY" | "refLines" | "bands" | "markers" | "extraRows">;
+}
+
+/** The charts a dive has data for, and the water's temperature when it is too even for a chart. */
+function profileCharts(view: DiveView, { t, lang, units, narrow }: { t: T; lang: Lang; units: ReturnType<typeof useUnits>; narrow: boolean }): { charts: ProfileChart[]; evenTemp: number | null } {
+  const { profile } = view;
+  if (!profile.length) return { charts: [], evenTemp: null };
+  const { show, value, unit } = units;
+  const num = (v: number, digits: number) => formatNumber(v, digits, "", lang);
+  // Values in the diver's units; a missing one stays missing.
+  const to = (quantity: Parameters<typeof value>[0], v: number | null) => (v === null ? null : value(quantity, v));
+  const has = (key: "tankBar" | "ppo2" | "tempC" | "ceilingM") => profile.some((p) => p[key] !== null);
+  const x = profile.map((p) => p.tMin);
+  const temps = profile.flatMap((p) => (p.tempC === null ? [] : [p.tempC]));
+  const [coldest, warmest] = [Math.min(...temps), Math.max(...temps)];
+  const even = temps.length > 0 && warmest - coldest < EVEN_TEMP_C;
+
+  const charts: ProfileChart[] = [
+    {
+      key: "depth",
+      heading: t("charts.depth"),
+      props: {
+        x,
+        title: t("charts.depthProfile"),
+        invertY: true,
+        includeY: [0],
+        height: 260,
+        formatY: (v) => `${num(v, 1)} ${unit("depth")}`,
+        series: [
+          { key: "depth", label: t("charts.depth"), color: "var(--series-1)", area: true, values: profile.map((p) => value("depth", p.depthM)) },
+          ...(has("ceilingM") ? [{ key: "ceiling", label: t("charts.decoStop"), color: "var(--series-2)", values: profile.map((p) => to("depth", p.ceilingM)) }] : []),
+        ],
+        bands: [
+          ...view.fastAscents.map((a) => ({ from: a.fromMin, to: a.toMin, label: t("charts.fastAscent"), color: "var(--serious)" })),
+          ...view.safetyStops.map((a) => ({ from: a.fromMin, to: a.toMin, label: t(a.deco ? "charts.decoStop" : narrow ? "charts.safetyStopShort" : "charts.safetyStop"), color: "var(--good)" })),
+        ].sort((a, b) => a.from - b.from),
+        markers: view.gasSwitches.map((g) => ({ x: g.tMin, label: `→ ${g.gas}` })),
+        extraRows: (i) => [{ label: t("charts.ascentRate"), value: show("speed", Math.max(0, profile[i].ascentMMin)) }],
+      },
+    },
+  ];
+  if (has("tankBar"))
+    charts.push({
+      key: "tank",
+      heading: t("charts.tankPressure"),
+      props: {
+        x,
+        title: t("charts.tankPressure"),
+        height: 140,
+        includeY: [0],
+        formatY: (v) => `${num(v, 0)} ${unit("pressure")}`,
+        series: [{ key: "tank", label: t("charts.tankPressure"), color: "var(--series-1)", values: profile.map((p) => to("pressure", p.tankBar)) }],
+      },
+    });
+  if (has("ppo2"))
+    charts.push({
+      key: "ppo2",
+      heading: "ppO2",
+      note: t("charts.ppo2Lines"),
+      props: {
+        x,
+        title: "ppO2",
+        height: 140,
+        includeY: [0],
+        formatY: (v) => `${num(v, 2)} bar`,
+        refLines: [
+          { y: 1.4, label: t("charts.work") },
+          { y: 1.6, label: t("charts.deco") },
+        ],
+        series: [{ key: "ppo2", label: "ppO2", color: "var(--series-1)", values: profile.map((p) => p.ppo2) }],
+      },
+    });
+  if (has("tempC") && !even)
+    charts.push({
+      key: "temp",
+      heading: t("charts.waterTemp"),
+      props: {
+        x,
+        title: t("charts.waterTemp"),
+        height: 120,
+        formatY: (v) => `${num(v, 1)} ${unit("temperature")}`,
+        series: [{ key: "temp", label: t("charts.temperature"), color: "var(--series-1)", values: profile.map((p) => to("temperature", p.tempC)) }],
+      },
+    });
+  return { charts, evenTemp: even ? (coldest + warmest) / 2 : null };
 }
 
 /** The figures of a chosen stretch: its time, depths, the gas it took and the fastest ascent in it. */
