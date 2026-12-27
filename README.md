@@ -33,6 +33,20 @@ and whether you are ready for the next trip.
 
 *The screenshots show a fictional diver.*
 
+## Better together with TripDeck
+
+DiveDeck has a sister app for the whole journey: [**TripDeck**](https://github.com/Torgh/tripdeck), a trip
+planner. Each is a complete app of its own, and neither needs the other. Connect both to the same Claude or
+ChatGPT, and they work as a team:
+
+| | DiveDeck | TripDeck |
+|---|---|---|
+| **On its own** | Your log, debriefs, gas and lead. You can add a trip here too, with its dives and the flight home. | Plans the whole trip: days, routes, bookings, budget, dive cards. |
+| **Together** | Checks each planned dive against your own log, and sends back a verdict: *Prepared*, or *Check prep* with what to sort out. | Gives DiveDeck the planned dives and the flights, and shows the verdict on each dive card, on the phone too. |
+
+Plan the trip once, in TripDeck, then ask your companion to get you ready for it. How it works:
+[Working with TripDeck](https://github.com/Torgh/divedeck/wiki/Working-with-TripDeck).
+
 ## Yours, and no extra bill
 
 - **Use the AI you already pay for.** The companion runs in Claude Code, Claude Desktop or Codex on your
@@ -75,16 +89,14 @@ The [**wiki**](https://github.com/Torgh/divedeck/wiki) is the manual:
   [analysis and progress](https://github.com/Torgh/divedeck/wiki/Analysis-and-progress) ·
   [gear and lead](https://github.com/Torgh/divedeck/wiki/Gear-and-lead) ·
   [planning a dive](https://github.com/Torgh/divedeck/wiki/Planning-a-dive) ·
-  [trips](https://github.com/Torgh/divedeck/wiki/Trips)
+  [trips](https://github.com/Torgh/divedeck/wiki/Trips) ·
+  [working with TripDeck](https://github.com/Torgh/divedeck/wiki/Working-with-TripDeck)
 - [The Android app](https://github.com/Torgh/divedeck/wiki/Android-app) ·
   [where your dives are stored](https://github.com/Torgh/divedeck/wiki/Where-your-dives-are-stored) ·
   [security](https://github.com/Torgh/divedeck/wiki/Security)
 - For developers: [how it works](https://github.com/Torgh/divedeck/wiki/How-it-works) ·
   [configuration](https://github.com/Torgh/divedeck/wiki/Configuration) ·
   [development](https://github.com/Torgh/divedeck/wiki/Development)
-
-Planning whole trips, not only the dives? DiveDeck works together with its sister app
-[TripDeck](https://github.com/Torgh/tripdeck).
 
 ## Dive safely
 
