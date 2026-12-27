@@ -7,8 +7,9 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
-// The app's version is DiveDeck's (package.json): 0.4.1 becomes versionName 0.4.1 and versionCode 401.
-def appVersion = new groovy.json.JsonSlurper().parse(file('../../../package.json')).version
+// The app's version is the release's (DIVEDECK_VERSION, from its tag: mobile/scripts/personal.ts), else
+// package.json's: 0.4.1 becomes versionName 0.4.1 and versionCode 401.
+def appVersion = System.getenv('DIVEDECK_VERSION') ?: new groovy.json.JsonSlurper().parse(file('../../../package.json')).version
 def (major, minor, patch) = appVersion.split('-')[0].tokenize('.')*.toInteger()
 
 // The release key stays outside the repository (bun run android:keystore creates it).
