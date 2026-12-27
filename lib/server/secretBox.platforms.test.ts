@@ -7,6 +7,8 @@ import { isolateEnv, restoreEnv } from "../../test-env";
 /** The system's key stores, faked: `security` (macOS), `secret-tool` (Linux), PowerShell's DPAPI. */
 const vault = new Map<string, string>();
 let broken = false;
+/** How many of the next calls run out of time. */
+let slow = 0;
 const calls: { cmd: string; args: string[]; input?: string }[] = [];
 
 vi.mock("node:child_process", () => ({
@@ -14,6 +16,7 @@ vi.mock("node:child_process", () => ({
     calls.push({ cmd, args, input: opts.input });
     const ok = (stdout = "") => ({ status: 0, stdout });
     const fail = { status: 1, stdout: "" };
+    if (slow > 0) return (slow--, { status: null, stdout: "", error: Object.assign(new Error("spawnSync ETIMEDOUT"), { code: "ETIMEDOUT" }) });
     if (broken) return { status: null, stdout: "", error: new Error("ENOENT") };
     if (cmd === "security" && args[0] === "find-generic-password") return vault.has("mac") ? ok(`${vault.get("mac")}\n`) : fail;
     if (cmd === "security" && args[0] === "add-generic-password") return (vault.set("mac", args[args.indexOf("-w") + 1]), ok());
@@ -25,7 +28,7 @@ vi.mock("node:child_process", () => ({
   },
 }));
 
-const { seal, unseal, setKeyStore } = await import("./secretBox");
+const { seal, unseal, setKeyStore, TRY_AGAIN_MS } = await import("./secretBox");
 
 let home: string;
 const saved = { ...process.env };
@@ -42,6 +45,7 @@ beforeEach(() => {
   vault.clear();
   calls.length = 0;
   broken = false;
+  slow = 0;
 });
 
 afterEach(() => {
@@ -82,6 +86,32 @@ describe("the system's key store", () => {
     expect(seal("plain")).toBe("plain");
     onPlatform("freebsd");
     expect(seal("plain")).toBe("plain");
+  });
+
+  it("gives a slow PowerShell a second try, to make the key and to open it", () => {
+    onPlatform("win32");
+    slow = 1;
+    const sealed = seal("refresh-token");
+    expect(JSON.parse(sealed).store).toBe("dpapi");
+    onPlatform("win32");
+    slow = 1;
+    expect(unseal(sealed)).toBe("refresh-token");
+  });
+
+  it("leaves a store that failed alone for a while, then tries again", () => {
+    onPlatform("win32");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      slow = 2;
+      expect(seal("plain")).toBe("plain");
+      expect(calls).toHaveLength(2);
+      expect(seal("plain")).toBe("plain");
+      expect(calls).toHaveLength(2);
+      vi.setSystemTime(Date.now() + TRY_AGAIN_MS);
+      expect(JSON.parse(seal("plain")).store).toBe("dpapi");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("ignores a store entry that isn't a key", () => {

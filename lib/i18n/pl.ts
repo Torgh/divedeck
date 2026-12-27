@@ -607,6 +607,7 @@ export const pl: Messages = {
     save: "Zapisz dane",
   },
   storage: {
+    unsealed: "Logowanie do Google jest zapisane na tym komputerze bez szyfrowania, bo systemowy magazyn kluczy nie odpowiedział. DiveDeck sam spróbuje ponownie.",
     showCode: "Pokaż kod dla telefonu",
     hideCode: "Ukryj kod",
     codeAlt: "Kod QR z Twoim klientem Google OAuth",

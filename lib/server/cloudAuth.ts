@@ -6,7 +6,7 @@ import { readSettings } from "./config";
 import { writeFileAtomic } from "./files";
 import { HttpError } from "./http";
 import { dataDir } from "./paths";
-import { isSealed, seal, unseal } from "./secretBox";
+import { isSealed, seal, sealsHere, unseal } from "./secretBox";
 
 /**
  * Signing in to Google Drive (OAuth with PKCE), as in TripDeck. The app asks only for `drive.file`:
@@ -76,6 +76,16 @@ export function savedSignIn(): { refreshToken: string; email?: string } | undefi
 export function googleAccount(): { email?: string } | undefined {
   const token = readToken();
   return token?.refreshToken ? { email: token.email } : undefined;
+}
+
+/** Whether the sign-in lies in plain text although this system could seal it: its key store failed. Tries to seal it first. */
+export function signInUnsealed(): boolean {
+  if (!sealsHere() || !readToken()?.refreshToken) return false;
+  try {
+    return !isSealed(fs.readFileSync(tokenFile(), "utf8"));
+  } catch {
+    return false;
+  }
 }
 
 export function pkcePair() {

@@ -498,6 +498,7 @@ export const en = {
     save: "Save details",
   },
   storage: {
+    unsealed: "Your Google sign-in is saved on this computer without encryption, because the system's key store didn't answer. DiveDeck will try again by itself.",
     showCode: "Show the code for the phone",
     hideCode: "Hide the code",
     codeAlt: "QR code with your Google OAuth client",

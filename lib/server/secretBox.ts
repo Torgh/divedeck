@@ -30,8 +30,10 @@ interface Sealed {
   data: string;
 }
 
-function run(cmd: string, args: string[], input?: string): string | undefined {
+/** What the command printed, or undefined when it failed. One that ran out of time is run again, up to `tries` times in all. */
+function run(cmd: string, args: string[], input?: string, tries = 1): string | undefined {
   const res = spawnSync(cmd, args, { input, encoding: "utf8", windowsHide: true, timeout: 20_000 });
+  if (tries > 1 && (res.error as NodeJS.ErrnoException | undefined)?.code === "ETIMEDOUT") return run(cmd, args, input, tries - 1);
   return res.status === 0 && !res.error ? res.stdout.trim() : undefined;
 }
 
@@ -40,7 +42,8 @@ function run(cmd: string, args: string[], input?: string): string | undefined {
 const dpapi = (method: "Protect" | "Unprotect") =>
   `Add-Type -AssemblyName System.Security; $b=[Convert]::FromBase64String([Console]::In.ReadToEnd().Trim()); ` +
   `[Console]::Out.Write([Convert]::ToBase64String([Security.Cryptography.ProtectedData]::${method}($b,$null,'CurrentUser')))`;
-const powershell = (script: string, input: string) => run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], input);
+// Its first start on a busy computer can take longer than the time allowed; the second is quick.
+const powershell = (script: string, input: string) => run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], input, 2);
 
 const windowsStore: KeyStore = {
   name: "dpapi",
@@ -92,6 +95,7 @@ let override: KeyStore | null | undefined;
 export function setKeyStore(store: KeyStore | null | undefined) {
   override = store;
   cached.clear();
+  failedAt.clear();
 }
 
 function keyStore(): KeyStore | null {
@@ -104,21 +108,32 @@ function keyStore(): KeyStore | null {
 }
 
 /** One key per store and data folder for the life of the process: the store is asked once. */
-const cached = new Map<string, Buffer | null>();
+const cached = new Map<string, Buffer>();
+/**
+ * When a store last couldn't make a key. The plain sign-in is sealed at a later read, but not at every
+ * one: each try can hold the whole app for as long as the store takes to give up.
+ */
+const failedAt = new Map<string, number>();
+export const TRY_AGAIN_MS = 10 * 60_000;
+
+/** Whether secrets are meant to be sealed here: the system has a key store, and it isn't turned off. */
+export const sealsHere = () => keyStore() !== null;
 
 function key(create: boolean): { store: KeyStore; key: Buffer } | undefined {
   const store = keyStore();
   if (!store) return undefined;
   const id = `${store.name}|${dataDir()}`;
   let found = cached.get(id);
-  if (found === undefined || (found === null && create)) {
-    found = store.get() ?? (create ? store.create() : undefined) ?? null;
-    if (found || create) cached.set(id, found);
+  if (!found) {
+    if (create && Date.now() - (failedAt.get(id) ?? -Infinity) < TRY_AGAIN_MS) return undefined;
+    found = store.get() ?? (create ? store.create() : undefined);
+    if (found) cached.set(id, found);
+    else if (create) failedAt.set(id, Date.now());
   }
   return found ? { store, key: found } : undefined;
 }
 
-/** The text sealed for this user on this computer, or the text as it is when there's no key store. */
+/** The text sealed for this user on this computer, or the text as it is when there's no key store or it fails (see sealsHere). */
 export function seal(text: string): string {
   const k = key(true);
   if (!k) return text;
