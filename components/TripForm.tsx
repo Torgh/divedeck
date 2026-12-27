@@ -1,8 +1,11 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
+import { DRAFT_MS, forget, keep, type Kept, readKept } from "@/components/kept";
 import { api } from "@/components/useLive";
-import { useT } from "@/lib/i18n/useLang";
+import { formatDate } from "@/lib/format";
+import { useLang, useT } from "@/lib/i18n/useLang";
+import { localNow } from "@/lib/onTrip";
 import type { OwnTripForm } from "@/lib/ownTrip";
 import { parseGas } from "@/lib/record";
 import type { TripView } from "@/lib/tripViews";
@@ -20,24 +23,34 @@ interface DiveFields {
   dives: string;
 }
 
+interface Fields {
+  form: { name: string; destination: string; startDate: string; endDate: string; flightDate: string; flightTime: string };
+  dives: DiveFields[];
+}
+
+/** A trip typed but not saved yet. */
+interface Draft extends Fields {
+  /** The saved trip's `updatedAt` it was typed over. */
+  over?: string;
+}
+
 let keys = 0;
 const text = (v: string | number | undefined) => (v === undefined ? "" : String(v));
 const given = (v: string) => v.trim() || undefined;
 
-/** A trip planned here, without TripDeck: added on its own page, changed on the trip's. */
-export function TripForm({ trip, onSaved, onCancel }: { trip?: TripView; onSaved: (id: string) => void; onCancel: () => void }) {
-  const t = useT();
+/** The form as the saved trip fills it in; empty for a new one. */
+function fieldsOf(trip: TripView | undefined): Fields {
   const flight = trip?.flights.at(-1);
-  const [form, setForm] = useState({
-    name: trip?.name ?? "",
-    destination: trip?.destination ?? "",
-    startDate: trip?.dates.start ?? "",
-    endDate: trip?.dates.end ?? "",
-    flightDate: flight?.date ?? "",
-    flightTime: flight?.time ?? "",
-  });
-  const [dives, setDives] = useState<DiveFields[]>(() =>
-    (trip?.dives ?? []).map((d) => ({
+  return {
+    form: {
+      name: trip?.name ?? "",
+      destination: trip?.destination ?? "",
+      startDate: trip?.dates.start ?? "",
+      endDate: trip?.dates.end ?? "",
+      flightDate: flight?.date ?? "",
+      flightTime: flight?.time ?? "",
+    },
+    dives: (trip?.dives ?? []).map((d) => ({
       key: ++keys,
       itemId: d.itemId,
       site: d.site ?? d.title,
@@ -48,11 +61,45 @@ export function TripForm({ trip, onSaved, onCancel }: { trip?: TripView; onSaved
       gas: text(d.gas),
       dives: text(d.dives),
     })),
-  );
+  };
+}
+
+/** Where a trip's unsaved changes are kept; a new trip has a place of its own. */
+export const tripDraftKey = (trip?: { id: string }) => (trip ? `divedeck-trip-draft-${trip.id}` : "divedeck-trip-draft");
+
+/**
+ * What was typed and not saved. Not over a trip changed since (by the companion, on the phone): saving
+ * the old form would undo that change.
+ */
+function readDraft(trip: TripView | undefined): Kept<Draft> | null {
+  const kept = readKept<Draft>(tripDraftKey(trip), DRAFT_MS);
+  if (!kept?.value.form || !Array.isArray(kept.value.dives) || kept.value.over !== trip?.updatedAt) return null;
+  // The keys are of an earlier visit: new ones, so a dive added now doesn't share one.
+  return { ...kept, value: { ...kept.value, dives: kept.value.dives.map((d) => ({ ...d, key: ++keys })) } };
+}
+
+/** A trip planned here, without TripDeck: added on its own page, changed on the trip's. */
+export function TripForm({ trip, onSaved, onCancel }: { trip?: TripView; onSaved: (id: string) => void; onCancel: () => void }) {
+  const t = useT();
+  const lang = useLang();
+  const [restored, setRestored] = useState(() => readDraft(trip));
+  const [{ form, dives }, setFields] = useState<Fields>(() => restored?.value ?? fieldsOf(trip));
+  const change = (part: Partial<Fields>) => {
+    const next = { form, dives, ...part };
+    setFields(next);
+    // The depths here are in metres, whatever the diver's units.
+    keep<Draft>(tripDraftKey(trip), "metric", { ...next, over: trip?.updatedAt });
+  };
+  const setDives = (next: DiveFields[]) => change({ dives: next });
+  function startOver() {
+    forget(tripDraftKey(trip));
+    setFields(fieldsOf(trip));
+    setRestored(null);
+  }
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value });
+  const set = (key: keyof typeof form) => (e: { target: { value: string } }) => change({ form: { ...form, [key]: e.target.value } });
   const setDive = (key: number, field: Exclude<keyof DiveFields, "key" | "itemId">) => (e: { target: { value: string } }) => setDives(dives.map((d) => (d.key === key ? { ...d, [field]: e.target.value } : d)));
   /** The next dive starts from the one above: the same day, centre and gas are the usual case. */
   const addDive = () => {
@@ -99,6 +146,7 @@ export function TripForm({ trip, onSaved, onCancel }: { trip?: TripView; onSaved
     setSaving(true);
     try {
       const { id } = await api<{ id: string }>(trip ? `/api/trips/${encodeURIComponent(trip.id)}` : "/api/trips", trip ? "PUT" : "POST", content());
+      forget(tripDraftKey(trip));
       onSaved(id);
     } catch (err) {
       setFailure((err as Error).message);
@@ -106,8 +154,21 @@ export function TripForm({ trip, onSaved, onCancel }: { trip?: TripView; onSaved
     }
   }
 
+  function cancel() {
+    forget(tripDraftKey(trip));
+    onCancel();
+  }
+
   return (
     <form className="card stack" onSubmit={save}>
+      {restored && (
+        <div className="notice row" role="status">
+          <span>{t("tripForm.restored", { when: formatDate(localNow(new Date(restored.at)), true, lang) })}</span>
+          <button type="button" className="button small" onClick={startOver}>
+            {t("tripForm.startOver")}
+          </button>
+        </div>
+      )}
       <div className="form">
         <label>
           {t("tripForm.name")}
@@ -199,7 +260,7 @@ export function TripForm({ trip, onSaved, onCancel }: { trip?: TripView; onSaved
         <button type="submit" className="button primary" disabled={saving}>
           {saving ? t("common.saving") : t("tripForm.save")}
         </button>
-        <button type="button" className="button" onClick={onCancel}>
+        <button type="button" className="button" onClick={cancel}>
           {t("common.cancel")}
         </button>
       </div>

@@ -325,6 +325,8 @@ export const en = {
     badGas: "Can't read the gas \"{gas}\". Write it like air, EAN32 or Tx 18/45.",
     badDepth: "{site}: the depth is in metres, up to 200.",
     badDives: "{site}: the number of dives is from 1 to 10.",
+    restored: "What you typed on {when} and didn't save is back.",
+    startOver: "Start over",
   },
   tripHint: {
     ask: "Ask your companion in Claude Code or Codex, with TripDeck's MCP server connected too:",

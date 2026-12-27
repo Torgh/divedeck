@@ -306,6 +306,10 @@ main.page:has(> .wide-page) {
     background: var(--bg);
     border-bottom: 1px solid var(--border);
   }
+  /* A link to a place on the page stops below the sticky top bar. */
+  .page [id] {
+    scroll-margin-top: 4.5rem;
+  }
   .topbar .brand {
     display: flex;
     align-items: center;

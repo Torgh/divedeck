@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useSyncExternalStore } from "react";
 import { TripForm } from "@/components/TripForm";
 import { useT } from "@/lib/i18n/useLang";
 
@@ -9,6 +10,8 @@ import { useT } from "@/lib/i18n/useLang";
 export default function NewTrip() {
   const t = useT();
   const router = useRouter();
+  // What was typed is kept in this browser, which the server can't read.
+  const here = useSyncExternalStore(() => () => undefined, () => true, () => false);
   return (
     <div className="stack" style={{ gap: "1.25rem" }}>
       <div>
@@ -18,7 +21,7 @@ export default function NewTrip() {
         <h1>{t("tripForm.title")}</h1>
         <p className="secondary">{t("tripForm.help")}</p>
       </div>
-      <TripForm onSaved={(id) => router.replace(`/trips/${id}`)} onCancel={() => router.push("/trips")} />
+      {here && <TripForm onSaved={(id) => router.replace(`/trips/${id}`)} onCancel={() => router.push("/trips")} />}
     </div>
   );
 }
