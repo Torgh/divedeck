@@ -7,11 +7,14 @@
  *   bun run android:me                      # the APK lands in mobile/android/app/build/outputs/apk/release/
  *   bun run android:me -- --out "C:\some\folder"
  *
+ * The version is the release tag the code is on (1.3.1), in the file's name and in the app. Code without
+ * a tag, or changed since, isn't built, and an APK already there is never written over.
+ *
  * Afterwards the build folders are rebuilt without the credentials, and Gradle's outputs that held
  * them are removed, so nothing with them stays behind but the APK itself.
  */
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { constants, copyFileSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { oauthClient, savedSignIn } from "../../lib/server/cloudAuth";
 
@@ -27,6 +30,23 @@ function run(command: string, args: string[], env: NodeJS.ProcessEnv) {
   const result = spawnSync(command, args, { cwd: ROOT, stdio: "inherit", env, shell: process.platform === "win32" });
   if (result.status !== 0) fail(`${command} ${args.join(" ")} failed.`);
 }
+
+const git = (...args: string[]) => {
+  const { status, stdout } = spawnSync("git", args, { cwd: ROOT, encoding: "utf8" });
+  if (status !== 0) fail(`git ${args.join(" ")} failed.`);
+  return stdout.trim();
+};
+const version = git("tag", "--points-at", "HEAD", "--sort=-v:refname")
+  .split(/\r?\n/)
+  .find((tag) => /^\d+\.\d+\.\d+$/.test(tag));
+if (!version) fail("This code has no release tag. Tag it (or git fetch --tags), or check out the tag to build.");
+const changed = git("status", "--porcelain", "--", "app", "components", "lib", "examples", "public", "mobile/src", "mobile/index.html", "mobile/vite.config.mts", "package.json", "bun.lock");
+if (changed) fail(`The app differs from ${version}: commit and tag it, or put it away first.\n${changed}`);
+
+const outArg = process.argv.indexOf("--out");
+const outDir = outArg > 0 ? process.argv[outArg + 1] : path.join(APP, "build", "outputs", "apk", "release");
+const target = path.join(outDir, `DiveDeck-${version}-dla-mnie.apk`);
+if (existsSync(target)) fail(`${target} is already there, and is left as it is.`);
 
 const client = oauthClient();
 if (!client) fail("No Google OAuth client in DiveDeck's settings on this PC: connect Google Drive in Settings first.");
@@ -44,12 +64,7 @@ if (!answer.ok) {
   fail(`Google turned the Drive sign-in down (${why ?? error ?? `HTTP ${answer.status}`}). Reconnect Google Drive in DiveDeck's Settings, then build again.`);
 }
 
-const outArg = process.argv.indexOf("--out");
-const outDir = outArg > 0 ? process.argv[outArg + 1] : path.join(APP, "build", "outputs", "apk", "release");
-const version = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8")).version as string;
-const target = path.join(outDir, `DiveDeck-${version}-dla-mnie.apk`);
-
-const clean: NodeJS.ProcessEnv = { ...process.env };
+const clean: NodeJS.ProcessEnv = { ...process.env, DIVEDECK_VERSION: version };
 delete clean.DIVEDECK_PERSONAL_BUILD;
 const personal: NodeJS.ProcessEnv = {
   ...clean,
@@ -63,7 +78,7 @@ try {
   const built = path.join(APP, "build", "outputs", "apk", "release", "app-release.apk");
   if (!existsSync(built)) fail(`The APK wasn't built: ${built}`);
   mkdirSync(outDir, { recursive: true });
-  copyFileSync(built, target);
+  copyFileSync(built, target, constants.COPYFILE_EXCL);
 } finally {
   // Nothing with the credentials stays in the build folders: the web assets are built again without
   // them, and Gradle's outputs (APK, bundle, intermediates) are removed.
