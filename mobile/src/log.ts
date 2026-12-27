@@ -43,7 +43,8 @@ export function subscribeLog(onChange: () => void): () => void {
   return () => listeners.delete(onChange);
 }
 
-export const usePhoneLog = () => useSyncExternalStore(subscribeLog, () => view);
+export const currentLog = () => view;
+export const usePhoneLog = () => useSyncExternalStore(subscribeLog, currentLog);
 
 export function phoneBackend(): PhoneLog {
   if (!held) throw new Error("No log on this phone yet.");
