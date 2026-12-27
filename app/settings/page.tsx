@@ -138,7 +138,7 @@ export default function SettingsPage() {
     const place = decodeURIComponent(pageHash().slice(1));
     if (ready && place) document.getElementById(place)?.scrollIntoView({ block: "start" });
   }, [ready]);
-  if (error) return <div className="error">{error}</div>;
+  if (error) return <div className="error" role="alert">{error}</div>;
   if (!settings) return <p className="muted">{t("settings.loading")}</p>;
   const active = settings.providers.find((p) => p.id === settings.provider)!;
   const choose = (provider: ProviderView["id"]) => {
