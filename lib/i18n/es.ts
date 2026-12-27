@@ -533,6 +533,7 @@ export const es: Messages = {
     save: "Guardar datos",
   },
   storage: {
+    unsealed: "Tu inicio de sesión de Google está guardado en este ordenador sin cifrar, porque el almacén de claves del sistema no respondió. DiveDeck lo volverá a intentar por sí solo.",
     showCode: "Mostrar el código para el móvil",
     hideCode: "Ocultar el código",
     codeAlt: "Código QR con tu cliente OAuth de Google",

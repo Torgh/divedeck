@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isolateEnv, restoreEnv } from "../../test-env";
-import { accessToken, disconnect, exchangeCode, GOOGLE_DRIVE_FILE_SCOPE, googleAccount, savedSignIn } from "./cloudAuth";
+import { accessToken, disconnect, exchangeCode, GOOGLE_DRIVE_FILE_SCOPE, googleAccount, savedSignIn, signInUnsealed } from "./cloudAuth";
 import { updateSettings } from "./config";
 import { type KeyStore, seal, unseal, setKeyStore } from "./secretBox";
 
@@ -72,7 +72,8 @@ describe("secretBox", () => {
     expect(blob.length).toBeGreaterThan(100);
     setKeyStore(undefined); // a new process: the key comes back from DPAPI
     expect(unseal(sealed)).toBe("refresh-token-dpapi");
-  }, 60_000);
+    // Four starts of PowerShell at most, 20 s each.
+  }, 100_000);
 });
 
 describe("the Google sign-in on disk", () => {
@@ -103,6 +104,25 @@ describe("the Google sign-in on disk", () => {
     await disconnect();
     expect(String((fetch.mock.calls[0] as unknown[])[0])).toContain("token=refresh-old");
     expect(fs.existsSync(file())).toBe(false);
+  });
+
+  it("says when it stays in plain text because the key store failed, and seals it once the store works", async () => {
+    expect(signInUnsealed()).toBe(false); // not signed in
+    const { store } = fakeStore();
+    setKeyStore({ ...store, create: () => undefined });
+    fs.writeFileSync(file(), JSON.stringify({ refreshToken: "refresh-old", email: "diver@example.com" }));
+    expect(signInUnsealed()).toBe(true);
+    expect(googleAccount()).toEqual({ email: "diver@example.com" });
+
+    setKeyStore(store);
+    expect(signInUnsealed()).toBe(false);
+    expect(fs.readFileSync(file(), "utf8")).not.toContain("refresh-old");
+  });
+
+  it("doesn't warn where sealing is turned off or the system has no key store", () => {
+    setKeyStore(null);
+    fs.writeFileSync(file(), JSON.stringify({ refreshToken: "refresh-old" }));
+    expect(signInUnsealed()).toBe(false);
   });
 
   it("counts as not connected when sealed on another computer", async () => {

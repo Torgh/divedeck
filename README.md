@@ -554,8 +554,8 @@ DiveDeck is a **personal, local app**:
 - API keys and the Google OAuth client secret are stored in plain text in `config.json` in the data
   folder, outside the repository. The Google refresh token in `google-token.json` next to it is
   sealed (AES-256-GCM) with a key the system keeps for your account: DPAPI on Windows, the login
-  Keychain on macOS, the Secret Service (`secret-tool`) on Linux; without one it stays plain. A
-  sealed sign-in only opens on the computer and account that saved it: copied elsewhere, connect
+  Keychain on macOS, the Secret Service (`secret-tool`) on Linux; when that fails it stays plain,
+  Settings says so, and the app tries again later. A sealed sign-in only opens on the computer and account that saved it: copied elsewhere, connect
   Google Drive there again. They are never synced to OneDrive or Google Drive, and Settings only
   shows a key's last four characters. With a subscription no key is stored at all.
 - Google Drive access is limited to the files the app created (`drive.file`).

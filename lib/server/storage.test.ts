@@ -350,7 +350,7 @@ describe("storage API", () => {
     expect(readSettings()).toMatchObject({ storage: "onedrive", oneDriveFolder: oneDrive });
 
     const client = await (await storagePost(req("POST", { googleClientId: "id", googleClientSecret: "secret" }), {})).json();
-    expect(client.google).toEqual({ clientConfigured: true, clientId: "id", account: null, expired: false });
+    expect(client.google).toEqual({ clientConfigured: true, clientId: "id", account: null, expired: false, unsealed: false });
     expect(JSON.stringify(client)).not.toContain("secret\"");
   });
 
@@ -358,7 +358,7 @@ describe("storage API", () => {
     await storagePost(req("POST", { googleClientId: "id", googleClientSecret: "secret" }), {});
     connectGoogle();
     const view = async () => (await (await storageGet(req("GET"), {})).json()).google;
-    expect(await view()).toMatchObject({ account: "diver@example.com", expired: false });
+    expect(await view()).toMatchObject({ account: "diver@example.com", expired: false, unsealed: false });
 
     // The access token ran out and Google refuses the refresh token: revoked or expired.
     const file = path.join(home, "google-token.json");
@@ -368,6 +368,6 @@ describe("storage API", () => {
 
     // A network failure isn't an expired sign-in.
     vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("network down"); }));
-    expect(await view()).toMatchObject({ expired: false });
+    expect(await view()).toMatchObject({ expired: false, unsealed: false });
   });
 });

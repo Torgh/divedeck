@@ -6,7 +6,7 @@ import { useT } from "@/lib/i18n/useLang";
 import { api } from "./useLive";
 import { Command } from "./Command";
 import { PhoneCode } from "./PhoneCode";
-import { done, failed, type Outcome, StatusLine } from "./StatusLine";
+import { done, failed, type Outcome, StatusLine, WarnLine } from "./StatusLine";
 
 interface StorageView {
   active: "local" | "onedrive" | "google";
@@ -14,7 +14,7 @@ interface StorageView {
   location: string;
   local: { folder: string };
   onedrive: { folder: string | null; configuredFolder: string | null };
-  google: { clientConfigured: boolean; clientId: string | null; account: string | null; expired?: boolean };
+  google: { clientConfigured: boolean; clientId: string | null; account: string | null; expired?: boolean; unsealed?: boolean };
   copied?: number;
 }
 
@@ -122,6 +122,7 @@ export function StorageSettings({ onLoaded }: { onLoaded?: () => void }) {
         </label>
         <div className="stack" style={{ paddingLeft: "1.6rem", gap: "0.4rem" }}>
           {view.google.account !== null && view.google.expired && <StatusLine outcome={failed(t("storage.expired"))} />}
+          {view.google.account !== null && view.google.unsealed && <WarnLine>{t("storage.unsealed")}</WarnLine>}
           {view.google.account !== null ? (
             <div className="row" style={{ gap: "0.5rem" }}>
               {/* Signing in again replaces the saved access; the dives stay where they are. */}

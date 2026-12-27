@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { activeStorage, backendFor, oneDriveFolder } from "@/lib/server/backends";
-import { accessToken, googleAccount, oauthClient } from "@/lib/server/cloudAuth";
+import { accessToken, googleAccount, oauthClient, signInUnsealed } from "@/lib/server/cloudAuth";
 import { readSettings, updateSettings } from "@/lib/server/config";
 import { assertLocal, handle, HttpError, readBody } from "@/lib/server/http";
 import { dataDir } from "@/lib/server/paths";
@@ -31,6 +31,7 @@ async function storageView() {
       clientId: oauthClient()?.id ?? null,
       account: googleAccount()?.email ?? (googleAccount() ? "" : null),
       expired: await googleExpired(),
+      unsealed: signInUnsealed(),
     },
   };
 }
