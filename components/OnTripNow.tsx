@@ -1,6 +1,7 @@
-import type { diveStreak, NoFly, stillToFill } from "@/lib/onTrip";
+import Link from "next/link";
+import type { diveStreak, FlightAhead, NoFly, stillToFill } from "@/lib/onTrip";
 export { localNow } from "@/lib/onTrip";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatNumber } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n/useLang";
 
 /**
@@ -9,12 +10,14 @@ import { useLang, useT } from "@/lib/i18n/useLang";
  */
 export function OnTripNow({
   noFly,
+  flight,
   streak,
   toFill,
   onTrip,
   diveHref,
 }: {
   noFly: NoFly | null;
+  flight: FlightAhead | null;
   streak: ReturnType<typeof diveStreak>;
   toFill: ReturnType<typeof stillToFill>;
   /** A trip is on: without one this is simply after a dive. */
@@ -24,7 +27,7 @@ export function OnTripNow({
   const t = useT();
   const lang = useLang();
   const flying = noFly && noFly.hoursLeft > 0;
-  if (!flying && streak.days < 2 && !toFill.length) return null;
+  if (!flying && !flight && streak.days < 2 && !toFill.length) return null;
   return (
     <section className="card stack" aria-labelledby="trip-now-h">
       <h2 id="trip-now-h">{t(onTrip ? "onTrip.title" : "onTrip.after")}</h2>
@@ -32,6 +35,20 @@ export function OnTripNow({
         <p>
           <strong>{t("onTrip.noFly", { time: formatDate(noFly.flyFrom, true, lang), hours: Math.ceil(noFly.hoursLeft) })}</strong>{" "}
           <span className="muted">{t(`onTrip.reason.${noFly.reason}`, { hours: noFly.neededHours })}</span>
+        </p>
+      )}
+      {flight && (
+        <p className={flight.marginHours !== null && flight.marginHours < 0 ? "notice warning" : undefined}>
+          <Link href={`/trips/${flight.tripId}`}>{t("onTrip.flight", { time: formatDate(flight.timeAssumed ? flight.flight.date : flight.departs, !flight.timeAssumed, lang) })}</Link>{" "}
+          {flight.marginHours !== null && (
+            <strong>
+              {flight.marginHours < 0
+                ? t("onTrip.tooSoon", { hours: formatNumber(-flight.marginHours, 1, "", lang) })
+                : t("onTrip.margin", { hours: formatNumber(flight.marginHours, 1, "", lang) })}
+            </strong>
+          )}{" "}
+          {flight.surfaceBy && t("onTrip.surfaceBy", { time: formatDate(flight.surfaceBy, true, lang) })}
+          {flight.timeAssumed && <span className="muted"> {t("onTrip.flightNoTime")}</span>}
         </p>
       )}
       {streak.days >= 2 && (

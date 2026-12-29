@@ -101,6 +101,8 @@ export interface DivePrep {
   recurringIssues: { title: string; severity: Severity; dives: number; of: number }[];
   /** Plain-language points worth raising, most important first. */
   notes: string[];
+  /** The notes that ask for something to be sorted out before the dive (cardCheck.ts). */
+  concerns: { kind: "ppo2" | "deeper" | "refresher" | "mix" | "gas"; text: string }[];
 }
 
 const DAY_MS = 86_400_000;
@@ -258,18 +260,24 @@ export function prepareDive(records: DiveRecord[], plan: PlannedDive, today = ne
   const nearDepth = depth === null ? 0 : log.filter((d) => d.metrics.maxDepthM >= depth - NEAR_DEPTH_M).length;
 
   const notes: string[] = [];
+  const concerns: DivePrep["concerns"] = [];
+  const concern = (kind: DivePrep["concerns"][number]["kind"], text: string) => {
+    concerns.push({ kind, text });
+    notes.push(text);
+  };
   const n = (x: number) => formatNumber(x, 3, "", lang);
   const family = gas ? t(`prep.gas.${gas.family}`) : "";
   if (!log.length) notes.push(t("prep.emptyLog"));
   if (!gasNote) {
     // The caller shows its own oxygen and narcosis warnings with its gas plan.
   } else if (rawPpo2 !== null && rawPpo2 > PPO2_DECO_LIMIT)
-    notes.push(t("prep.ppo2Unsafe", { ppo2: n(ppo2!), depth: n(depth!), limit: n(PPO2_DECO_LIMIT), mod: n(mod!), work: n(PPO2_WORK_LIMIT) }));
-  else if (rawPpo2 !== null && rawPpo2 > PPO2_WORK_LIMIT) notes.push(t("prep.ppo2High", { ppo2: n(ppo2!), depth: n(depth!), limit: n(PPO2_WORK_LIMIT), mod: n(mod!) }));
-  if (depth !== null && deepest !== null && depth > deepest) notes.push(t("prep.deeper", { depth: n(depth), deepest: n(deepest) }));
-  if (daysSince !== null && daysSince > REFRESHER_DAYS) notes.push(t("prep.refresher", { n: daysSince }));
+    concern("ppo2", t("prep.ppo2Unsafe", { ppo2: n(ppo2!), depth: n(depth!), limit: n(PPO2_DECO_LIMIT), mod: n(mod!), work: n(PPO2_WORK_LIMIT) }));
+  else if (rawPpo2 !== null && rawPpo2 > PPO2_WORK_LIMIT) concern("ppo2", t("prep.ppo2High", { ppo2: n(ppo2!), depth: n(depth!), limit: n(PPO2_WORK_LIMIT), mod: n(mod!) }));
+  if (depth !== null && deepest !== null && depth > deepest) concern("deeper", t("prep.deeper", { depth: n(depth), deepest: n(deepest) }));
+  if (daysSince !== null && daysSince > REFRESHER_DAYS) concern("refresher", t("prep.refresher", { n: daysSince }));
   if (gas && gas.o2 === null)
-    notes.push(
+    concern(
+      "mix",
       gas.family === "nitrox" && bestNitrox !== null
         ? t("prep.mixUnknownNitrox", { gas: family, best: bestNitrox, depth: n(depth!) })
         : t("prep.mixUnknown", { gas: family }),
@@ -280,7 +288,7 @@ export function prepareDive(records: DiveRecord[], plan: PlannedDive, today = ne
   if (log.length && rmv === null) notes.push(t("prep.noRmv"));
   if (!gasNote) {
     // The caller shows its own gas plan.
-  } else if (gasPlan?.notEnoughGas) notes.push(t("prep.notEnoughGas", { start: startBar!, rb: gasPlan.rockBottomBar, depth: n(depth!) }));
+  } else if (gasPlan?.notEnoughGas) concern("gas", t("prep.notEnoughGas", { start: startBar!, rb: gasPlan.rockBottomBar, depth: n(depth!) }));
   else if (gasPlan) notes.push(t("prep.turnAt", { turn: gasPlan.thirdsTurnBar, rb: gasPlan.rockBottomBar, tank: n(tankL!), start: startBar!, rmv: n(pyRound(rmv!, 1)) }));
   if ((plan.dives ?? 1) >= 2) notes.push(t("prep.twoDives", { n: plan.dives! }));
   if (recurring.length) notes.push(recurringNote(recurring, lang));
@@ -319,5 +327,6 @@ export function prepareDive(records: DiveRecord[], plan: PlannedDive, today = ne
     },
     recurringIssues: recurring,
     notes,
+    concerns,
   };
 }

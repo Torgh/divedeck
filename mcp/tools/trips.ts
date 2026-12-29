@@ -1,4 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { cardState, isToCheck } from "../../lib/cardCheck";
 import { pastLimit } from "../../lib/certs";
 import type { TripEmergency } from "../../lib/beforeTrip";
 import { tripReadiness } from "../../lib/server/tripReady";
@@ -185,7 +186,7 @@ export function registerTripTools(server: McpServer) {
         trip_id: plan.id,
         dive_cards: plan.dives.length,
         prepared: plan.dives.filter((d) => d.prep).length,
-        to_check: plan.dives.filter((d) => d.verdict?.status === "check").map((d) => d.itemId),
+        to_check: plan.dives.filter((d) => isToCheck(cardState(d))).map((d) => d.itemId),
         without_prep: plan.dives.filter((d) => !d.prep).map((d) => d.itemId),
         open_todos: (plan.todos ?? []).filter((t) => !t.done).map((t) => t.text),
         // For TripDeck's save_dive_prep: where each card's preparation opens.

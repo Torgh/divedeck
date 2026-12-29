@@ -20,7 +20,7 @@ import { attentionItems } from "@/lib/attention";
 import { ClockCheck } from "@/components/ClockCheck";
 import type { ClockFinding } from "@/lib/clockCheck";
 import type { KitReminder } from "@/lib/kitReminders";
-import type { diveStreak, NoFly, stillToFill } from "@/lib/onTrip";
+import type { diveStreak, FlightAhead, NoFly, stillToFill } from "@/lib/onTrip";
 import { daysSince, GOAL_KEPT, REFRESHER_DAYS } from "@/lib/progressPath";
 import { nextDiveFocus, type TypicalLine, typicalLines } from "@/lib/typical";
 import { useUnits } from "@/components/Units";
@@ -73,12 +73,12 @@ function UpcomingTrips() {
 /** Flying after diving, days in a row, and what the last day's dives still miss. */
 function TripNow({ latest }: { latest: string }) {
   const [now] = useState(() => localNow());
-  const { data } = useLive<{ version: string; noFly: NoFly | null; streak: ReturnType<typeof diveStreak>; toFill: ReturnType<typeof stillToFill> }>(`/api/dives/today?now=${now}`);
+  const { data } = useLive<{ version: string; noFly: NoFly | null; flight: FlightAhead | null; streak: ReturnType<typeof diveStreak>; toFill: ReturnType<typeof stillToFill> }>(`/api/dives/today?now=${now}`);
   const trips = useLive<{ version: string; trips: TripRow[] }>("/api/trips").data?.trips;
   if (!data || !trips) return null;
   // On the phone the latest dive has its own card on top (mobile/src/screens/home.tsx).
   const toFill = onPhone() ? data.toFill.filter((d) => d.id !== latest) : data.toFill;
-  return <OnTripNow noFly={data.noFly} streak={data.streak} toFill={toFill} onTrip={trips.some((x) => x.when === "now")} diveHref={(id) => `/dives/${id}#went`} />;
+  return <OnTripNow noFly={data.noFly} flight={data.flight} streak={data.streak} toFill={toFill} onTrip={trips.some((x) => x.when === "now")} diveHref={(id) => `/dives/${id}#went`} />;
 }
 
 function DiveDay() {

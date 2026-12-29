@@ -2,8 +2,9 @@ import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 import { fingerprint } from "./dive";
 import { manualDive } from "./manualDive";
-import { diveStreak, noFlyFromLog, stillToFill } from "./onTrip";
+import { diveStreak, flightAhead, noFlyFromLog, stillToFill } from "./onTrip";
 import { newRecord } from "./record";
+import { mergeTripPlan, type TripFlight } from "./trip";
 import { parseUddf } from "./uddf";
 
 const AT = "2026-12-13T10:00:00.000Z";
@@ -27,6 +28,33 @@ describe("on a dive trip", () => {
     deco.dive.samples[Math.floor(deco.dive.samples.length / 2)].decoDepthM = 3;
     const day = deco.dive.start!.slice(0, 10);
     expect(noFlyFromLog([deco], `${day}T23:59`)).toMatchObject({ reason: "deco", neededHours: 24 });
+  });
+
+  describe("the flight ahead", () => {
+    const trip = (...flights: TripFlight[]) => [mergeTripPlan(undefined, { id: "t", name: "Malta", flights, dives: [{ itemId: "a", title: "A", date: "2027-03-02" }] }, AT)];
+    const now = "2027-03-02T12:00";
+
+    it("says what is left before it, and when to be out of the water", () => {
+      const flight = { date: "2027-03-03", time: "14:20" };
+      expect(flightAhead(trip(flight), [dive("2027-03-02T09:00")], now)).toEqual({
+        tripId: "t", trip: "Malta", flight, departs: "2027-03-03T14:20", timeAssumed: false, marginHours: 16.5, surfaceBy: "2027-03-02T20:20",
+      });
+    });
+
+    it("says how much too soon it is, and gives no time to surface that has passed", () => {
+      const f = flightAhead(trip({ date: "2027-03-02", time: "18:00" }), [dive("2027-03-02T09:00")], now)!;
+      expect(f).toMatchObject({ marginHours: -3.8, surfaceBy: null });
+    });
+
+    it("counts a flight without a time from the start of its day", () => {
+      expect(flightAhead(trip({ date: "2027-03-03" }), [dive("2027-03-02T09:00")], now)).toMatchObject({ departs: "2027-03-03T00:00", timeAssumed: true });
+      expect(flightAhead(trip({ date: "2027-03-02" }), [dive("2027-03-02T09:00")], now)).toMatchObject({ departs: now });
+    });
+
+    it("leaves out the flight there, a past one, and one more than three days away", () => {
+      expect(flightAhead(trip({ date: "2027-03-01", time: "08:00" }), [], "2027-02-28T12:00")).toBeNull();
+      expect(flightAhead(trip({ date: "2027-03-02", time: "08:00" }, { date: "2027-03-09", time: "08:00" }), [], now)).toBeNull();
+    });
   });
 
   it("counts days of diving in a row and advises a rest day after four", () => {

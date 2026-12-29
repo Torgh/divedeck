@@ -1,13 +1,18 @@
 import { assertLocal, handle, readBody } from "@/lib/server/http";
 import { ownTripBody } from "@/lib/server/ownTripBody";
+import { DiveStore } from "@/lib/server/diveStore";
+import { KitStore } from "@/lib/server/kitStore";
 import { TripStore } from "@/lib/server/tripStore";
 import { logVersion } from "@/lib/server/version";
-import { tripsView } from "@/lib/tripViews";
+import { firstChecks, tripsView } from "@/lib/tripViews";
 
 export const GET = handle(async (req) => {
   assertLocal(req);
   const version = await logVersion();
-  return { version, ...tripsView(await new TripStore().list()) };
+  const store = new DiveStore();
+  const [trips, records, kit] = await Promise.all([new TripStore(store.backend).list(), store.list(), new KitStore(store.backend).get()]);
+  const today = new Date();
+  return { version, ...tripsView(trips, today, firstChecks(records, kit, today)) };
 });
 
 /** Adds a trip planned here, without TripDeck. */

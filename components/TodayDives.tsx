@@ -1,8 +1,12 @@
 import Link from "next/link";
 import { useT } from "@/lib/i18n/useLang";
+import { isReady } from "@/lib/cardCheck";
 import { diveDayAhead, type TripView } from "@/lib/tripViews";
 import { Icon } from "./Icons";
 import { useUnits } from "./Units";
+
+/** The verdict in a line, while it holds; else the first thing the log says to sort out. */
+const line = (card: TripView["dives"][number]) => (card.state !== "changed" && card.verdict ? card.verdict.summary : card.check.reasons[0]);
 
 /**
  * Today's dives on the trip (or else tomorrow's): where, how deep, the gas and the companion's
@@ -29,10 +33,10 @@ export function TodayDives({ trip, now }: { trip: TripView; now: Date }) {
                     .filter(Boolean)
                     .join(" · ")}
                 </span>
-                {card.verdict && <span className="muted">{card.verdict.summary}</span>}
+                {line(card) && <span className="muted">{line(card)}</span>}
               </span>
-              {card.verdict &&
-                (card.verdict.status === "ready" ? (
+              {card.state !== "none" &&
+                (isReady(card.state) ? (
                   <span className="badge good">
                     {Icon.check}
                     {t("today.ready")}
@@ -40,7 +44,7 @@ export function TodayDives({ trip, now }: { trip: TripView; now: Date }) {
                 ) : (
                   <span className="badge warning">
                     {Icon.alert}
-                    {t("today.check")}
+                    {t(card.state === "changed" ? "prep.ui.state.changed" : "today.check")}
                   </span>
                 ))}
             </Link>
