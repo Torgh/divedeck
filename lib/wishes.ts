@@ -59,7 +59,7 @@ export function wishViews(kit: Pick<Kit, "wishes" | "certs" | "diver">, records:
 }
 
 /** The id of the card a wish becomes on a trip, the same in DiveDeck and TripDeck, so it is added once. */
-export const wishCardId = (wishId: string) => `wish-${wishId}`;
+export const wishCardId = (wishId: string) => `wish-${wishId}`.slice(0, 64);
 
 /** Wishes on their way to a TripDeck trip, as its card takes them. */
 export function wishesForTrip(kit: Pick<Kit, "wishes">, tripId: string) {
