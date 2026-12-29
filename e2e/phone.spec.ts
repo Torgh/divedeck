@@ -39,6 +39,8 @@ test("the sample dives open without the internet and fit the screen", async ({ p
 
 test("today's dive and the dive centre's card fit the screen", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Load sample dives" }).click();
+  await expect(page.getByText(/Loaded \d+ sample dives/)).toBeVisible();
   await page.goto("/#/today");
   await expect(page.getByText("No dives today or tomorrow")).toBeVisible();
   await page.goto("/#/logbook/card");
