@@ -877,6 +877,7 @@ export const es: Messages = {
   trip: {
     loading: "Cargando el viaje…",
     confirmForget: "¿Olvidar «{name}» aquí, con su preparación? El viaje se queda en TripDeck.",
+    sendTripDeck: "Enviar a TripDeck",
     openTripDeck: "Abrir en TripDeck",
     forget: "Olvidar aquí",
     notes: "Notas del viaje",
@@ -1616,7 +1617,7 @@ export const es: Messages = {
     why: "Por qué, o notas",
     toTrip: "Añadir a un viaje…",
     toTripOf: "Añadir {name} a un viaje",
-    waiting: "Irá a {trip} cuando TripDeck esté abierto en este ordenador",
+    waiting: "Irá a {trip} la próxima vez que TripDeck y DiveDeck se conecten",
     needLevel: "pide {card}",
     needDepth: "más profundo de lo que permiten tus certificaciones ({limit})",
     needDives: "{have} de {need} inmersiones",
@@ -1671,6 +1672,7 @@ export const es: Messages = {
     log: "Mira mis inmersiones: ¿cómo progreso y en qué debería trabajar ahora?",
   },
   phone: {
+    tripTaken: "Las inmersiones de TripDeck ya están aquí. Devuelve el viaje cuando las fichas estén listas o después de bucear.",
     importShared: "¿Importar «{name}» a tu bitácora?",
     openFailed: "No se ha podido leer ese archivo. Guárdalo en el móvil e impórtalo en Tu archivo.",
     scan: "Escanear el código del PC",

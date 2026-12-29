@@ -971,6 +971,7 @@ export const pl: Messages = {
   trip: {
     loading: "Wczytywanie wyjazdu…",
     confirmForget: "Zapomnieć tu „{name}” razem z przygotowaniem? Wyjazd zostaje w TripDeck.",
+    sendTripDeck: "Wyślij do TripDeck",
     openTripDeck: "Otwórz w TripDeck",
     forget: "Zapomnij tutaj",
     notes: "Notatki z wyjazdu",
@@ -1732,7 +1733,7 @@ export const pl: Messages = {
     why: "Dlaczego lub notatki",
     toTrip: "Dodaj do wyjazdu…",
     toTripOf: "Dodaj {name} do wyjazdu",
-    waiting: "Trafi do {trip}, gdy otworzysz TripDeck na tym komputerze",
+    waiting: "Trafi do {trip} przy następnym połączeniu TripDeck z DiveDeck",
     needLevel: "wymaga: {card}",
     needDepth: "głębiej, niż pozwalają Twoje certyfikaty ({limit})",
     needDives: "{have} z {need} nurkowań",
@@ -1787,6 +1788,7 @@ export const pl: Messages = {
     log: "Spójrz na moje nurkowania: jak idą mi postępy i nad czym teraz popracować?",
   },
   phone: {
+    tripTaken: "Nurkowania z TripDeck już są. Odeślij wyjazd, gdy karty będą gotowe albo po nurkowaniach.",
     importShared: "Zaimportować „{name}” do dziennika?",
     openFailed: "Nie udało się odczytać tego pliku. Zapisz go na telefonie i zaimportuj w Twój plik.",
     scan: "Zeskanuj kod z komputera",

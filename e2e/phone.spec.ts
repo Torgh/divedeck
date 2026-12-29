@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { addByHand, expect, overflow, test } from "./fixtures";
 
 test("a dive added on the phone is still there after a restart", async ({ page }) => {
@@ -39,9 +40,27 @@ test("the sample dives open without the internet and fit the screen", async ({ p
 
 test("today's dive and the dive centre's card fit the screen", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Load sample dives" }).click();
+  await expect(page.getByText(/Loaded \d+ sample dives/)).toBeVisible();
   await page.goto("/#/today");
   await expect(page.getByText("No dives today or tomorrow")).toBeVisible();
   await page.goto("/#/logbook/card");
   await expect(page.getByRole("heading", { level: 1, name: "Card for the dive centre" })).toBeVisible();
   expect(await overflow(page), "the card").toBeLessThanOrEqual(0);
+});
+
+test("a trip's dives come from TripDeck's phone app and go back", async ({ page }) => {
+  const plan = { name: "Malta", startDate: "2027-05-01", endDate: "2027-05-03", flights: [], diveCost: null, dives: [{ itemId: "d", title: "Blue Hole", site: "Blue Hole", date: "2027-05-01", maxDepthM: 18, gas: "air", dives: 1 }] };
+  await page.goto("/");
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Import a UDDF file" }).click();
+  await (await chooser).setFiles({ name: "Malta.dives.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ format: "tripdeck/dive-plan", version: 1, id: "trip-1", plan })) });
+  await expect(page.getByRole("heading", { level: 1, name: "Malta" })).toBeVisible();
+  await expect(page.getByText("Blue Hole").first()).toBeVisible();
+  expect(await overflow(page), "the trip").toBeLessThanOrEqual(0);
+
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Send to TripDeck" }).click();
+  const back = JSON.parse(await readFile(await (await download).path(), "utf8"));
+  expect(back).toMatchObject({ format: "divedeck/trip", version: 1, id: "trip-1", trip: { own: false, dives: [{ itemId: "d" }] } });
 });

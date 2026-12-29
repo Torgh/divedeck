@@ -180,3 +180,20 @@ describe("diveDayAhead", () => {
     expect(localDay(new Date(2026, 11, 31), 1)).toBe("2027-01-01");
   });
 });
+
+describe("a trip that was dived", () => {
+  const starts = records.flatMap((r) => r.dive.start?.slice(0, 10) ?? []).sort();
+  const dived = plan({ startDate: starts[0], endDate: starts.at(-1), diveCost: { amount: 100, currency: "EUR" }, dives: [{ itemId: "a", title: "A", date: starts[0], maxDepthM: 60 }] });
+
+  it("sums up the dives between its days, with the cost of each", () => {
+    const { recap } = tripView([dived], records, "t", TODAY)!;
+    expect(recap).toMatchObject({ dives: records.length, costPerDive: { amount: Math.round(10000 / records.length) / 100, currency: "EUR" } });
+    expect(tripView([plan({ startDate: "2020-01-01" })], records, "t", TODAY)!.recap).toBeNull();
+  });
+
+  it("has nothing left to check or prepare", () => {
+    const view = tripView([dived], records, "t", TODAY)!;
+    expect(view).toMatchObject({ toCheck: 0, toPrepare: 0 });
+    expect(view.dives[0].state).toBe("none");
+  });
+});

@@ -141,10 +141,10 @@ export function WishList({ wishes, onSaved }: { wishes: WishView[]; onSaved: () 
       <h2 id="wishes-h">{t("wishes.title")}</h2>
       <p className="muted" style={{ margin: 0 }}>{t("wishes.help")}</p>
       {wishes.length > 0 && (
-        <ul className="row-list with-action">
+        <ul className="row-list divided">
           {wishes.map((w) => (
             <li key={w.id}>
-              <span className="stack" style={{ gap: "0.2rem" }}>
+              <span className="stack" style={{ gap: "0.2rem", flex: "1 1 16rem" }}>
                 <span>
                   <strong>{w.name}</strong>
                   <span className="muted">{[w.location, w.maxDepthM && show("depth", w.maxDepthM, 0)].filter(Boolean).map((x) => ` · ${x}`)}</span>

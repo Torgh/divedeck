@@ -170,6 +170,9 @@ function span(plan: TripPlan): [string | null, string | null] {
 }
 
 /** Works out a card's first check. */
+/** Dived, or its day gone: there is nothing left to prepare or check. */
+const isOver = (card: TripDive, today: string): boolean => card.loggedDiveIds.length > 0 || (!!card.date && card.date < today);
+
 export type CardChecker = (card: TripDive) => CardCheck;
 
 export function tripRow(plan: TripPlan, today: Date = new Date(), check?: CardChecker): TripRow {
@@ -188,7 +191,7 @@ export function tripRow(plan: TripPlan, today: Date = new Date(), check?: CardCh
     cards: plan.dives.length,
     diveDays: new Set(plan.dives.map((d) => d.date ?? `day ${d.day ?? d.itemId}`)).size,
     prepared: plan.dives.filter((d) => d.prep).length,
-    toPrepare: states.filter((s) => s === "none").length,
+    toPrepare: states.filter((s, i) => s === "none" && !isOver(plan.dives[i], now)).length,
     readyCards: states.filter(isReady).length,
     toCheck: states.filter(isToCheck).length,
     loggedDives: plan.dives.reduce((n, d) => n + d.loggedDiveIds.length, 0),
@@ -292,6 +295,7 @@ function cardFacts(plan: TripPlan, records: DiveRecord[], kit: Kit, today: Date,
   const firstDay = dated(plan).map((d) => d.date).sort()[0];
   return (card: TripDive): { facts: DivePrep; check: CardCheck } => {
     const facts = prepareDive(records, { site: card.site, maxDepthM: card.maxDepthM, gas: card.gas, dives: card.dives, date: card.date, ...tank }, today, lang);
+    if (isOver(card, day(today))) return { facts, check: { status: null, reasons: [] } };
     return { facts, check: checkCard(card, facts, { certs: kit.certs, documents: kit.documents, firstDay: !card.date || card.date === firstDay }, day(today), lang) };
   };
 }

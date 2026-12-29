@@ -827,6 +827,7 @@ export const en = {
   trip: {
     loading: "Loading the trip…",
     confirmForget: 'Forget "{name}" here, with its preparation? The trip stays in TripDeck.',
+    sendTripDeck: "Send to TripDeck",
     openTripDeck: "Open in TripDeck",
     forget: "Forget here",
     notes: "Trip notes",
@@ -1565,7 +1566,7 @@ export const en = {
     why: "Why, or notes",
     toTrip: "Add to a trip…",
     toTripOf: "Add {name} to a trip",
-    waiting: "Goes to {trip} when TripDeck is open on this computer",
+    waiting: "Goes to {trip} the next time TripDeck and DiveDeck connect",
     needLevel: "asks for {card}",
     needDepth: "deeper than your cards allow ({limit})",
     needDives: "{have} of {need} dives",
@@ -1620,6 +1621,7 @@ export const en = {
     log: "Look at my dives: how am I progressing, and what should I work on next?",
   },
   phone: {
+    tripTaken: "The dives from TripDeck are here. Send the trip back when the cards are ready, or after the dives.",
     importShared: "Import “{name}” into your log?",
     openFailed: "That file couldn't be read. Save it on the phone and import it under Your file.",
     scan: "Scan the code from the PC",
