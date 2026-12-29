@@ -20,7 +20,7 @@ export async function tripReadiness(id: string, waterC: number | null, today = n
     missing: missingDocuments(docs, plan),
     packing: packingList(kit, records, plan),
     // What the list is packed from; `chosen` only when the diver picked it for this trip.
-    gear: { sets: kit.sets.map((s) => ({ id: s.id, name: s.name })), setId: set?.id ?? null, chosen: !!set && set.id === plan.gearSetId, water: plan.water ?? null, leadKg: set && plan.water ? estimateWeighting(kit, records, set, plan.water).leadKg : null },
+    gear: { sets: kit.sets.map((s) => ({ id: s.id, name: s.name })), setId: set?.id ?? null, chosen: !!set && set.id === plan.gearSetId, water: plan.water ?? null, usualLeadKg: set?.ballastKg ?? null, leadKg: set && plan.water ? estimateWeighting(kit, records, set, plan.water).leadKg : null },
     waterC,
     suits: waterC === null ? [] : suitAdvice(kit, records, waterC),
     emergency: plan.emergency ?? null,

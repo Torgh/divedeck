@@ -46,6 +46,8 @@ const Gear = lazy(() => import("@/app/gear/page"));
 const Sites = lazy(() => import("@/app/sites/page"));
 const Logbook = lazy(() => import("@/app/logbook/page"));
 const NotFound = lazy(() => import("@/app/not-found"));
+const CentreCard = lazy(() => import("@/app/logbook/card/page"));
+const Today = lazy(() => import("@/app/today/page"));
 const Year = lazy(() => import("@/app/year/page"));
 
 interface NavLink {
@@ -489,6 +491,8 @@ export function App() {
   else if (path === "/gear") screen = <Gear />;
   else if (path === "/sites") screen = <Sites />;
   else if (path === "/logbook") screen = <Logbook />;
+  else if (path === "/logbook/card") screen = <CentreCard />;
+  else if (path === "/today") screen = <Today key={now.toDateString()} />;
   else if (path === "/year") screen = <Year />;
   else if (path === "/ask") screen = <AskScreen dives={log.content.dives} />;
   else if (path === "/settings") screen = <SettingsScreen boat={boat} onBoat={setBoat} reminders={reminders} onReminders={setReminders} />;

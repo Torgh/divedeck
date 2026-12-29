@@ -36,3 +36,12 @@ test("the sample dives open without the internet and fit the screen", async ({ p
   await expect(page.getByRole("heading", { level: 1, name: /Dive #/ })).toBeVisible();
   expect(await overflow(page), "a dive").toBeLessThanOrEqual(0);
 });
+
+test("today's dive and the dive centre's card fit the screen", async ({ page }) => {
+  await page.goto("/");
+  await page.goto("/#/today");
+  await expect(page.getByText("No dives today or tomorrow")).toBeVisible();
+  await page.goto("/#/logbook/card");
+  await expect(page.getByRole("heading", { level: 1, name: "Card for the dive centre" })).toBeVisible();
+  expect(await overflow(page), "the card").toBeLessThanOrEqual(0);
+});

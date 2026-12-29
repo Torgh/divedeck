@@ -280,9 +280,14 @@ export default function LogbookPage() {
           {t("logbook.title")}
           {data.name ? `: ${data.name}` : ""}
         </h1>
-        <button className="button primary no-print" type="button" onClick={() => void print(t("logbook.title"))}>
-          {t("logbook.print")}
-        </button>
+        <div className="row no-print">
+          <Link className="button" href="/logbook/card">
+            {t("centreCard.title")}
+          </Link>
+          <button className="button primary" type="button" onClick={() => void print(t("logbook.title"))}>
+            {t("logbook.print")}
+          </button>
+        </div>
       </div>
       <p className="secondary no-print">{t("logbook.help")}</p>
 

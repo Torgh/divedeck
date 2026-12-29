@@ -3763,3 +3763,58 @@ input[type="radio"]:disabled {
     grid-row: auto;
   }
 }
+
+/* Today's dive, large: figures to read in the sun, a thumb's width apart. */
+.today-screen h1 {
+  margin: 0;
+  font-size: clamp(1.75rem, 8vw, 2.75rem);
+  line-height: 1.1;
+}
+.today-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-3);
+}
+.today-figure {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-3);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-l);
+}
+.today-figure.warn {
+  border-color: var(--warning);
+}
+.today-figure strong {
+  font-size: clamp(2rem, 10vw, 3.25rem);
+  line-height: 1.1;
+}
+.today-figure .label,
+.today-figure .note {
+  color: var(--fg-2);
+}
+.today-goal {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.centre-card {
+  margin: 0;
+}
+.centre-card > div {
+  display: grid;
+  grid-template-columns: minmax(8rem, 1fr) 2fr;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  break-inside: avoid;
+}
+.centre-card > div + div {
+  border-top: 1px solid var(--grid);
+}
+.centre-card dt {
+  color: var(--fg-2);
+}
+.centre-card dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

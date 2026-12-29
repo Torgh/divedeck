@@ -39,6 +39,10 @@ export function registerKitTools(server: McpServer) {
             height_cm: nullableNumber("Height, cm."),
             body_fat_percent: nullableNumber("Body fat, %."),
             name: z.string().max(100).nullable().optional().describe("The diver's name, for the logbook."),
+            suit_size: z.string().max(20).nullable().optional().describe("Sizes for renting at a dive centre: the suit (M, ML…)."),
+            bcd_size: z.string().max(20).nullable().optional(),
+            shoe_size: z.string().max(20).nullable().optional().describe("Boots, e.g. 43."),
+            fin_size: z.string().max(20).nullable().optional(),
             dives_before: z.number().int().min(0).nullable().optional().describe("Dives logged before DiveDeck (paper logbook, another app)."),
           })
           .optional(),

@@ -5,10 +5,11 @@ import { GEAR_KINDS, type KitChange, WATERS } from "./kit";
 /** Checks a kit change from the app or the agent; the ranges are checked by updateKit. */
 const num = z.number().nullable().optional();
 const text = z.string().max(200).nullable().optional();
+const size = z.string().max(20).nullable().optional();
 const water = z.enum(WATERS as [string, ...string[]]);
 
 export const kitChangeSchema = z.object({
-  diver: z.object({ massKg: num, heightCm: num, bodyFatPercent: num, name: z.string().max(100).nullable().optional(), divesBefore: z.number().int().min(0).max(100000).nullable().optional() }).optional(),
+  diver: z.object({ massKg: num, heightCm: num, bodyFatPercent: num, name: z.string().max(100).nullable().optional(), divesBefore: z.number().int().min(0).max(100000).nullable().optional(), suitSize: size, bcdSize: size, shoeSize: size, finSize: size }).optional(),
   items: z
     .array(
       z.object({

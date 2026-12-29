@@ -39,12 +39,12 @@ export function TodayDives({ trip, now }: { trip: TripView; now: Date }) {
                 (isReady(card.state) ? (
                   <span className="badge good">
                     {Icon.check}
-                    {t("today.ready")}
+                    {t(`prep.ui.state.${card.state}`)}
                   </span>
                 ) : (
                   <span className="badge warning">
                     {Icon.alert}
-                    {t(card.state === "changed" ? "prep.ui.state.changed" : "today.check")}
+                    {t(`prep.ui.state.${card.state}`)}
                   </span>
                 ))}
             </Link>
@@ -52,6 +52,10 @@ export function TodayDives({ trip, now }: { trip: TripView; now: Date }) {
         ))}
       </ul>
       <div className="row">
+        {/* Large, for the boat. */}
+        <Link className="button primary" href="/today">
+          {t("today.open")}
+        </Link>
         <Link className="button" href="/plan">
           {t("today.plan")}
         </Link>
