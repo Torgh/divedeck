@@ -159,6 +159,8 @@ export interface TripPlan {
   packed?: string[];
   /** What is still to sort out before the trip (older files have none). */
   todos?: TripTodo[];
+  /** What the diving costs, from TripDeck's cards and expenses. */
+  diveCost?: { amount: number; currency: string };
 }
 
 /** What the agent sends: the trip's dive cards as they are now, with optional preparation texts. */
@@ -174,6 +176,8 @@ export interface TripPlanInput {
   flights?: TripFlight[];
   /** The companion's to-dos: they replace its earlier ones (a done one stays done); the diver's stay. Omitted: keep. */
   todos?: TodoInput[];
+  /** Omitted: keep the saved one. null: there is none (any more). */
+  diveCost?: { amount: number; currency: string } | null;
   dives: (Omit<TripDive, "prep" | "loggedDiveIds" | "verdict" | "siteId" | "preparedFor"> & {
     /** Omitted: keep the saved one. "": remove it (the site is found by name again). */
     siteId?: string;
@@ -261,6 +265,8 @@ export function mergeTripPlan(saved: TripPlan | undefined, input: TripPlanInput,
   if (saved?.shop) plan.shop = saved.shop;
   if (saved?.sites) plan.sites = saved.sites;
   if (saved?.siteNotes) plan.siteNotes = saved.siteNotes;
+  const diveCost = input.diveCost === undefined ? saved?.diveCost : input.diveCost;
+  if (diveCost) plan.diveCost = diveCost;
   const todos = input.todos === undefined ? (saved?.todos ?? []) : companionTodos(saved?.todos ?? [], input.todos, now);
   if (todos.length) plan.todos = todos;
   if (input.destination?.trim()) plan.destination = input.destination.trim();

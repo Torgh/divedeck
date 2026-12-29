@@ -3,14 +3,16 @@
  * preparation, the numbers behind it (computed now, from the log as it is) and the logged dives.
  */
 
-import type { TripEmergency } from "./beforeTrip";
+import { bagItems, type BagItem, type TripEmergency } from "./beforeTrip";
 import { type CardCheck, cardState, type CardState, checkCard, isReady, isToCheck, type PlanChange, planChanges } from "./cardCheck";
 import type { Lang } from "./i18n";
 import { emptyKit, type Kit } from "./kit";
 import { type DivePrep, prepareDive, recurringNote } from "./prep";
-import { analyzeRecord, chronological, type DiveRecord, effectiveDive } from "./record";
+import { analyzeRecord, chronological, cleanLife, type DiveRecord, effectiveDive } from "./record";
 import { type SavedText, siteForCard, type TripDive, type TripFlight, type TripPlan, type TripShop, type TripSite, type TripTodo } from "./trip";
 import { withUsualTank } from "./usualTank";
+import { wishesForTrip } from "./wishes";
+import { type PeriodSummary, periodSummary } from "./yearSummary";
 
 /** Upcoming, under way (today is between its first and last day), past, or without dates. */
 export type TripWhen = "upcoming" | "now" | "past" | "undated";
@@ -57,6 +59,8 @@ export interface LoggedDiveLink {
   score: number | null;
   /** A decompression dive: 24 h before flying. */
   deco: boolean;
+  /** The species seen. */
+  life: string[];
 }
 
 export interface TripCardView extends Omit<TripDive, "prep" | "loggedDiveIds" | "preparedFor"> {
@@ -114,11 +118,43 @@ export interface TripView extends TripRow {
   emergency: TripEmergency | null;
   /** The packing list's lines ticked off. */
   packed: string[];
+  /** The diver's own gear in the bag, with its weights (TripDeck's packing list takes it). */
+  bag: BagItem[];
+  /** Sites of the wish list on their way to TripDeck. */
+  wishes: ReturnType<typeof wishesForTrip>;
+  /** The trip as it was dived; null until a dive is logged. */
+  recap: TripRecap | null;
   /** Made here, not in TripDeck: it can be edited here. */
   own: boolean;
   /** The trip's dates as saved; startDate and endDate fall back to its cards'. */
   dates: { start?: string; end?: string };
   flights: TripFlight[];
+}
+
+export interface TripRecap extends PeriodSummary {
+  photos: { url: string; caption?: string; seq: number }[];
+  /** What the diving cost, by the dives logged. */
+  costPerDive: { amount: number; currency: string } | null;
+}
+
+/** The dives linked to the trip's cards, and those logged between its first and last day. */
+export function tripRecap(plan: TripPlan, records: DiveRecord[]): TripRecap | null {
+  const [start, end] = span(plan);
+  const linked = new Set(plan.dives.flatMap((d) => d.loggedDiveIds));
+  const within = (r: DiveRecord) => {
+    const date = effectiveDive(r).start?.slice(0, 10);
+    return linked.has(r.id) || (!!date && !!start && date >= start && date <= (end ?? start));
+  };
+  const log = chronological(records);
+  const dates = log.filter(within).flatMap((r) => effectiveDive(r).start?.slice(0, 10) ?? []);
+  const summary = periodSummary(records, within, [start, ...dates].filter((d): d is string => !!d).sort()[0] ?? "9999");
+  if (!summary.dives) return null;
+  const { diveCost: cost } = plan;
+  return {
+    ...summary,
+    photos: log.flatMap((r, i) => (within(r) && !r.details.leaveOut ? (r.details.photos ?? []).map((p) => ({ ...p, seq: i + 1 })) : [])),
+    costPerDive: cost && cost.amount > 0 ? { amount: Math.round((cost.amount / summary.dives) * 100) / 100, currency: cost.currency } : null,
+  };
 }
 
 const DAY_MS = 86_400_000;
@@ -134,6 +170,9 @@ function span(plan: TripPlan): [string | null, string | null] {
 }
 
 /** Works out a card's first check. */
+/** Dived, or its day gone: there is nothing left to prepare or check. */
+const isOver = (card: TripDive, today: string): boolean => card.loggedDiveIds.length > 0 || (!!card.date && card.date < today);
+
 export type CardChecker = (card: TripDive) => CardCheck;
 
 export function tripRow(plan: TripPlan, today: Date = new Date(), check?: CardChecker): TripRow {
@@ -152,7 +191,7 @@ export function tripRow(plan: TripPlan, today: Date = new Date(), check?: CardCh
     cards: plan.dives.length,
     diveDays: new Set(plan.dives.map((d) => d.date ?? `day ${d.day ?? d.itemId}`)).size,
     prepared: plan.dives.filter((d) => d.prep).length,
-    toPrepare: states.filter((s) => s === "none").length,
+    toPrepare: states.filter((s, i) => s === "none" && !isOver(plan.dives[i], now)).length,
     readyCards: states.filter(isReady).length,
     toCheck: states.filter(isToCheck).length,
     loggedDives: plan.dives.reduce((n, d) => n + d.loggedDiveIds.length, 0),
@@ -256,6 +295,7 @@ function cardFacts(plan: TripPlan, records: DiveRecord[], kit: Kit, today: Date,
   const firstDay = dated(plan).map((d) => d.date).sort()[0];
   return (card: TripDive): { facts: DivePrep; check: CardCheck } => {
     const facts = prepareDive(records, { site: card.site, maxDepthM: card.maxDepthM, gas: card.gas, dives: card.dives, date: card.date, ...tank }, today, lang);
+    if (isOver(card, day(today))) return { facts, check: { status: null, reasons: [] } };
     return { facts, check: checkCard(card, facts, { certs: kit.certs, documents: kit.documents, firstDay: !card.date || card.date === firstDay }, day(today), lang) };
   };
 }
@@ -279,11 +319,11 @@ export function tripView(plans: TripPlan[], records: DiveRecord[], id: string, t
     log.map((r, i) => {
       const dive = effectiveDive(r);
       const { metrics } = analyzeRecord(r);
-      return [r.id, { id: r.id, seq: i + 1, start: dive.start, site: dive.site, maxDepthM: metrics.maxDepthM, durationMin: metrics.durationMin, score: metrics.score, deco: metrics.hadDeco }];
+      return [r.id, { id: r.id, seq: i + 1, start: dive.start, site: dive.site, maxDepthM: metrics.maxDepthM, durationMin: metrics.durationMin, score: metrics.score, deco: metrics.hadDeco, life: cleanLife(r.details.marineLife ?? []) }];
     }),
   );
   const link = (id: string): LoggedDiveLink =>
-    links.get(id) ?? { id, seq: null, start: null, site: null, maxDepthM: null, durationMin: null, score: null, deco: false };
+    links.get(id) ?? { id, seq: null, start: null, site: null, maxDepthM: null, durationMin: null, score: null, deco: false, life: [] };
   const linked = new Set(plan.dives.flatMap((d) => d.loggedDiveIds));
   const prepared = cardFacts(plan, records, kit, today, lang);
   const checks = new Map(plan.dives.map((d) => [d.itemId, prepared(d)]));
@@ -300,6 +340,9 @@ export function tripView(plans: TripPlan[], records: DiveRecord[], id: string, t
     siteNotes: plan.siteNotes ?? null,
     emergency: plan.emergency ?? null,
     packed: plan.packed ?? [],
+    bag: bagItems(kit, records, plan),
+    wishes: wishesForTrip(kit, plan.id),
+    recap: tripRecap(plan, records),
     own: !!plan.own,
     dates: { start: plan.startDate, end: plan.endDate },
     flights: plan.flights ?? [],

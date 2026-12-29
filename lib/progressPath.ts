@@ -51,10 +51,13 @@ export interface NextCourse {
   ready: boolean;
 }
 
+/** The levels a diver has, with the ones a higher card implies. */
+export const heldLevels = (certs: Cert[]): Set<CertLevel> => new Set(certs.flatMap((c) => [c.level, ...(IMPLIES[c.level] ?? [])]));
+
 /** The courses not held yet whose card requirement is met or one card away, the ready ones first. */
 export function nextCourses(certs: Cert[], records: DiveRecord[], divesBefore = 0): NextCourse[] {
   if (!certs.length) return [];
-  const held = new Set<CertLevel>(certs.flatMap((c) => [c.level, ...(IMPLIES[c.level] ?? [])]));
+  const held = heldLevels(certs);
   const total = records.length + divesBefore;
   const deep = records.filter((r) => r.dive.maxDepthM > 18).length;
   const out = COURSES.filter((c) => !held.has(c.id)).map((c): NextCourse => {

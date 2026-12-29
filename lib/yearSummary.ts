@@ -56,9 +56,21 @@ export function divingYears(records: DiveRecord[]): number[] {
 
 /** The year in numbers; dives left out of the stats don't count. */
 export function yearSummary(records: DiveRecord[], year: number): YearSummary {
+  const { siteNames: _sites, life: _life, ...summary } = periodSummary(records, (r) => !!r.dive.start?.startsWith(String(year)), `${year}`);
+  return { year, ...summary };
+}
+
+export interface PeriodSummary extends Omit<YearSummary, "year"> {
+  siteNames: string[];
+  /** The species seen, the most often seen first. */
+  life: string[];
+}
+
+/** The dives `within` in numbers; new is what no dive before `from` ("2026", "2026-06-01") had. */
+export function periodSummary(records: DiveRecord[], within: (r: DiveRecord) => boolean, from: string): PeriodSummary {
   const all = chronological(records).map((r, i) => ({ r, seq: i + 1, dive: effectiveDive(r) }));
-  const inYear = all.filter((d) => d.dive.start?.startsWith(String(year)) && !d.r.details.leaveOut);
-  const before = all.filter((d) => d.dive.start && d.dive.start < `${year}`);
+  const inYear = all.filter((d) => within(d.r) && !d.r.details.leaveOut);
+  const before = all.filter((d) => d.dive.start && d.dive.start < from);
   const rows = inYear.map((d) => ({ ...d, m: analyzeRecord(d.r).metrics }));
   const top = <T,>(pick: (x: (typeof rows)[number]) => number, make: (x: (typeof rows)[number]) => T): T | null =>
     rows.length ? make(rows.reduce((a, b) => (pick(b) > pick(a) ? b : a))) : null;
@@ -76,13 +88,14 @@ export function yearSummary(records: DiveRecord[], year: number): YearSummary {
   const compared = forTrends(rows.map((x) => ({ ...x.m, ballastKg: x.r.details.ballastKg ?? null })));
 
   return {
-    year,
+    siteNames: [...siteNames.values()],
+    life: life.map((l) => l.name),
     dives: rows.length,
     minutes: Math.round(rows.reduce((s, x) => s + x.m.durationMin, 0)),
     deepest: top((x) => x.m.maxDepthM, (x) => ({ seq: x.seq, id: x.r.id, maxDepthM: x.m.maxDepthM })),
     longest: top((x) => x.m.durationMin, (x) => ({ seq: x.seq, id: x.r.id, durationMin: Math.round(x.m.durationMin) })),
     best: scored.length ? scored.reduce((a, b) => (b.score > a.score ? b : a)) : null,
-    days: new Set(inYear.map((d) => d.dive.start!.slice(0, 10))).size,
+    days: new Set(inYear.flatMap((d) => (d.dive.start ? [d.dive.start.slice(0, 10)] : []))).size,
     sites: siteNames.size,
     newSites: [...siteNames].filter(([k]) => !knownSites.has(k)).map(([, name]) => name),
     places: [...new Set(inYear.flatMap((d) => (d.dive.location?.trim() ? [d.dive.location.trim()] : [])))],

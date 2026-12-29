@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { assertLocal, handle, HttpError, readBody } from "@/lib/server/http";
+import { KitStore } from "@/lib/server/kitStore";
 import { TripStore } from "@/lib/server/tripStore";
 import { fromTripDeck, isTripId } from "@/lib/trip";
+import { type Wish, wishCardId } from "@/lib/wishes";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -15,6 +17,8 @@ const body = z.object({
   startDate: date,
   endDate: date,
   flights: z.array(z.object({ date: date.unwrap(), time, from: text, to: text })).max(100),
+  /** TripDeck's sum of what the diving costs. */
+  diveCost: z.object({ amount: z.number().min(0).max(1e9), currency: z.string().regex(/^[A-Z]{3}$/) }).nullable().optional(),
   dives: z
     .array(
       z.object({
@@ -48,5 +52,11 @@ export const PUT = handle(async (req, { params }: Ctx) => {
   const saved = await trips.get(id);
   if (saved?.own) throw new HttpError(409, "This trip was added in DiveDeck and is changed there.");
   await trips.save(fromTripDeck(saved, { id, ...plan }));
+  // TripDeck has taken the sites sent from the wish list.
+  const kits = new KitStore(trips.backend);
+  const kit = await kits.get();
+  const cards = new Set(plan.dives.map((d) => d.itemId));
+  const arrived = (w: Wish) => w.tripId === id && cards.has(wishCardId(w.id));
+  if (kit.wishes?.some(arrived)) await kits.update({ wishes: kit.wishes.map((w) => (arrived(w) ? { ...w, tripId: undefined } : w)) });
   return { id };
 });

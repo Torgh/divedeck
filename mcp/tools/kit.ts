@@ -108,6 +108,24 @@ export function registerKitTools(server: McpServer) {
           )
           .optional()
           .describe("The whole list of certification cards (replaces the saved one): send the saved ones too."),
+        wishes: z
+          .array(
+            z.object({
+              id: z.string().optional().describe("Keep a saved wish's id when sending it back."),
+              name: z.string().describe("The dive site."),
+              location: z.string().optional(),
+              lat: z.number().min(-90).max(90).optional(),
+              lng: z.number().min(-180).max(180).optional(),
+              max_depth_m: z.number().optional().describe("How deep the usual dive there goes."),
+              min_dives: z.number().int().optional().describe("Logged dives the site or its centres ask for."),
+              level: z.enum(CERT_LEVEL_IDS as [CertLevel, ...CertLevel[]]).optional().describe("The card they ask for."),
+              notes: z.string().optional(),
+              source: z.string().optional().describe("Where the requirements were read. Research them, never guess."),
+              trip_id: z.string().optional().describe("Leave as saved: it is on its way to that TripDeck trip."),
+            }),
+          )
+          .optional()
+          .describe("The whole wish list of dive sites (replaces the saved one): send the saved ones too."),
         documents: z
           .array(
             z.object({

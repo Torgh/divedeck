@@ -9,6 +9,8 @@ export interface PhoneSide {
   subscribe(onChange: () => void): () => void;
   /** Hands a text to another app (Claude). */
   shareText(text: string, title: string): Promise<void>;
+  /** Hands a JSON file to another app (TripDeck). */
+  shareFile(name: string, text: string): Promise<void>;
   /** Android's print window with the screen shown, where it is also saved as a PDF. */
   print(name: string): Promise<void>;
 }

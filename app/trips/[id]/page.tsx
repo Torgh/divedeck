@@ -13,12 +13,14 @@ import { LoadFailed } from "@/components/LoadFailed";
 import { TripForm } from "@/components/TripForm";
 import { TripPrepHint } from "@/components/TripPrepHint";
 import { BeforeYouGo, DiveDays, RecurringIssues, tripLine } from "@/components/TripPrep";
+import { TripRecap } from "@/components/TripRecap";
 import { TripSites } from "@/components/TripSites";
 import { TripTodos } from "@/components/TripTodos";
 import { onPhone, pageHash } from "@/components/phone";
 import { api, useLive } from "@/components/useLive";
 import { formatDate } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n/useLang";
+import { diveIdsOf, fileForTripDeck } from "@/lib/tripDeckFile";
 import { localDay, type TripView } from "@/lib/tripViews";
 
 type Data = TripView & { version: string };
@@ -65,6 +67,18 @@ export default function TripPage() {
   const edit = { tripId: data.id, onChange: reload };
   // TripDeck's web app runs on the PC.
   const tripDeck = data.own || onPhone() ? null : `${TRIPDECK_URL}/trip?id=${encodeURIComponent(data.id)}`;
+  /** TripDeck's phone app takes the trip as a file: the verdicts, the dives as they went, the gear. */
+  async function toTripDeck() {
+    if (!data) return;
+    setFailure(null);
+    try {
+      const dives = await Promise.all(diveIdsOf(data).map(async (dive) => [dive, (await api<{ profile: { tMin: number; depthM: number }[] }>(`/api/dives/${dive}`, "GET")).profile.map((p): [number, number] => [p.tMin, p.depthM])] as const));
+      const file = fileForTripDeck(data, Object.fromEntries(dives));
+      await onPhone()?.shareFile(file.name, file.text);
+    } catch (err) {
+      setFailure((err as Error).message);
+    }
+  }
   const editButton = (className: string) => (
     <button type="button" className={className} onClick={() => setEditing(true)}>
       {t("tripForm.edit")}
@@ -103,6 +117,12 @@ export default function TripPage() {
             </a>
           )}
           {data.own && editButton("button")}
+          {!data.own && onPhone() && (
+            <button type="button" className="button" onClick={() => void toTripDeck()}>
+              {Icon.external}
+              <span style={{ marginLeft: "0.4rem" }}>{t("trip.sendTripDeck")}</span>
+            </button>
+          )}
           {tripDeck && (
             <a className="button" href={tripDeck}>
               {Icon.external}
@@ -126,7 +146,9 @@ export default function TripPage() {
         {(tab) =>
           tab === "dives" ? (
             <>
-              <BeforeYouGo data={data} edit />
+              {data.recap && <TripRecap recap={data.recap} />}
+              {/* Over, there is nothing left to get ready for. */}
+              {data.when !== "past" && <BeforeYouGo data={data} edit />}
               <DiveDays
                 data={data}
                 edit={edit}

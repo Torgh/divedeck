@@ -18,6 +18,8 @@ import { isPhoneDives, phoneDivesFileName, phoneFile } from "@/lib/phoneDives";
 import { type OAuthClient, SignInFailed, type SignInProblem } from "@/lib/driveSignIn";
 import { canReconnect, canSignIn, connectDrive, disconnectDrive, downloadPhoneFile, driveAccount, DriveSignInError, findPhoneCopy, findPhoneFile, forgetPhoneId, isOwnDrive, loadDrive, OtherCopyError, reconnectDrive, uploadFromPhone } from "./drive";
 import { DriveLive, useDriveState } from "./driveState";
+import { api } from "@/components/useLive";
+import { tripDeckPlan } from "@/lib/tripDeckFile";
 import { addPhoneFile, forgetPhoneLog, loadPhoneLog, packLog, removePhoneFiles, sendingFailed, startAlone, takeCopy, takeExport, usePhoneLog } from "./log";
 import { ScreenError } from "./ScreenError";
 import { Home } from "./screens/home";
@@ -329,7 +331,16 @@ export function App() {
       const bytes = new Uint8Array(await file.arrayBuffer());
       const text = new TextDecoder().decode(bytes);
       if (text.trimStart().startsWith("{")) {
-        const next = await takeNewer(JSON.parse(text));
+        const json: unknown = JSON.parse(text);
+        const sent = tripDeckPlan(json);
+        if (sent) {
+          if (!log) await startAlone();
+          await api(`/api/trips/${encodeURIComponent(sent.id)}/plan`, "PUT", sent.plan);
+          setNotice(t("phone.tripTaken"), "ok");
+          go(`/trips/${sent.id}`);
+          return;
+        }
+        const next = await takeNewer(json);
         setNotice(t("phone.imported", { dives: t("log.count", { n: next.dives.length }), trips: t("phone.trips", { n: next.trips.length }) }), "ok");
         go("/");
         return;

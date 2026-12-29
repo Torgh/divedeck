@@ -6,6 +6,7 @@
 
 import { type Cert, CERT_LEVEL_IDS } from "./certs";
 import { DOCUMENT_KINDS, type TravelDocument } from "./beforeTrip";
+import type { Wish } from "./wishes";
 
 export const KIT_FORMAT = "divedeck/kit";
 export const KIT_VERSION = 1;
@@ -104,6 +105,8 @@ export interface Kit {
   documents?: TravelDocument[];
   /** Where the log's dive sites are, for the map: researched by the companion or from a trip. */
   sitePositions?: SitePosition[];
+  /** The dive sites the diver dreams of (wishes.ts). */
+  wishes?: Wish[];
 }
 
 export interface SitePosition {
@@ -133,6 +136,8 @@ export interface KitChange {
   certs?: (Omit<Cert, "id"> & { id?: string })[];
   /** The whole list of documents, replacing the saved one. */
   documents?: (Omit<TravelDocument, "id"> & { id?: string })[];
+  /** The whole wish list of dive sites, as it should be. */
+  wishes?: (Omit<Wish, "id"> & { id?: string })[];
 }
 
 export class KitInputError extends Error {}
@@ -326,6 +331,23 @@ export function updateKit(kit: Kit, change: KitChange, now: string): Kit {
       return doc;
     });
     if (!next.documents.length) delete next.documents;
+  }
+
+  if (change.wishes) {
+    const taken = new Set<string>();
+    next.wishes = change.wishes.map((w) => {
+      if (!w.name?.trim()) throw new KitInputError("A wish needs the dive site's name.");
+      if (w.level && !CERT_LEVEL_IDS.includes(w.level)) throw new KitInputError(`A card's level is one of ${CERT_LEVEL_IDS.join(", ")}, not "${w.level}".`);
+      const id = w.id && !taken.has(w.id) ? w.id : uniqueId(w.name, taken);
+      taken.add(id);
+      const wish: Wish = { id, name: w.name.trim() };
+      for (const key of ["location", "notes", "source", "tripId"] as const) if (w[key]?.trim()) wish[key] = w[key]!.trim();
+      for (const key of ["maxDepthM", "minDives"] as const) if (w[key]) wish[key] = w[key];
+      if (w.lat != null && w.lng != null) Object.assign(wish, { lat: w.lat, lng: w.lng });
+      if (w.level) wish.level = w.level;
+      return wish;
+    });
+    if (!next.wishes.length) delete next.wishes;
   }
   return next;
 }

@@ -16,9 +16,11 @@ import * as tripCards from "@/app/api/trips/[id]/cards/route";
 import * as tripDives from "@/app/api/trips/[id]/dives/route";
 import * as tripGear from "@/app/api/trips/[id]/gear/route";
 import * as packed from "@/app/api/trips/[id]/packed/route";
+import * as plan from "@/app/api/trips/[id]/plan/route";
 import * as ready from "@/app/api/trips/[id]/ready/route";
 import * as tripSites from "@/app/api/trips/[id]/sites/route";
 import * as todos from "@/app/api/trips/[id]/todos/route";
+import * as wish from "@/app/api/trips/[id]/wish/route";
 import * as year from "@/app/api/year/route";
 
 /**
@@ -43,8 +45,11 @@ const ROUTES: [string, object][] = [
   ["trips/:id", trip],
   ["trips/:id/cards", tripCards],
   ["trips/:id/dives", tripDives],
+  ["trips/:id/wish", wish],
   ["trips/:id/gear", tripGear],
   ["trips/:id/packed", packed],
+  // From TripDeck's phone app, as a file (App.tsx).
+  ["trips/:id/plan", plan],
   ["trips/:id/ready", ready],
   ["trips/:id/sites", tripSites],
   ["trips/:id/todos", todos],
