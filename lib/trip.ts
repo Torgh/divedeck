@@ -256,6 +256,32 @@ export function mergeTripPlan(saved: TripPlan | undefined, input: TripPlanInput,
   return plan;
 }
 
+/** Whether `mix` ("EAN32", "Tx 18/45") is a mix of this kind of gas. */
+const isMixOf = (kind: string | undefined, mix: string | undefined): boolean =>
+  !!mix && ((kind === "nitrox" && /^(ean|nx|nitrox\s*\d)/i.test(mix)) || (kind === "trimix" && /^(tx|trimix\s*\d)/i.test(mix)));
+
+/**
+ * The cards as TripDeck sends them by itself, without the companion in between. What only the dive log
+ * knows stays: a site, depth or exact mix the TripDeck card does not have, and a card that is gone from
+ * the trip but has logged dives.
+ */
+export function fromTripDeck(saved: TripPlan | undefined, input: TripPlanInput): TripPlanInput {
+  const before = new Map(saved?.dives.map((d) => [d.itemId, d]));
+  const sent = new Set(input.dives.map((d) => d.itemId));
+  const dives = input.dives.map((card) => {
+    const old = before.get(card.itemId);
+    if (!old) return card;
+    const known = Object.fromEntries(Object.entries(card).filter(([, v]) => v !== undefined && v !== ""));
+    const { site, center, lat, lng, maxDepthM, gas } = old;
+    const kept = { site, center, maxDepthM, gas, ...(known.lat === undefined ? { lat, lng } : {}) };
+    return { ...kept, ...known, ...(isMixOf(card.gas, gas) ? { gas } : {}) } as TripPlanInput["dives"][number];
+  });
+  const logged = (saved?.dives ?? [])
+    .filter((d) => !sent.has(d.itemId) && d.loggedDiveIds.length)
+    .map(({ prep: _prep, verdict: _verdict, loggedDiveIds: _logged, siteId: _site, ...card }) => card);
+  return { ...input, dives: [...dives, ...logged] };
+}
+
 /** "Malta 2027 (abc123).trip.json": readable in a file browser, found again by the trip's id. */
 export function tripFileName(plan: Pick<TripPlan, "id" | "name">): string {
   const name = plan.name

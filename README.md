@@ -46,7 +46,9 @@ ChatGPT, and they work as a team:
 | **On its own** | Your log, debriefs, gas and lead. You can add a trip here too, with its dives and the flight home. | Plans the whole trip: days, routes, bookings, budget, dive cards. |
 | **Together** | Checks each planned dive against your own log, and sends back a verdict: *Prepared*, or *Check prep* with what to sort out. | Gives DiveDeck the planned dives and the flights, and shows the verdict on each dive card, on the phone too. |
 
-Plan the trip once, in TripDeck, then ask your companion to get you ready for it. How it works:
+Plan the trip once, in TripDeck, then ask your companion to get you ready for it. On the same computer the
+two can also exchange the plan, to-dos and logged dives by themselves; you switch that on in TripDeck's
+settings. How it works:
 [Working with TripDeck](https://github.com/Torgh/divedeck/wiki/Working-with-TripDeck).
 
 ## Yours, and no extra bill

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { GET as getReady } from "./trips/[id]/ready/route";
 import { PUT as putGear } from "./trips/[id]/gear/route";
+import { PUT as putPlan } from "./trips/[id]/plan/route";
 import { PUT as putPacked } from "./trips/[id]/packed/route";
 import { GET as getDives } from "./dives/route";
 import { PUT as putKit } from "./kit/route";
@@ -37,6 +38,39 @@ describe("API: trips", () => {
     expect((await read(await putTrip(json("/api/trips/egypt", "PUT", body), ctx("egypt"))))[0]).toBe(400);
     expect((await read(await putTrip(json("/api/trips/nope", "PUT", body), ctx("nope"))))[0]).toBe(404);
     expect((await read(await addTrip(json("/api/trips", "POST", { name: " ", dives: [] }), {})))[0]).toBe(400);
+  });
+
+  it("takes a trip's dives from TripDeck and keeps what DiveDeck added", async () => {
+    const send = async (body: object, id = "egypt") => read(await putPlan(json(`/api/trips/${id}/plan`, "PUT", body), ctx(id)));
+    const card = { itemId: "c1", title: "Blue Hole", day: 2, date: "2027-03-02", startTime: "09:00", gas: "nitrox", dives: 2 };
+    const plan = { name: "Egypt", startDate: "2027-03-01", flights: [{ date: "2027-03-08", time: "14:00" }], dives: [card] };
+    expect(await send(plan)).toEqual([200, { id: "egypt" }]);
+    await new TripStore().save({ id: "egypt", name: "Egypt", dives: [{ ...card, site: "Blue Hole", gas: "EAN32", maxDepthM: 30, prepMarkdown: "Go slowly.", verdict: "ready", verdictSummary: "Fine" }] });
+
+    // TripDeck moved the card; it knows neither the mix nor the depth.
+    await send({ ...plan, dives: [{ ...card, date: "2027-03-03", day: 3 }] });
+    expect((await new TripStore().get("egypt"))!.dives).toEqual([
+      expect.objectContaining({ date: "2027-03-03", site: "Blue Hole", gas: "EAN32", maxDepthM: 30, prep: expect.objectContaining({ markdown: "Go slowly." }), verdict: expect.objectContaining({ status: "ready" }) }),
+    ]);
+    // Air now: the old mix would be wrong.
+    await send({ ...plan, dives: [{ ...card, gas: "air" }] });
+    expect((await new TripStore().get("egypt"))!.dives[0].gas).toBe("air");
+
+    // A card with logged dives stays when it leaves the trip; one without goes.
+    await new TripStore().update("egypt", (p) => void (p.dives[0].loggedDiveIds = ["d1"]));
+    await send({ ...plan, dives: [{ ...card, itemId: "c2", title: "Canyon" }] });
+    expect((await new TripStore().get("egypt"))!.dives.map((d) => [d.itemId, d.loggedDiveIds]).sort()).toEqual([["c1", ["d1"]], ["c2", []]]);
+    await send({ ...plan, dives: [] });
+    expect((await new TripStore().get("egypt"))!.dives.map((d) => d.itemId)).toEqual(["c1"]);
+  });
+
+  it("does not let TripDeck change a trip added here, and refuses what is no plan", async () => {
+    const [, { id }] = await read(await addTrip(json("/api/trips", "POST", { name: "Hel", dives: [{ site: "Wreck" }] }), {}));
+    const plan = { name: "Other", flights: [], dives: [] };
+    expect((await read(await putPlan(json(`/api/trips/${id}/plan`, "PUT", plan), ctx(id))))[0]).toBe(409);
+    expect((await read(await putPlan(json("/api/trips/x/plan", "PUT", { name: "Egypt" }), ctx("x"))))[0]).toBe(400);
+    expect((await read(await putPlan(json("/api/trips/x/plan", "PUT", plan), ctx("../x"))))[0]).toBe(400);
+    expect((await read(await putPlan(json("/api/trips/x/plan", "PUT", { ...plan, dives: [{ itemId: "a", title: "A", date: "tomorrow" }] }), ctx("x"))))[0]).toBe(400);
   });
 
   it("keeps the packing list's ticks on the trip", async () => {
