@@ -261,7 +261,8 @@ describe("the pages' requests, answered on the phone", () => {
 
   it("answers every API route but those only a PC has", () => {
     // A new route has to be put in server/routes.ts too, or here with a reason.
-    const ONLY_PC = /^(auth|coach|events|export|import|migrate|phone|settings|storage|version)(\/|$)/;
+    // trips/[id]/plan: TripDeck on the same computer sends to it.
+    const ONLY_PC = /^(auth|coach|events|export|import|migrate|phone|settings|storage|version|trips\/\[id\]\/plan)(\/|$)/;
     const dir = path.resolve(__dirname, "../../app/api");
     const routes = fs
       .readdirSync(dir, { recursive: true, encoding: "utf8" })
