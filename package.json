@@ -31,17 +31,17 @@
     "node": ">=20.9"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.22.0",
-    "@capacitor/android": "^9.2.0",
-    "@capacitor/app": "^9.0.2",
-    "@capacitor/core": "^9.2.0",
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
     "@capacitor/filesystem": "^9.0.0",
     "@capacitor/local-notifications": "^9.0.1",
-    "@capacitor/share": "^9.0.2",
+    "@capacitor/share": "^9.0.3",
     "@modelcontextprotocol/sdk": "^1.32.3",
-    "fast-xml-parser": "^5.12.1",
+    "fast-xml-parser": "^5.12.2",
     "next": "^16.5.3",
-    "openai": "^7.77.0",
+    "openai": "^7.82.1",
     "qr": "^0.7.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -50,19 +50,19 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@capacitor/cli": "^9.2.0",
+    "@capacitor/cli": "^9.2.1",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@typescript/native": "npm:typescript@^7.0.2",
-    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-react": "^6.4.0",
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "sharp": "^0.35.6",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vite": "^8.4.4",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   }
 }
