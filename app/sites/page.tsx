@@ -5,12 +5,14 @@ import { useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
 import { SiteMap } from "@/components/SiteMap";
 import { useUnits } from "@/components/Units";
+import { WishList } from "@/components/WishList";
 import { api, useLive } from "@/components/useLive";
 import { formatDate } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import type { SiteEntry } from "@/lib/siteCatalogue";
+import type { WishView } from "@/lib/wishes";
 
-type Data = { version: string; sites: SiteEntry[] };
+type Data = { version: string; sites: SiteEntry[]; wishes: WishView[] };
 
 /** Renaming a site, or merging it into another one, on every dive at it. */
 function SiteEdit({ site, others, onDone }: { site: SiteEntry; others: SiteEntry[]; onDone: () => void }) {
@@ -99,6 +101,7 @@ export default function SitesPage() {
         <h1>{t("mySites.title")}</h1>
         <p className="secondary">{t("mySites.help")}</p>
       </div>
+      <WishList wishes={data.wishes} onSaved={reload} />
       {!data.sites.length && <EmptyState title={t("mySites.none")}>{t("mySites.noneHelp")}</EmptyState>}
       {data.sites.length > 1 && (
         <section className="card stack">

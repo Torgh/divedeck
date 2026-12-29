@@ -19,6 +19,7 @@ import * as packed from "@/app/api/trips/[id]/packed/route";
 import * as ready from "@/app/api/trips/[id]/ready/route";
 import * as tripSites from "@/app/api/trips/[id]/sites/route";
 import * as todos from "@/app/api/trips/[id]/todos/route";
+import * as wish from "@/app/api/trips/[id]/wish/route";
 import * as year from "@/app/api/year/route";
 
 /**
@@ -43,6 +44,7 @@ const ROUTES: [string, object][] = [
   ["trips/:id", trip],
   ["trips/:id/cards", tripCards],
   ["trips/:id/dives", tripDives],
+  ["trips/:id/wish", wish],
   ["trips/:id/gear", tripGear],
   ["trips/:id/packed", packed],
   ["trips/:id/ready", ready],

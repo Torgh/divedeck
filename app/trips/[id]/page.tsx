@@ -13,6 +13,7 @@ import { LoadFailed } from "@/components/LoadFailed";
 import { TripForm } from "@/components/TripForm";
 import { TripPrepHint } from "@/components/TripPrepHint";
 import { BeforeYouGo, DiveDays, RecurringIssues, tripLine } from "@/components/TripPrep";
+import { TripRecap } from "@/components/TripRecap";
 import { TripSites } from "@/components/TripSites";
 import { TripTodos } from "@/components/TripTodos";
 import { onPhone, pageHash } from "@/components/phone";
@@ -126,7 +127,9 @@ export default function TripPage() {
         {(tab) =>
           tab === "dives" ? (
             <>
-              <BeforeYouGo data={data} edit />
+              {data.recap && <TripRecap recap={data.recap} />}
+              {/* Over, there is nothing left to get ready for. */}
+              {data.when !== "past" && <BeforeYouGo data={data} edit />}
               <DiveDays
                 data={data}
                 edit={edit}

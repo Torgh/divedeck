@@ -41,7 +41,7 @@ export function tripLine(data: TripView, t: T, lang: Lang): string {
     .join(" · ");
 }
 
-function DiveLink({ dive }: { dive: Omit<LoggedDiveLink, "deco"> }) {
+function DiveLink({ dive }: { dive: Omit<LoggedDiveLink, "deco" | "life"> }) {
   const { show } = useUnits();
   const t = useT();
   const lang = useLang();

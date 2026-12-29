@@ -75,6 +75,24 @@ export const kitChangeSchema = z.object({
     .max(50)
     .optional(),
   remove: z.object({ items: z.array(z.string().max(100)).optional(), sets: z.array(z.string().max(100)).optional() }).optional(),
+  wishes: z
+    .array(
+      z.object({
+        id: z.string().max(80).optional(),
+        name: z.string().max(200),
+        location: z.string().max(200).optional(),
+        lat: z.number().min(-90).max(90).optional(),
+        lng: z.number().min(-180).max(180).optional(),
+        maxDepthM: z.number().min(1).max(200).optional(),
+        minDives: z.number().int().min(0).max(10000).optional(),
+        level: z.enum(CERT_LEVEL_IDS as [CertLevel, ...CertLevel[]]).optional(),
+        notes: z.string().max(1000).optional(),
+        source: z.string().max(500).optional(),
+        tripId: z.string().max(64).optional(),
+      }),
+    )
+    .max(200)
+    .optional(),
   documents: z
     .array(
       z.object({

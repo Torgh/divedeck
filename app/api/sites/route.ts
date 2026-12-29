@@ -1,3 +1,4 @@
+import { wishViews } from "@/lib/wishes";
 import { siteCatalogue } from "@/lib/siteCatalogue";
 import { DiveStore } from "@/lib/server/diveStore";
 import { assertLocal, handle } from "@/lib/server/http";
@@ -9,5 +10,5 @@ import { logVersion } from "@/lib/server/version";
 export const GET = handle(async (req) => {
   assertLocal(req);
   const [records, kit, trips] = await Promise.all([new DiveStore().list(), new KitStore().get(), new TripStore().list()]);
-  return { version: await logVersion(), sites: siteCatalogue(records, kit, trips) };
+  return { version: await logVersion(), sites: siteCatalogue(records, kit, trips), wishes: wishViews(kit, records) };
 });
