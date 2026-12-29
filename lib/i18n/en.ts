@@ -999,6 +999,8 @@ export const en = {
     noSuits: "No suits in your kit yet (Gear page).",
     packedCount: "packed {done}/{total}",
     packing: "Packing list",
+    bagWeight: "Your gear weighs {kg}.",
+    bagUnweighed: "No weight yet: {items}. Add it on",
     gearSet: "Gear set for this trip",
     usualSet: "The usual one",
     usualSetNamed: "The usual one ({set})",

@@ -124,6 +124,25 @@ export function packingList(kit: Kit, records: DiveRecord[], plan: TripPlan): Pa
   return lines;
 }
 
+/** A piece of the diver's own gear in the bag, for the packing list of TripDeck and its weight. */
+export interface BagItem {
+  id: string;
+  name: string;
+  /** On land; left out when the kit doesn't say. */
+  weightKg?: number;
+  packed: boolean;
+}
+
+/** The trip's set as it is packed: without rented gear, and without a tank when there is a flight. */
+export function bagItems(kit: Kit, records: DiveRecord[], plan: TripPlan): BagItem[] {
+  const packed = new Set(plan.packed);
+  return (tripSet(kit, records, plan)?.itemIds ?? []).flatMap((id) => {
+    const item = kit.items.find((i) => i.id === id);
+    if (!item || item.rented || (item.kind === "tank" && plan.flights?.length)) return [];
+    return [{ id, name: item.name, ...(item.weightKg !== undefined ? { weightKg: item.weightKg } : {}), packed: packed.has(packingKey({ reason: "set", name: item.name })) }];
+  });
+}
+
 /** What the companion found for the trip's region, for an emergency without signal. */
 export interface TripEmergency {
   /** The nearest hyperbaric chamber: its name and place. */

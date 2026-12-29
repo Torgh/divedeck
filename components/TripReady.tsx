@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import type { DocumentKind, DocumentStatus, PackingLine, SuitAdvice, TravelDocument, TripEmergency } from "@/lib/beforeTrip";
+import type { BagItem, DocumentKind, DocumentStatus, PackingLine, SuitAdvice, TravelDocument, TripEmergency } from "@/lib/beforeTrip";
 import { formatDate } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import type { ServiceStatus } from "@/lib/gearService";
@@ -18,6 +18,7 @@ interface Ready {
   documents: { doc: TravelDocument; status: DocumentStatus }[];
   missing: DocumentKind[];
   packing: PackingLine[];
+  bag: BagItem[];
   waterC: number | null;
   suits: SuitAdvice[];
   emergency: TripEmergency | null;
@@ -104,6 +105,25 @@ function TripGear({ gear, picked, onChange }: { gear: Ready["gear"]; picked: Gea
   );
 }
 
+/** What the diver's own gear weighs together, for the airline's limit. */
+function BagWeight({ bag }: { bag: BagItem[] }) {
+  const t = useT();
+  const { show } = useUnits();
+  const total = bag.reduce((n, i) => n + (i.weightKg ?? 0), 0);
+  const without = bag.filter((i) => i.weightKg === undefined);
+  if (!bag.length) return null;
+  return (
+    <p style={{ margin: 0 }}>
+      {total > 0 && <strong>{t("before.bagWeight", { kg: show("weight", total) })} </strong>}
+      {without.length > 0 && (
+        <span className="muted">
+          {t("before.bagUnweighed", { items: without.map((i) => i.name).join(", ") })} <Link href="/gear">{t("nav.gear")}</Link>
+        </span>
+      )}
+    </p>
+  );
+}
+
 /** The packing list, ticked as the bag fills. */
 export function TripPacking({ ready: { data, picked, packed, count, toggle, setGear, saving } }: { ready: ReturnType<typeof useTripReady> }) {
   const t = useT();
@@ -119,6 +139,7 @@ export function TripPacking({ ready: { data, picked, packed, count, toggle, setG
       </div>
       <SaveError state={saving} />
       <TripGear gear={data.gear} picked={picked} onChange={setGear} />
+      <BagWeight bag={data.bag} />
       <PackingChecklist lines={data.packing} packed={packed} onToggle={toggle} />
     </section>
   );

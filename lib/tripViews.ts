@@ -3,7 +3,7 @@
  * preparation, the numbers behind it (computed now, from the log as it is) and the logged dives.
  */
 
-import type { TripEmergency } from "./beforeTrip";
+import { bagItems, type BagItem, type TripEmergency } from "./beforeTrip";
 import { type CardCheck, cardState, type CardState, checkCard, isReady, isToCheck, type PlanChange, planChanges } from "./cardCheck";
 import type { Lang } from "./i18n";
 import { emptyKit, type Kit } from "./kit";
@@ -114,6 +114,8 @@ export interface TripView extends TripRow {
   emergency: TripEmergency | null;
   /** The packing list's lines ticked off. */
   packed: string[];
+  /** The diver's own gear in the bag, with its weights (TripDeck's packing list takes it). */
+  bag: BagItem[];
   /** Made here, not in TripDeck: it can be edited here. */
   own: boolean;
   /** The trip's dates as saved; startDate and endDate fall back to its cards'. */
@@ -300,6 +302,7 @@ export function tripView(plans: TripPlan[], records: DiveRecord[], id: string, t
     siteNotes: plan.siteNotes ?? null,
     emergency: plan.emergency ?? null,
     packed: plan.packed ?? [],
+    bag: bagItems(kit, records, plan),
     own: !!plan.own,
     dates: { start: plan.startDate, end: plan.endDate },
     flights: plan.flights ?? [],

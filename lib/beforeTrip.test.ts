@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { documentStatus, missingDocuments, packingList, suitAdvice, typicalMinC } from "./beforeTrip";
-import { emptyKit, KitInputError, updateKit } from "./kit";
+import { bagItems, documentStatus, missingDocuments, packingList, suitAdvice, typicalMinC } from "./beforeTrip";
+import { emptyKit, type Kit, KitInputError, updateKit } from "./kit";
 import { manualDive } from "./manualDive";
 import type { DiveRecord } from "./record";
-import { TRIP_FORMAT, type TripDive, type TripPlan } from "./trip";
+import { mergeTripPlan, TRIP_FORMAT, type TripDive, type TripFlight, type TripPlan } from "./trip";
 
 const AT = "2026-12-13T10:00:00.000Z";
 const trip = (dives: Partial<TripDive>[]): TripPlan => ({ format: TRIP_FORMAT, version: 1, id: "t", name: "Egypt", createdAt: AT, updatedAt: AT, summary: null, dives: dives.map((d, i) => ({ itemId: `c${i}`, title: "Dive", prep: null, ...d })) }) as TripPlan;
@@ -69,5 +69,24 @@ describe("before a trip", () => {
     expect(cold.filter((l) => !l.isKey).map((l) => l.name)).toEqual(["Drysuit", "Fins", "Light"]);
     expect(cold.map((l) => l.name)).not.toContain("torch");
     expect(packingList(emptyKit(), [], trip([])).map((l) => l.name)).toEqual(["certCards", "logbook", "mask2", "insurance"]);
+  });
+});
+
+describe("the bag", () => {
+  const kit: Kit = {
+    ...emptyKit(),
+    items: [
+      { id: "w", name: "Wing", kind: "bcd", weightKg: 4.2 },
+      { id: "t", name: "Tank", kind: "tank", weightKg: 14 },
+      { id: "r", name: "Regulator", kind: "regulator", rented: true },
+      { id: "f", name: "Fins", kind: "fins" },
+    ],
+    sets: [{ id: "s", name: "Set", itemIds: ["w", "t", "r", "f"] }],
+  };
+  const trip = (flights: TripFlight[]) => ({ ...mergeTripPlan(undefined, { id: "t", name: "T", dives: [], flights }, "T1"), packed: ["set:Wing"] });
+
+  it("holds the diver's own gear with its weight, and no tank on a plane", () => {
+    expect(bagItems(kit, [], trip([{ date: "2027-01-01" }]))).toEqual([{ id: "w", name: "Wing", weightKg: 4.2, packed: true }, { id: "f", name: "Fins", packed: false }]);
+    expect(bagItems(kit, [], trip([])).map((i) => i.id)).toEqual(["w", "t", "f"]);
   });
 });

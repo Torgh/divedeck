@@ -1049,6 +1049,8 @@ export const es: Messages = {
     noSuits: "Aún no hay trajes en tu equipo (página Equipo).",
     packedCount: "en la maleta {done}/{total}",
     packing: "Lista de equipaje",
+    bagWeight: "Tu equipo pesa {kg}.",
+    bagUnweighed: "Sin peso: {items}. Añádelo en",
     gearSet: "Equipo para este viaje",
     usualSet: "El habitual",
     usualSetNamed: "El habitual ({set})",

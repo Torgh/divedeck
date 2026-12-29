@@ -1148,6 +1148,8 @@ export const pl: Messages = {
     noSuits: "W kicie nie ma jeszcze pianek (strona Sprzęt).",
     packedCount: "spakowane {done}/{total}",
     packing: "Lista pakowania",
+    bagWeight: "Twój sprzęt waży {kg}.",
+    bagUnweighed: "Bez wagi: {items}. Dodasz ją na stronie",
     gearSet: "Zestaw na ten wyjazd",
     usualSet: "Ten co zwykle",
     usualSetNamed: "Ten co zwykle ({set})",
