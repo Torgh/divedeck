@@ -280,6 +280,16 @@ describe("withLock", () => {
     expect(fs.existsSync(stale)).toBe(false);
   });
 
+  it("waits out Windows' no access to a lock just being removed, but not a real lack of access", async () => {
+    const denied = Object.assign(new Error("EPERM: operation not permitted"), { code: "EPERM" });
+    const write = vi.spyOn(fsAsync, "writeFile").mockRejectedValueOnce(denied).mockRejectedValueOnce(denied);
+    expect(await withLock("w", async () => "ran")).toBe("ran");
+    expect(write).toHaveBeenCalledTimes(3);
+    write.mockRejectedValue(denied);
+    await expect(withLock("w", async () => "ran")).rejects.toBe(denied);
+    write.mockRestore();
+  });
+
   it("lets two waiters take over a stale lock one at a time", async () => {
     fs.mkdirSync(path.join(home, "locks"), { recursive: true });
     const stale = path.join(home, "locks", "s.lock");

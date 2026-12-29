@@ -23,6 +23,12 @@ export const STALE_MS = 30_000;
 /** A holder touches its lock this often, so a slow save (Google Drive) never looks abandoned. */
 const TOUCH_MS = 5_000;
 const WAIT_MS = 20_000;
+/**
+ * While a lock is being removed, Windows answers "no access" instead of "it exists". That passes in a
+ * moment; one that lasts this long is a real lack of access.
+ */
+const DENIED_MS = 2_000;
+const DENIED = ["EPERM", "EACCES", "EBUSY"];
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export class LockTimeoutError extends Error {}
@@ -60,12 +66,21 @@ export async function withLock<T>(name: string, fn: () => Promise<T>): Promise<T
   const file = path.join(locksDir(), `${name}.lock`);
   const owner = `${process.pid} ${++lockSeq} ${new Date().toISOString()}`;
   const deadline = Date.now() + WAIT_MS;
+  let deniedSince: number | undefined;
   for (;;) {
     try {
       await fs.writeFile(file, owner, { flag: "wx" });
       break;
     } catch (err) {
-      if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
+      const code = (err as NodeJS.ErrnoException).code ?? "";
+      if (DENIED.includes(code)) {
+        deniedSince ??= Date.now();
+        if (Date.now() - deniedSince > DENIED_MS) throw err;
+        await sleep(20 + Math.random() * 40);
+        continue;
+      }
+      if (code !== "EEXIST") throw err;
+      deniedSince = undefined;
       const stat = await fs.stat(file).catch(() => undefined);
       if (stat && isStale(stat.mtimeMs)) {
         await breakStale(file);
