@@ -137,6 +137,7 @@ describe("before and after the trip", () => {
       lastDiveEnd: "2027-03-02T11:00",
       hours: 50.6,
       neededHours: 18,
+      logged: false,
       timeAssumed: false,
     });
     // One dive without a time counts as ending at 18:00; a flight without a time leaves right after it.
@@ -151,7 +152,7 @@ describe("before and after the trip", () => {
     const view = tripView([thailand, mexico], records, "mx", TODAY)!;
     expect(view.toCheck).toBe(1);
     // A card to check isn't ready, however well prepared: the bar isn't full while one is left.
-    expect(view.readyCards).toBe(view.dives.filter((d) => d.prep && d.verdict?.status !== "check").length);
+    expect(view.dives.map((d) => d.state)).toEqual(["check", "ready"]);
     expect(view.readyCards).toBeLessThan(view.cards);
     expect(view.breakBefore?.days).toBe(25);
     expect(view.flight?.hours).toBe(50.6);

@@ -10,7 +10,7 @@ import type { Kit } from "./kit";
 import { noFlyFromLog } from "./onTrip";
 import type { DiveRecord } from "./record";
 import type { TripPlan } from "./trip";
-import { tripRow } from "./tripViews";
+import { firstChecks, tripRow } from "./tripViews";
 
 export interface PhoneNotice {
   /** The same for the same thing, so a newer one takes the place of the older. */
@@ -57,8 +57,10 @@ export function phoneNotices({ dives, kit, trips }: { dives: DiveRecord[]; kit: 
     if (!doc.expires) continue;
     for (const d of DOCUMENT_DAYS) add(`document:${doc.id}:${d}`, `${daysBefore(doc.expires, d)}T10:00`, t("notices.documentTitle", { name: doc.name || t(`before.doc.${doc.kind}`) }), d ? t("notices.documentBody", { n: d }) : t("notices.today"), "/logbook");
   }
+  const today = new Date(`${now.slice(0, 10)}T12:00:00Z`);
+  const checks = firstChecks(dives, kit, today);
   for (const plan of trips) {
-    const row = tripRow(plan, new Date(`${now.slice(0, 10)}T12:00:00Z`));
+    const row = tripRow(plan, today, checks(plan));
     const open = row.openTodos + row.toCheck;
     if (!row.startDate || !open) continue;
     for (const d of TRIP_DAYS) add(`trip:${plan.id}:${d}`, `${daysBefore(row.startDate, d)}T18:00`, t("notices.tripTitle", { trip: plan.name, n: d }), t("notices.tripBody", { n: open }), `/trips/${plan.id}#todos`);

@@ -10,6 +10,7 @@ import { Icon } from "@/components/Icons";
 import { siteFacts } from "@/components/TripSites";
 import { useUnits } from "@/components/Units";
 import { api } from "@/components/useLive";
+import { isReady, type PlanChange } from "@/lib/cardCheck";
 import { formatDate, formatDateRange, formatNumber, formatTripWhen, localTime } from "@/lib/format";
 import { LOCALE, type Lang, type T } from "@/lib/i18n";
 import { rich } from "@/lib/i18n/rich";
@@ -40,7 +41,7 @@ export function tripLine(data: TripView, t: T, lang: Lang): string {
     .join(" · ");
 }
 
-function DiveLink({ dive }: { dive: LoggedDiveLink }) {
+function DiveLink({ dive }: { dive: Omit<LoggedDiveLink, "deco"> }) {
   const { show } = useUnits();
   const t = useT();
   const lang = useLang();
@@ -108,21 +109,30 @@ const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T
 const dayPart = (date: string, part: "month" | "weekday", lang: Lang) =>
   new Date(`${date}T00:00:00Z`).toLocaleDateString(LOCALE[lang], { [part]: "short", timeZone: "UTC" });
 
-/** The card's verdict as on TripDeck (ready / check), else whether it is prepared at all. */
+/** The card's verdict as on TripDeck (ready / check) while its plan holds, else the first check from the log. */
 function CardStatus({ card }: { card: TripCardView }) {
   const t = useT();
-  if (card.verdict?.status === "check" || !card.prep)
-    return (
-      <span className="badge warning">
-        {Icon.alert}
-        {card.verdict?.status === "check" ? t("prep.ui.check") : t("prep.ui.notPrepared")}
-      </span>
-    );
+  const good = isReady(card.state);
   return (
-    <span className="badge good">
-      {Icon.check}
-      {card.verdict?.status === "ready" ? t("prep.ui.ready") : t("prep.ui.prepared")}
+    <span className={`badge ${good ? "good" : "warning"}`}>
+      {good ? Icon.check : Icon.alert}
+      {t(`prep.ui.state.${card.state}`)}
     </span>
+  );
+}
+
+/** The plan has changed since the card was prepared: what, and that the verdict no longer counts. */
+function PlanChanged({ card }: { card: TripCardView }) {
+  const { show } = useUnits();
+  const t = useT();
+  const lang = useLang();
+  if (!card.changes.length) return null;
+  const value = (part: PlanChange["part"], v: string | number | null) =>
+    v === null ? "–" : part === "maxDepthM" ? show("depth", Number(v), 0) : part === "date" ? formatDate(String(v), false, lang) : String(v);
+  return (
+    <p className="notice warning" style={{ margin: 0 }}>
+      {t("prep.ui.changed", { parts: card.changes.map((c) => `${t(`prep.ui.part.${c.part}`)} ${value(c.part, c.from)} → ${value(c.part, c.to)}`).join(", ") })}
+    </p>
   );
 }
 
@@ -176,8 +186,11 @@ function DayCard({ card, sites, open, edit }: { card: TripCardView; sites: TripS
   ].filter(Boolean);
   // The missing RMV is on the trip's "Gas plan" tile once, not on every card.
   const notes = card.facts.gasPlan.rmvLMin === null ? card.notes.filter((n) => n !== t("prep.noRmv")) : card.notes;
-  // The verdict's line says it best; without one, the first note.
-  const [first, ...more] = card.verdict?.summary ? [card.verdict.summary, ...notes] : notes;
+  // The verdict's line says it best while it holds; without one, what the first check found, else the first note.
+  const byLog = card.state === "firstCheck" || card.state === "changed" ? card.check.reasons : [];
+  const rest = notes.filter((n) => !byLog.includes(n));
+  const verdict = card.state !== "changed" && card.verdict?.summary;
+  const [first, ...more] = verdict ? [verdict, ...rest] : byLog.length ? ["", ...rest] : rest;
   const { comparable } = card.facts;
   // Without edit, only the dives already linked: the ones logged that day wait for a choice on the PC.
   const thatDay = edit ? card.loggedThatDay : [];
@@ -230,7 +243,20 @@ function DayCard({ card, sites, open, edit }: { card: TripCardView; sites: TripS
             </select>
           </label>
         )}
+        <PlanChanged card={card} />
+        {byLog.length > 0 && (
+          <ul style={{ margin: 0, paddingLeft: "1.2rem" }}>
+            {byLog.map((r) => (
+              <li key={r}>{r}</li>
+            ))}
+          </ul>
+        )}
         {first && <p style={{ margin: 0 }}>{first}</p>}
+        {(card.state === "firstReady" || card.state === "firstCheck") && (
+          <p className="muted" style={{ margin: 0 }}>
+            {t("prep.ui.firstCheck")}
+          </p>
+        )}
 
         <details open={open}>
           <summary>{t("prep.ui.full")}</summary>
@@ -358,6 +384,7 @@ export function BeforeYouGo({ data, edit }: { data: TripView; edit?: boolean }) 
             <div className="note">
               {[f.flight.from && f.flight.to ? `${f.flight.from}→${f.flight.to}` : t("prep.ui.flight"), flightTime(f.flight, lang)].join(" ")} ·{" "}
               {t("prep.ui.dan", { h: f.neededHours })}
+              {f.logged ? ` · ${t("prep.ui.asLogged")}` : ""}
               {f.timeAssumed ? ` · ${t("prep.ui.timeAssumed")}` : ""}
             </div>
           </>

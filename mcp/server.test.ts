@@ -204,7 +204,7 @@ describe.skipIf(!bun)("MCP server", () => {
 
     await ok("save_trip_plan", { trip_id: "dahab-2026", trip_name: "Dahab", dives: [{ ...card, logged_dives: [sameDay[0].seq] }] });
     const linked = (await json("get_trip_plans", { trip_id: "dahab-2026" })).cards[0];
-    expect(linked.logged_dives).toEqual([{ id: sameDay[0].id, seq: sameDay[0].seq, start: sameDay[0].start, site: sameDay[0].site }]);
+    expect(linked.logged_dives).toEqual([{ id: sameDay[0].id, seq: sameDay[0].seq, start: sameDay[0].start, site: sameDay[0].site, deco: false }]);
     expect(linked.logged_that_day).toHaveLength(sameDay.length - 1);
     expect(await json("get_trip_plans")).toEqual([expect.objectContaining({ trip_id: "dahab-2026", dive_cards: 1, prepared: 1, to_check: 1, logged_dives: 1 })]);
     expect((await call("save_trip_plan", { trip_id: "x", trip_name: "X", flights: [{ date: "2026-07-14", time: "1 pm" }], dives: [] })).isError).toBe(true);

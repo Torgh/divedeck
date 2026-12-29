@@ -13,7 +13,7 @@ export function TripCard({ trip: t }: { trip: TripRow }) {
   const { range } = useUnits();
   const tr = useT();
   const lang = useLang();
-  const left = t.cards - t.prepared;
+  const left = t.toPrepare;
   // The whole preparation: the dive cards with nothing left to check and the to-dos done.
   const total = t.cards + t.todoCount;
   const ready = t.readyCards + (t.todoCount - t.openTodos);

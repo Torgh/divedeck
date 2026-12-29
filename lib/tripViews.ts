@@ -4,6 +4,7 @@
  */
 
 import type { TripEmergency } from "./beforeTrip";
+import { type CardCheck, cardState, type CardState, checkCard, isReady, isToCheck, type PlanChange, planChanges } from "./cardCheck";
 import type { Lang } from "./i18n";
 import { emptyKit, type Kit } from "./kit";
 import { type DivePrep, prepareDive, recurringNote } from "./prep";
@@ -27,9 +28,11 @@ export interface TripRow {
   /** Days with at least one dive card. */
   diveDays: number;
   prepared: number;
-  /** Cards prepared with nothing left to check. */
+  /** Cards with nothing to go by yet: no preparation, and too little for a first check. */
+  toPrepare: number;
+  /** Cards with nothing left to check, by the companion or, without it, by the first check. */
   readyCards: number;
-  /** Cards whose verdict says something is still to sort out. */
+  /** Cards with something still to sort out, or changed since they were prepared. */
   toCheck: number;
   loggedDives: number;
   /** The dive sites the diver chose for the trip, in brief. */
@@ -52,10 +55,17 @@ export interface LoggedDiveLink {
   maxDepthM: number | null;
   durationMin: number | null;
   score: number | null;
+  /** A decompression dive: 24 h before flying. */
+  deco: boolean;
 }
 
-export interface TripCardView extends Omit<TripDive, "prep" | "loggedDiveIds"> {
+export interface TripCardView extends Omit<TripDive, "prep" | "loggedDiveIds" | "preparedFor"> {
   prep: SavedText | null;
+  /** The first check, from the log and the diver's cards. */
+  check: CardCheck;
+  state: CardState;
+  /** What changed on the card since it was prepared. */
+  changes: PlanChange[];
   /** The numbers the preparation is built on, from the dives logged before the card's day. */
   facts: DivePrep;
   /** The notes for this dive; the problems that keep coming back are on the trip, once. */
@@ -81,8 +91,10 @@ export interface FlightCheck {
   /** "YYYY-MM-DDTHH:MM", local time. */
   lastDiveEnd: string;
   hours: number;
-  /** 12 h after a single no-deco dive, 18 h after repetitive or multi-day diving. */
-  neededHours: 12 | 18;
+  /** 12 h after a single no-deco dive, 18 h after repetitive or multi-day diving, 24 h after a deco dive. */
+  neededHours: 12 | 18 | 24;
+  /** The last dive is a logged one, not the plan. */
+  logged: boolean;
   /** The last dive or the flight has no time on its card, so a cautious one was assumed. */
   timeAssumed: boolean;
 }
@@ -121,9 +133,13 @@ function span(plan: TripPlan): [string | null, string | null] {
   return [start, end && start && end < start ? start : end];
 }
 
-export function tripRow(plan: TripPlan, today: Date = new Date()): TripRow {
+/** Works out a card's first check. */
+export type CardChecker = (card: TripDive) => CardCheck;
+
+export function tripRow(plan: TripPlan, today: Date = new Date(), check?: CardChecker): TripRow {
   const [start, end] = span(plan);
   const now = day(today);
+  const states = plan.dives.map((d) => cardState(d, d.verdict || d.prep ? undefined : check?.(d)));
   const when: TripWhen = !start ? "undated" : now < start ? "upcoming" : end && now > end ? "past" : "now";
   return {
     id: plan.id,
@@ -136,8 +152,9 @@ export function tripRow(plan: TripPlan, today: Date = new Date()): TripRow {
     cards: plan.dives.length,
     diveDays: new Set(plan.dives.map((d) => d.date ?? `day ${d.day ?? d.itemId}`)).size,
     prepared: plan.dives.filter((d) => d.prep).length,
-    readyCards: plan.dives.filter((d) => d.prep && d.verdict?.status !== "check").length,
-    toCheck: plan.dives.filter((d) => d.verdict?.status === "check").length,
+    toPrepare: states.filter((s) => s === "none").length,
+    readyCards: states.filter(isReady).length,
+    toCheck: states.filter(isToCheck).length,
     loggedDives: plan.dives.reduce((n, d) => n + d.loggedDiveIds.length, 0),
     chosenSites: (plan.sites ?? [])
       .filter((s) => s.status === "chosen")
@@ -151,9 +168,9 @@ export function tripRow(plan: TripPlan, today: Date = new Date()): TripRow {
 const ORDER: Record<TripWhen, number> = { now: 0, upcoming: 1, undated: 2, past: 3 };
 
 /** Under way first, then the next ones by date, the undated, and the past ones newest first. */
-export function tripsView(plans: TripPlan[], today: Date = new Date()): { trips: TripRow[]; next: TripRow | null } {
+export function tripsView(plans: TripPlan[], today: Date = new Date(), checker?: (plan: TripPlan) => CardChecker): { trips: TripRow[]; next: TripRow | null } {
   const trips = plans
-    .map((p) => tripRow(p, today))
+    .map((p) => tripRow(p, today, checker?.(p)))
     .sort((a, b) => {
       if (a.when !== b.when) return ORDER[a.when] - ORDER[b.when];
       const byDate = (a.startDate ?? "").localeCompare(b.startDate ?? "");
@@ -194,23 +211,62 @@ const stamp = (ms: number) => new Date(ms).toISOString().slice(0, 16);
  * ending at 18:00, an outing as about 90 minutes per dive from its start, and a flight without a time
  * as leaving at the first moment of its day (or right after the dive, on the same day): when unsure,
  * the gap comes out shorter, never longer. Times are local, as on TripDeck's cards.
+ * A day that is over, or whose planned dives are all in the log, counts as it was dived.
  */
-export function flightAfterDiving(plan: TripPlan): FlightCheck | null {
+export function flightAfterDiving(plan: TripPlan, records: DiveRecord[] = [], today?: string): FlightCheck | null {
   const cards = dated(plan);
-  if (!cards.length || !plan.flights?.length) return null;
-  const last = cards.reduce((a, b) => (`${b.date}${b.startTime ?? "99"}` > `${a.date}${a.startTime ?? "99"}` ? b : a));
-  const end = last.startTime ? at(last.date, last.startTime) + (last.dives ?? 1) * 90 * MINUTE_MS : at(last.date, "18:00");
+  if (!plan.flights?.length) return null;
+  const [start, end_] = span(plan);
+  if (!start) return null;
+  const dived = records.flatMap((r) => {
+    const { start: s, durationS } = effectiveDive(r);
+    return s && s.slice(0, 10) >= start && s.slice(0, 10) <= (end_ ?? start) ? [{ date: s.slice(0, 10), end: at(s.slice(0, 10), s.slice(11, 16) || "18:00") + durationS * 1000, deco: analyzeRecord(r).metrics.hadDeco, timed: s.length >= 16 }] : [];
+  });
+  const planned = cards.filter((c) => {
+    const logged = dived.filter((d) => d.date === c.date).length;
+    const all = cards.filter((x) => x.date === c.date).reduce((n, x) => n + (x.dives ?? 1), 0);
+    return !logged || (logged < all && (!today || c.date >= today));
+  });
+  const ends = [
+    ...planned.map((c) => ({ date: c.date, end: c.startTime ? at(c.date, c.startTime) + (c.dives ?? 1) * 90 * MINUTE_MS : at(c.date, "18:00"), logged: false, timed: !!c.startTime })),
+    ...dived.map((d) => ({ date: d.date, end: d.end, logged: true, timed: d.timed })),
+  ];
+  if (!ends.length) return null;
+  const last = ends.reduce((a, b) => (b.end > a.end ? b : a));
+  const { end } = last;
   // Flights are sorted; the first one from the last dive's day on is the one that counts.
   const flight = plan.flights.find((f) => f.date >= last.date);
   if (!flight) return null;
   const departs = flight.time ? at(flight.date, flight.time) : Math.max(at(flight.date, "00:00"), end);
-  const repetitive = cards.some((d) => (d.dives ?? 1) > 1) || new Set(cards.map((d) => d.date)).size > 1;
+  const deco = dived.some((d) => d.deco && end - d.end < 2 * DAY_MS);
+  const repetitive = planned.reduce((n, d) => n + (d.dives ?? 1), 0) + dived.length > 1;
   return {
     flight,
     lastDiveEnd: stamp(end),
     hours: Math.round(((departs - end) / 3_600_000) * 10) / 10,
-    neededHours: repetitive ? 18 : 12,
-    timeAssumed: !last.startTime || !flight.time,
+    neededHours: deco ? 24 : repetitive ? 18 : 12,
+    logged: last.logged,
+    timeAssumed: !last.timed || !flight.time,
+  };
+}
+
+/** For a trip's cards: the numbers from the log, and the first check made of them. */
+function cardFacts(plan: TripPlan, records: DiveRecord[], kit: Kit, today: Date, lang: Lang) {
+  const tank = withUsualTank({}, records, kit, plan.gearSetId);
+  const firstDay = dated(plan).map((d) => d.date).sort()[0];
+  return (card: TripDive): { facts: DivePrep; check: CardCheck } => {
+    const facts = prepareDive(records, { site: card.site, maxDepthM: card.maxDepthM, gas: card.gas, dives: card.dives, date: card.date, ...tank }, today, lang);
+    return { facts, check: checkCard(card, facts, { certs: kit.certs, documents: kit.documents, firstDay: !card.date || card.date === firstDay }, day(today), lang) };
+  };
+}
+
+/** The first checks for the lists of trips; a trip that is over has none to make. */
+export function firstChecks(records: DiveRecord[], kit: Kit, today: Date = new Date()): (plan: TripPlan) => CardChecker {
+  return (plan) => {
+    const end = span(plan)[1];
+    if (end && end < day(today)) return () => ({ status: null, reasons: [] });
+    const facts = cardFacts(plan, records, kit, today, "en");
+    return (card) => facts(card).check;
   };
 }
 
@@ -223,20 +279,21 @@ export function tripView(plans: TripPlan[], records: DiveRecord[], id: string, t
     log.map((r, i) => {
       const dive = effectiveDive(r);
       const { metrics } = analyzeRecord(r);
-      return [r.id, { id: r.id, seq: i + 1, start: dive.start, site: dive.site, maxDepthM: metrics.maxDepthM, durationMin: metrics.durationMin, score: metrics.score }];
+      return [r.id, { id: r.id, seq: i + 1, start: dive.start, site: dive.site, maxDepthM: metrics.maxDepthM, durationMin: metrics.durationMin, score: metrics.score, deco: metrics.hadDeco }];
     }),
   );
   const link = (id: string): LoggedDiveLink =>
-    links.get(id) ?? { id, seq: null, start: null, site: null, maxDepthM: null, durationMin: null, score: null };
+    links.get(id) ?? { id, seq: null, start: null, site: null, maxDepthM: null, durationMin: null, score: null, deco: false };
   const linked = new Set(plan.dives.flatMap((d) => d.loggedDiveIds));
-  const row = tripRow(plan, today);
-  const tank = withUsualTank({}, records, kit, plan.gearSetId);
+  const prepared = cardFacts(plan, records, kit, today, lang);
+  const checks = new Map(plan.dives.map((d) => [d.itemId, prepared(d)]));
+  const row = tripRow(plan, today, (d) => checks.get(d.itemId)!.check);
 
   return {
     ...row,
     summary: plan.summary,
     breakBefore: breakBefore(plan, plans, records),
-    flight: flightAfterDiving(plan),
+    flight: flightAfterDiving(plan, records, day(today)),
     recurringIssues: prepareDive(records, { date: row.startDate ?? undefined }, today, lang).recurringIssues,
     shop: plan.shop ?? null,
     sites: plan.sites ?? [],
@@ -247,13 +304,17 @@ export function tripView(plans: TripPlan[], records: DiveRecord[], id: string, t
     dates: { start: plan.startDate, end: plan.endDate },
     flights: plan.flights ?? [],
     todos: plan.todos ?? [],
-    dives: plan.dives.map(({ prep, loggedDiveIds, ...card }) => {
-      const facts = prepareDive(records, { site: card.site, maxDepthM: card.maxDepthM, gas: card.gas, dives: card.dives, date: card.date, ...tank }, today, lang);
+    dives: plan.dives.map(({ prep, loggedDiveIds, preparedFor, ...card }) => {
+      const { facts, check } = checks.get(card.itemId)!;
+      const whole = { ...card, prep, preparedFor };
       const shared = recurringNote(facts.recurringIssues, lang);
       return {
         ...card,
         prep,
         facts,
+        check,
+        state: cardState(whole, check),
+        changes: planChanges(whole),
         notes: facts.notes.filter((n) => n !== shared),
         logged: loggedDiveIds.map(link),
         loggedThatDay: card.date ? log.filter((r) => r.dive.start?.slice(0, 10) === card.date && !linked.has(r.id)).map((r) => link(r.id)) : [],

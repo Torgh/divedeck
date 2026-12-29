@@ -28,6 +28,11 @@ export interface Diver {
   name?: string;
   /** Dives logged before DiveDeck (a paper logbook, another app). */
   divesBefore?: number;
+  /** For renting at a dive centre, as the shops write them: "M", "ML", "43", "42-43". */
+  suitSize?: string;
+  bcdSize?: string;
+  shoeSize?: string;
+  finSize?: string;
 }
 
 export interface GearItem {

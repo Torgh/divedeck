@@ -6,6 +6,7 @@
  */
 
 import type { TripEmergency } from "./beforeTrip";
+import { cardPlan } from "./cardCheck";
 import type { Water } from "./kit";
 
 export const TRIP_FORMAT = "ai-diving-monitor/trip";
@@ -14,6 +15,15 @@ export const TRIP_VERSION = 1;
 export interface SavedText {
   markdown: string;
   savedAt: string;
+}
+
+/** What a card's preparation stands on: when one of these changes, it has to be looked at again (cardCheck.ts). */
+export interface CardPlan {
+  date?: string;
+  site?: string;
+  maxDepthM?: number;
+  gas?: string;
+  dives?: number;
 }
 
 /** A dive card of the trip, as TripDeck has it, plus what the dive log adds. */
@@ -40,6 +50,8 @@ export interface TripDive {
   prep: SavedText | null;
   /** The verdict also saved on the TripDeck card (older files have none). */
   verdict?: CardVerdict;
+  /** The plan the preparation and the verdict were made for (older files have none until the card changes). */
+  preparedFor?: CardPlan;
   /** Logged dives this card turned into (record ids). */
   loggedDiveIds: string[];
   /**
@@ -162,7 +174,7 @@ export interface TripPlanInput {
   flights?: TripFlight[];
   /** The companion's to-dos: they replace its earlier ones (a done one stays done); the diver's stay. Omitted: keep. */
   todos?: TodoInput[];
-  dives: (Omit<TripDive, "prep" | "loggedDiveIds" | "verdict" | "siteId"> & {
+  dives: (Omit<TripDive, "prep" | "loggedDiveIds" | "verdict" | "siteId" | "preparedFor"> & {
     /** Omitted: keep the saved one. "": remove it (the site is found by name again). */
     siteId?: string;
     /** Omitted: keep the saved one. "": remove it. */
@@ -212,14 +224,19 @@ export function mergeTripPlan(saved: TripPlan | undefined, input: TripPlanInput,
   const before = new Map(saved?.dives.map((c) => [c.itemId, c]));
   const dives: TripDive[] = input.dives.map(({ prepMarkdown, loggedDiveIds, verdict, verdictSummary, siteId, ...card }) => {
     const old = before.get(card.itemId);
-    const clean = Object.fromEntries(Object.entries(card).filter(([, v]) => v !== undefined && v !== "")) as unknown as Omit<TripDive, "prep" | "loggedDiveIds" | "verdict">;
+    const clean = Object.fromEntries(Object.entries(card).filter(([, v]) => v !== undefined && v !== "")) as unknown as Omit<TripDive, "prep" | "loggedDiveIds" | "verdict" | "preparedFor">;
     const site = siteId === undefined ? old?.siteId : siteId.trim() || undefined;
     const kept = verdict === undefined ? old?.verdict : verdict === "" ? undefined : { status: verdict, summary: verdictSummary?.trim() ?? "", savedAt: now };
+    const prep = text(old?.prep ?? null, prepMarkdown, now);
+    // A new verdict (or a preparation, when there is no verdict) is about the plan as sent; one that stays, about its own.
+    const anew = !old || !!verdict || (!!prepMarkdown?.trim() && !kept);
+    const preparedFor = !kept && !prep ? undefined : anew ? cardPlan(clean) : (old.preparedFor ?? cardPlan(old));
     return {
       ...clean,
       title: card.title.trim() || card.site?.trim() || "Dive",
-      prep: text(old?.prep ?? null, prepMarkdown, now),
+      prep,
       ...(kept ? { verdict: kept } : {}),
+      ...(preparedFor ? { preparedFor } : {}),
       loggedDiveIds: loggedDiveIds ? [...new Set(loggedDiveIds)] : (old?.loggedDiveIds ?? []),
       ...(site ? { siteId: site } : {}),
     };
@@ -278,7 +295,7 @@ export function fromTripDeck(saved: TripPlan | undefined, input: TripPlanInput):
   });
   const logged = (saved?.dives ?? [])
     .filter((d) => !sent.has(d.itemId) && d.loggedDiveIds.length)
-    .map(({ prep: _prep, verdict: _verdict, loggedDiveIds: _logged, siteId: _site, ...card }) => card);
+    .map(({ prep: _prep, verdict: _verdict, preparedFor: _plan, loggedDiveIds: _logged, siteId: _site, ...card }) => card);
   return { ...input, dives: [...dives, ...logged] };
 }
 

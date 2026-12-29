@@ -4,6 +4,7 @@
  * version's snake_case names (`rmv_l_min`), so prompts and slash commands written for it keep working.
  */
 
+import { cardState, isToCheck, planChanges } from "./cardCheck";
 import type { Drill } from "./drills";
 import { type KitReminder, reminderLines } from "./kitReminders";
 import type { ClockFinding } from "./clockCheck";
@@ -386,7 +387,9 @@ export function overview(records: DiveRecord[], dataFolder: string, reminders: K
 
 /** The answer of prepare_dive; the gas plan for the tank the app plans with, unless the plan names one. */
 export function divePrep(records: DiveRecord[], plan: PlannedDive, kit: Kit, today = new Date()) {
-  return snakeKeys(prepareDive(records, withUsualTank(plan, records, kit), today));
+  // The concerns are among the notes already.
+  const { concerns: _concerns, ...prep } = prepareDive(records, withUsualTank(plan, records, kit), today);
+  return snakeKeys(prep);
 }
 
 const shortDive = (records: DiveRecord[]) => {
@@ -396,7 +399,7 @@ const shortDive = (records: DiveRecord[]) => {
     const seq = seqOf.get(id);
     if (!seq) return { id, missing: true };
     const dive = effectiveDive(log[seq - 1]);
-    return { id, seq, start: dive.start, site: dive.site };
+    return { id, seq, start: dive.start, site: dive.site, deco: analyzeRecord(log[seq - 1]).metrics.hadDeco };
   };
 };
 
@@ -415,7 +418,7 @@ export function tripPlans(plans: TripPlan[], records: DiveRecord[], tripId?: str
       water: p.water ?? null,
       dive_cards: p.dives.length,
       prepared: p.dives.filter((d) => d.prep).length,
-      to_check: p.dives.filter((d) => d.verdict?.status === "check").length,
+      to_check: p.dives.filter((d) => isToCheck(cardState(d))).length,
       logged_dives: p.dives.reduce((n, d) => n + d.loggedDiveIds.length, 0),
       sites_chosen: (p.sites ?? []).filter((s) => s.status === "chosen").length,
       sites_proposed: (p.sites ?? []).filter((s) => s.status === "proposed").length,
@@ -447,12 +450,14 @@ export function tripPlans(plans: TripPlan[], records: DiveRecord[], tripId?: str
       profile: profile?.markdown ?? null,
       profile_saved_at: profile?.savedAt ?? null,
     })),
-    cards: plan.dives.map(({ prep, loggedDiveIds, verdict, ...card }) => ({
+    cards: plan.dives.map(({ prep, loggedDiveIds, verdict, preparedFor, ...card }) => ({
       ...(snakeKeys(card) as object),
       prep: prep?.markdown ?? null,
       prep_saved_at: prep?.savedAt ?? null,
       verdict: verdict?.status ?? null,
       verdict_summary: verdict?.summary ?? null,
+      // Not empty: the card changed since you prepared it, so look at it again and save a new verdict.
+      changed_since_prepared: planChanges({ ...card, prep, verdict, preparedFor }),
       logged_dives: loggedDiveIds.map(dive),
       logged_that_day: card.date
         ? log.filter((r) => r.dive.start?.slice(0, 10) === card.date && !linked.has(r.id)).map((r) => dive(r.id))
