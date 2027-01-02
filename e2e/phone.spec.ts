@@ -12,6 +12,19 @@ test("a dive added on the phone is still there after a restart", async ({ page }
   await expect(page.locator(".dive-row", { hasText: "Test Reef" })).toBeVisible();
 });
 
+test("the settings say which version this is", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Load sample dives" }).click();
+  await expect(page.getByText(/Loaded \d+ sample dives/)).toBeVisible();
+  await page.goto("/#/settings");
+  const about = page.getByRole("region", { name: "About DiveDeck" });
+  await expect(about.getByText(/^Version (\d+\.\d+\.\d+|unknown)/)).toBeVisible();
+  // There is no internet in the tests.
+  await about.getByRole("button", { name: "Check for a new version" }).click();
+  await expect(about.getByText(/GitHub can't be reached/)).toBeVisible();
+  expect(await overflow(page), "the settings").toBeLessThanOrEqual(0);
+});
+
 test("a dive computer's file opens on the phone", async ({ page }) => {
   await page.goto("/");
   const chooser = page.waitForEvent("filechooser");

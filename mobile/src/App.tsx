@@ -506,7 +506,7 @@ export function App() {
   else if (path === "/today") screen = <Today key={now.toDateString()} />;
   else if (path === "/year") screen = <Year />;
   else if (path === "/ask") screen = <AskScreen dives={log.content.dives} />;
-  else if (path === "/settings") screen = <SettingsScreen boat={boat} onBoat={setBoat} reminders={reminders} onReminders={setReminders} />;
+  else if (path === "/settings") screen = <SettingsScreen boat={boat} onBoat={setBoat} reminders={reminders} onReminders={setReminders} pcVersion={log.pc.app} />;
   else if (path === "/file")
     screen = (
       <FileScreen

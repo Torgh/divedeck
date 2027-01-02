@@ -4,6 +4,7 @@
  * original UDDF files stay behind: the stored dives already hold what was parsed from them.
  */
 
+import { appVersion } from "./appVersion";
 import { emptyKit, type Kit, readKit } from "./kit";
 import { isUnitSystem, type UnitSystem } from "./measure";
 import { chronological, type DiveRecord, RECORD_FORMAT } from "./record";
@@ -23,12 +24,14 @@ export interface DiveDeckExport {
   kit: Kit;
   /** The last file from the phone the log holds (its `exportedAt`): the phone stops sending those changes. */
   fromPhoneAt?: string;
+  /** The DiveDeck that wrote it, so the phone can say when one of the two is behind. */
+  app?: string;
 }
 
 export class ExportFileError extends Error {}
 
 export function buildExport(content: { dives: DiveRecord[]; trips: TripPlan[]; kit: Kit; units: UnitSystem; fromPhoneAt?: string }, now: string): DiveDeckExport {
-  return { format: EXPORT_FORMAT, version: EXPORT_VERSION, exportedAt: now, units: content.units, dives: chronological(content.dives), trips: content.trips, kit: content.kit, ...(content.fromPhoneAt ? { fromPhoneAt: content.fromPhoneAt } : {}) };
+  return { format: EXPORT_FORMAT, version: EXPORT_VERSION, exportedAt: now, units: content.units, dives: chronological(content.dives), trips: content.trips, kit: content.kit, ...(content.fromPhoneAt ? { fromPhoneAt: content.fromPhoneAt } : {}), ...(now && appVersion() ? { app: appVersion() } : {}) };
 }
 
 /** What the phone starts from without a PC: nothing exported yet (no `exportedAt`). */
@@ -61,5 +64,6 @@ export function readExport(json: unknown): DiveDeckExport {
     trips,
     kit: readKit(json.kit),
     ...(typeof json.fromPhoneAt === "string" ? { fromPhoneAt: json.fromPhoneAt } : {}),
+    ...(typeof json.app === "string" ? { app: json.app } : {}),
   };
 }

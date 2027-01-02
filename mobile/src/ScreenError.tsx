@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from "react";
 import { Icon } from "@/components/Icons";
+import { appVersion } from "@/lib/appVersion";
 
 type Props = { children: ReactNode; title: string; retry: string };
 
@@ -28,7 +29,7 @@ export class ScreenError extends Component<Props, { error: Error | null }> {
           {Icon.alert}
           <span>{this.props.title}</span>
         </div>
-        <pre className="screen-error">{error.stack?.includes(error.message) ? error.stack : `${error.name}: ${error.message}\n${error.stack ?? ""}`}</pre>
+        <pre className="screen-error">{`DiveDeck ${appVersion() || "?"}\n`}{error.stack?.includes(error.message) ? error.stack : `${error.name}: ${error.message}\n${error.stack ?? ""}`}</pre>
         {/* A screen's file that failed to load is only asked for again after a reload. */}
         <button type="button" className="button primary" onClick={() => window.location.reload()}>
           {this.props.retry}

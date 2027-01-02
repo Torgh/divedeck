@@ -49,3 +49,8 @@ test("what the diver fills in is saved on the computer, not only in the browser"
   await page.locator(".dive-row", { hasText: "Test Reef" }).click();
   await expect(page.getByText("with Sam")).toBeVisible();
 });
+
+test("the settings say which version this is", async ({ page }) => {
+  await page.goto("/settings#about");
+  await expect(page.getByRole("region", { name: "About DiveDeck" }).getByText(/^Version (\d+\.\d+\.\d+|unknown)/)).toBeVisible();
+});

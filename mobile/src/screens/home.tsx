@@ -4,6 +4,7 @@ import type { Key } from "@/lib/i18n";
 import { rich } from "@/lib/i18n/rich";
 import { useT } from "@/lib/i18n/useLang";
 import { type DiveRecord, effectiveDive } from "@/lib/record";
+import { UpdateNotice } from "../UpdateNotice";
 import { SignInNotice } from "./notices";
 
 /** Dives imported on the phone that the PC doesn't have yet, with the way to send them. */
@@ -59,6 +60,7 @@ export function Home({ dives, onPhone, signIn, onReconnect, reconnecting, now }:
       <div className="page-head">
         <h1>{t("nav.dashboard")}</h1>
       </div>
+      <UpdateNotice />
       {signIn && <SignInNotice onReconnect={onReconnect} reconnecting={reconnecting} />}
       <OnPhoneNotice count={onPhone} />
       {latest ? (
