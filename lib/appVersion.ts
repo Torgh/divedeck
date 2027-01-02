@@ -5,7 +5,7 @@ export const REPO_URL = "https://github.com/Torgh/divedeck";
 export const RELEASES_URL = `${REPO_URL}/releases`;
 export const LATEST_URL = `${RELEASES_URL}/latest`;
 
-/** The release a version is of or comes after: "1.3.2+5.fe77298" is [1, 3, 2]. */
+/** The release a version is of or comes after: "1.3.2-5-gfe77298" is [1, 3, 2]. */
 function release(version: string): number[] | null {
   const found = /^(\d+)\.(\d+)\.(\d+)(?:[+-]|$)/.exec(version);
   return found && found.slice(1, 4).map(Number);

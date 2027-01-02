@@ -7,8 +7,9 @@
  *   bun run android:me                      # the APK lands in mobile/android/app/build/outputs/apk/release/
  *   bun run android:me -- --out "C:\some\folder"
  *
- * The version is the release tag the code is on (1.3.1), in the file's name and in the app. Code without
- * a tag, or changed since, isn't built, and an APK already there is never written over.
+ * The version comes from git, as in TripDeck: 1.3.2 on a release's tag, 1.3.2-20-gf2a8569 twenty commits
+ * after it, in the file's name and in the app. Code that isn't committed isn't built, and an APK already
+ * there is never written over.
  *
  * Afterwards the build folders are rebuilt without the credentials, and Gradle's outputs that held
  * them are removed, so nothing with them stays behind but the APK itself.
@@ -17,6 +18,7 @@ import { spawnSync } from "node:child_process";
 import { constants, copyFileSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { oauthClient, savedSignIn } from "../../lib/server/cloudAuth";
+import { buildVersion } from "../../scripts/buildVersion";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const APP = path.join(ROOT, "mobile", "android", "app");
@@ -36,12 +38,10 @@ const git = (...args: string[]) => {
   if (status !== 0) fail(`git ${args.join(" ")} failed.`);
   return stdout.trim();
 };
-const version = git("tag", "--points-at", "HEAD", "--sort=-v:refname")
-  .split(/\r?\n/)
-  .find((tag) => /^\d+\.\d+\.\d+$/.test(tag));
-if (!version) fail("This code has no release tag. Tag it (or git fetch --tags), or check out the tag to build.");
+const version = buildVersion({ ...process.env, DIVEDECK_VERSION: "" });
+if (!version) fail("Git knows no release before this code: git fetch --tags, then build again.");
 const changed = git("status", "--porcelain", "--", "app", "components", "lib", "examples", "public", "mobile/src", "mobile/index.html", "mobile/vite.config.mts", "package.json", "bun.lock");
-if (changed) fail(`The app differs from ${version}: commit and tag it, or put it away first.\n${changed}`);
+if (changed) fail(`The app differs from ${version}: commit it, or put it away first.\n${changed}`);
 
 const outArg = process.argv.indexOf("--out");
 const outDir = outArg > 0 ? process.argv[outArg + 1] : path.join(APP, "build", "outputs", "apk", "release");
