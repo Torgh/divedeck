@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeFilesystem } from "./phoneTestKit";
 import { shareFile, shareText } from "./share";
-import { onSharedFile, printPage } from "./tools";
+import { onSharedFile, printPage, saveFile } from "./tools";
 
 /** Files on their way out of the app (the share sheet) and in from other apps, and printing. */
 
@@ -9,12 +9,13 @@ const phone = vi.hoisted(() => ({
   native: true,
   filesystem: {} as object,
   share: (async () => undefined) as (what: object) => Promise<void>,
-  tools: { print: (async () => undefined) as (o: object) => Promise<void>, listener: null as null | ((file: object) => void) },
+  tools: { print: (async () => undefined) as (o: object) => Promise<void>, save: (async () => ({ saved: true })) as (o: object) => Promise<{ saved: boolean }>, listener: null as null | ((file: object) => void) },
 }));
 vi.mock("@capacitor/core", () => ({
   Capacitor: { isNativePlatform: () => phone.native, getPlatform: () => (phone.native ? "android" : "web"), convertFileSrc: (p: string) => `https://localhost${p}` },
   registerPlugin: () => ({
     print: (o: object) => phone.tools.print(o),
+    save: (o: object) => phone.tools.save(o),
     addListener: async (_: string, listener: (file: object) => void) => {
       phone.tools.listener = listener;
       return { remove: async () => void (phone.tools.listener = null) };
@@ -62,6 +63,19 @@ describe("sharing", () => {
     expect(link.download).toBe("dives.csv");
     expect(disk.files.size).toBe(0);
   });
+});
+
+it("saves a file where the diver says, and leaves no copy of it behind", async () => {
+  let waiting: string | undefined;
+  phone.tools.save = async () => {
+    waiting = disk.files.get("CACHE/backup.json");
+    return { saved: false };
+  };
+  expect(await saveFile("backup.json", "{}")).toBe(false);
+  expect(waiting).toBe("{}");
+  phone.tools.save = async () => Promise.reject(new Error("no room"));
+  await expect(saveFile("backup.json", "{}")).rejects.toThrow("no room");
+  expect(disk.files.size).toBe(0);
 });
 
 describe("a file from another app", () => {

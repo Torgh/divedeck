@@ -121,6 +121,16 @@ export function phoneDivesFileName(now: string): string {
   return `DiveDeck from phone ${now.slice(0, 10)}.divedeck.json`;
 }
 
+/** "DiveDeck backup 2027-01-02.divedeck.json". */
+export function backupFileName(now: string): string {
+  return `DiveDeck backup ${now.slice(0, 10)}.divedeck.json`;
+}
+
+/** A nudge, not a nag: two weeks after the last backup, and only when something came since. */
+const BACKUP_EVERY_MS = 14 * 86_400_000;
+export const backupDue = (lastChange: string, backupAt: string | null, now: Date): boolean =>
+  !!lastChange && (!backupAt || (lastChange > backupAt && now.getTime() - Date.parse(backupAt) >= BACKUP_EVERY_MS));
+
 export const isPhoneDives = (json: unknown): boolean => typeof json === "object" && json !== null && (json as { format?: unknown }).format === PHONE_DIVES_FORMAT;
 
 /** Reads the file the phone sent, as the PC's original files: name and bytes. */

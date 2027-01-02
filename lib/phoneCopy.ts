@@ -1,8 +1,8 @@
 /**
  * The phone's own copy of its log on Google Drive, for a diver without DiveDeck on a PC. It is the very
  * file the phone sends to a PC (phoneDives.ts), so a PC connected later takes it in as usual; a new or
- * emptied phone reads it back here. A log that came from a PC by file goes along whole (`log`), as its
- * changes alone couldn't bring it back.
+ * emptied phone reads it back here. A backup the diver saves as a file is the same.
+ * A log that came from a PC by file goes along whole (`log`), as its changes alone couldn't bring it back.
  */
 
 import { type DiveDeckExport, ExportFileError, readExport } from "./exportFile";
@@ -17,6 +17,8 @@ export interface PhoneCopy {
   state: PhoneState;
   /** The dives in its bin and the earlier versions of what was filled in. */
   own: OwnFiles;
+  /** Holds only what waited for the PC: of little use on a phone without the PC's log. */
+  partial: boolean;
 }
 
 /** The file for Drive with the PC's export the changes were made on, and what only the phone has (its bin). */
@@ -45,11 +47,12 @@ export function readCopy(json: unknown): PhoneCopy {
   if (!isPhoneDives(json)) throw new ExportFileError("This isn't a file from the DiveDeck phone app. On the phone, use Your file → Send to PC.");
   const { version, files, log, own } = json as { version?: unknown; files?: unknown; log?: unknown; own?: unknown };
   if (typeof version === "number" && version > PHONE_DIVES_VERSION) throw new ExportFileError("This export comes from a newer DiveDeck. Update the phone app, then import it again.");
-  const { changes, sentAt } = readPhoneChanges(json);
+  const { changes, sentAt, baseAt } = readPhoneChanges(json);
   const text = (v: unknown) => typeof v === "string";
   return {
     log: log ? readExport(log) : null,
     own: readOwn(own),
+    partial: !!baseAt && !log,
     state: {
       files: (Array.isArray(files) ? files : []).filter((f): f is PhoneFile => text(f?.fileName) && text(f?.sha256) && text(f?.importedAt) && text(f?.data)),
       changes,
