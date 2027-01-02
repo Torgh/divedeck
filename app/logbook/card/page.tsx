@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
+import { usePageTitle } from "@/components/LangAgent";
 import { onPhone } from "@/components/phone";
 import { useUnits } from "@/components/Units";
 import { api, useLive } from "@/components/useLive";
@@ -20,6 +21,7 @@ interface Logbook {
   certs: Cert[];
   documents: TravelDocument[];
   experience: Experience;
+  tripSetId: string | null;
 }
 
 /** The sizes the gear doesn't say; saved with the kit. */
@@ -69,6 +71,7 @@ export default function CentreCardPage() {
   const [english, setEnglish] = useState(true);
   const [setId, setSetId] = useState<string | null>(null);
   const ui = translator(appLang);
+  usePageTitle(ui("centreCard.title"));
   const failed = error || book.error;
   if (failed && !(kit && book.data)) return <div className="error" role="alert">{failed}</div>;
   if (!kit || !book.data) return <p className="muted">{ui("logbook.loading")}</p>;
@@ -76,7 +79,7 @@ export default function CentreCardPage() {
   const lang: Lang = english ? "en" : appLang;
   const t = translator(lang);
   const { name, certs, documents, experience: e } = book.data;
-  const set = kit.sets.find((s) => s.id === setId) ?? kit.sets.find((s) => s.forNewDives) ?? kit.sets[0];
+  const set = kit.sets.find((s) => s.id === (setId ?? book.data?.tripSetId)) ?? kit.sets.find((s) => s.forNewDives) ?? kit.sets[0];
   const card = centreCard(kit, set);
   const rows: [string, string][] = [];
   const row = (label: string, value: string | null | undefined | false) => value && rows.push([label, value]);

@@ -154,7 +154,7 @@
   white-space: nowrap;
 }
 
-/* The file's state in the bar is the way to Your file. */
+/* The file's state in the bar is the way to Import & backup. */
 .topbar .file-link {
   display: flex;
   align-items: center;

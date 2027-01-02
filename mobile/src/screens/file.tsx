@@ -65,7 +65,23 @@ export function FileScreen({
           </a>
         </div>
       )}
-      <div className="card stack">
+      <section className="card stack" aria-labelledby="import-h">
+        <h2 id="import-h" style={{ margin: 0 }}>
+          {t("nav.import")}
+        </h2>
+        <p className="secondary" style={{ margin: 0 }}>
+          {t("phone.importHelp")}
+        </p>
+        <div className="row actions">
+          <button type="button" className="button primary" onClick={onImport}>
+            {t("import.choose")}
+          </button>
+        </div>
+      </section>
+      <section className="card stack" aria-labelledby="pc-h">
+        <h2 id="pc-h" style={{ margin: 0 }}>
+          {t("phone.pcTitle")}
+        </h2>
         <p style={{ margin: 0 }}>
           {!log.exportedAt ? t("phone.startedHere") : rich(
             t("phone.exportedOn", {
@@ -93,15 +109,20 @@ export function FileScreen({
             {log.exportedAt ? t("phone.asThen") : null} <How />
           </p>
         )}
+        {onPhone > 0 && <p style={{ margin: 0 }}>{rich(t("phone.onlyOnPhone", { n: onPhone }), { b: (s) => <strong>{s}</strong> })}</p>}
+        {changes > 0 && <p style={{ margin: 0 }}>{rich(t("phone.changesOnPhone", { n: changes }), { b: (s) => <strong>{s}</strong> })}</p>}
+        {drive && waiting && !driveState.sending && driveState.sentAt && <p className="secondary" style={{ margin: 0 }}>{t("phone.sentAt", { date: at(driveState.sentAt) })}</p>}
         <div className="row actions">
+          {waiting && (
+            <button type="button" className="button" onClick={onSend} disabled={driveState.sending}>
+              {driveState.sending ? t("phone.sending") : t(drive && driveState.alone ? "phone.copySave" : "phone.send")}
+            </button>
+          )}
           {onDrive && (
-            <button type="button" className="button primary" onClick={onDrive} disabled={driveState.syncing}>
+            <button type="button" className="button" onClick={onDrive} disabled={driveState.syncing}>
               {driveState.syncing ? t("phone.checking") : t("phone.fromDrive")}
             </button>
           )}
-          <button type="button" className={`button ${onDrive ? "" : "primary"}`} onClick={onImport}>
-            {t(log.exportedAt ? "phone.importNewer" : "phone.importFile")}
-          </button>
           {!drive && (
             <a className="button" href="#/drive">
               {t("storage.connect")}
@@ -109,27 +130,6 @@ export function FileScreen({
           )}
           {/* Also before Google turns it down; the notice above has its own. */}
           {onReconnect && !driveState.signIn && <ReconnectButton onReconnect={onReconnect} reconnecting={reconnecting} />}
-        </div>
-      </div>
-      <section className="card stack" aria-labelledby="uddf-h">
-        <h2 id="uddf-h" style={{ margin: 0 }}>
-          {t("phone.fromComputer")}
-        </h2>
-        <p className="secondary" style={{ margin: 0 }}>
-          {drive ? t("phone.fromComputerHelpDrive") : t("phone.fromComputerHelp")}
-        </p>
-        {onPhone > 0 && <p style={{ margin: 0 }}>{rich(t("phone.onlyOnPhone", { n: onPhone }), { b: (s) => <strong>{s}</strong> })}</p>}
-        {changes > 0 && <p style={{ margin: 0 }}>{rich(t("phone.changesOnPhone", { n: changes }), { b: (s) => <strong>{s}</strong> })}</p>}
-        {drive && waiting && !driveState.sending && driveState.sentAt && <p className="secondary" style={{ margin: 0 }}>{t("phone.sentAt", { date: at(driveState.sentAt) })}</p>}
-        <div className="row actions">
-          <button type="button" className={`button ${waiting ? "" : "primary"}`} onClick={onImport}>
-            {t("phone.importUddf")}
-          </button>
-          {waiting && (
-            <button type="button" className="button primary" onClick={onSend} disabled={driveState.sending}>
-              {driveState.sending ? t("phone.sending") : t(drive && driveState.alone ? "phone.copySave" : "phone.send")}
-            </button>
-          )}
         </div>
       </section>
       <section className="card stack" aria-labelledby="backup-h">

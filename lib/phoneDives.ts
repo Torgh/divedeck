@@ -135,7 +135,7 @@ export const isPhoneDives = (json: unknown): boolean => typeof json === "object"
 
 /** Reads the file the phone sent, as the PC's original files: name and bytes. */
 export function readPhoneDives(json: unknown): { fileName: string; data: Uint8Array }[] {
-  if (!isPhoneDives(json)) throw new ExportFileError("This isn't a file from the DiveDeck phone app. On the phone, use Your file → Send to PC.");
+  if (!isPhoneDives(json)) throw new ExportFileError("This isn't a file from the DiveDeck phone app. On the phone, use Import & backup → Send to PC.");
   const { version, files } = json as { version?: unknown; files?: unknown };
   if (typeof version === "number" && version > PHONE_DIVES_VERSION) throw new ExportFileError("This file comes from a newer phone app. Update DiveDeck on the PC, then import it again.");
   if (!Array.isArray(files)) return [];

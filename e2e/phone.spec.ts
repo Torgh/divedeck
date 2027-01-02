@@ -36,6 +36,23 @@ test("a dive computer's file opens on the phone", async ({ page }) => {
   await expect(page.locator(".dive-row")).toHaveCount(1);
 });
 
+test("several files go in at once, with a Subsurface logbook's sites on the map", async ({ page }) => {
+  const ssrf = `<divelog program="subsurface" version="3"><divesites><site uuid="1a" name="Blue Hole" gps="28.572081 34.537123"/></divesites><dives><dive number="1" divesiteid="1a" date="2026-05-02" time="10:00:00" duration="40:00 min"><divecomputer model="X"><depth max="20.0 m" mean="12.0 m"/><sample time="0:10 min" depth="2.0 m"/><sample time="20:00 min" depth="20.0 m"/><sample time="40:00 min" depth="0.0 m"/></divecomputer></dive></dives></divelog>`;
+  await page.goto("/");
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Import a UDDF file" }).click();
+  await (await chooser).setFiles([
+    { name: "one.uddf", mimeType: "application/xml", buffer: await readFile("fixtures/uddf/shearwater-style.uddf") },
+    { name: "log.ssrf", mimeType: "application/xml", buffer: Buffer.from(ssrf) },
+    { name: "table.csv", mimeType: "text/csv", buffer: Buffer.from("date,depth\n2026-01-01,10") },
+  ]);
+  await expect(page.getByText("2 new dives. Choose these one at a time: table.csv")).toBeVisible();
+  await expect(page.locator(".dive-row")).toHaveCount(2);
+  await page.goto("/#/sites");
+  // The name on its dot: only a site with a position has one (a <title>, so never "visible").
+  await expect(page.locator("svg title", { hasText: "Blue Hole" }).first()).toBeAttached();
+});
+
 test("the sample dives open without the internet and fit the screen", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Load sample dives" }).click();

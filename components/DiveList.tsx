@@ -2,6 +2,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { matchesDive } from "@/lib/diveSearch";
 import { formatDate, formatNumber } from "@/lib/format";
+import { gasesText } from "@/lib/gasText";
 import type { Key } from "@/lib/i18n";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import type { DiveRow, LogView } from "@/lib/views";
@@ -161,8 +162,8 @@ export function DiveList({ log }: { log: Pick<LogView, "dives" | "todos"> }) {
                     <span className="c-date">{formatDate(d.start, true, lang)}</span>
                     <span className="c-depth">{show("depth", d.maxDepthM)}</span>
                     <span className="c-time">{formatNumber(d.durationMin, 0, "min", lang)}</span>
-                    <span className="c-gas" title={d.gases.join(", ") || undefined}>
-                      {d.gases.join(", ") || t("diveList.gasUnknown")}
+                    <span className="c-gas" title={gasesText(d.gases, t) || undefined}>
+                      {gasesText(d.gases, t) || t("diveList.gasUnknown")}
                     </span>
                   </span>
                 </span>

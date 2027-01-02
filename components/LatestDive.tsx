@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { formatDate, formatNumber } from "@/lib/format";
+import { gasesText } from "@/lib/gasText";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import type { DiveRow } from "@/lib/views";
 import { StatusBadge } from "./Findings";
@@ -16,7 +17,7 @@ export function LatestDive({ dive: d }: { dive: DiveRow }) {
       <span className="eyebrow quiet">{t("dash.latestDive", { seq: d.seq })}</span>
       <h2>{d.site || <span className="muted">{t("diveList.noSite")}</span>}</h2>
       <span className="secondary figures">
-        {[formatDate(d.start, true, lang), show("depth", d.maxDepthM), formatNumber(d.durationMin, 0, "min", lang), d.gases.join(", ") || null].filter(Boolean).join(" · ")}
+        {[formatDate(d.start, true, lang), show("depth", d.maxDepthM), formatNumber(d.durationMin, 0, "min", lang), gasesText(d.gases, t) || null].filter(Boolean).join(" · ")}
       </span>
       {d.sparkline.length > 1 && <Sparkline depths={d.sparkline} width={320} height={56} />}
       <div className="foot">

@@ -68,6 +68,6 @@ describe("autoDebrief", () => {
   it("speaks the diver's language", () => {
     const md = autoDebrief(metrics({ safetyStopS: 60 }), {}, "pl");
     expect(md).toContain("### Do poprawy");
-    expect(md).toContain("Przystanek bezpieczeństwa tylko 1 min 0 s");
+    expect(md).toContain("Przystanek bezpieczeństwa tylko 1 min na 3–6 m");
   });
 });

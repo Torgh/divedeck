@@ -4,8 +4,8 @@
  * emergency card the companion researched for the trip's region (kept offline on the phone).
  */
 
-import type { GearItem, GearSet, Kit } from "./kit";
-import { effectiveDive, type DiveRecord } from "./record";
+import { type GearItem, type GearSet, type Kit, type Water, waterOf } from "./kit";
+import { chronological, effectiveDive, type DiveRecord } from "./record";
 import type { TripPlan } from "./trip";
 
 export type DocumentKind = "medical" | "insurance" | "nitroxCard" | "other";
@@ -98,11 +98,27 @@ export interface PackingLine {
   reason: PackingReason;
 }
 
-/** The set a trip is packed from: the one chosen for it, else the set for new dives, else the set dived most. */
-export function tripSet(kit: Kit, records: DiveRecord[], plan: Pick<TripPlan, "gearSetId">): GearSet | undefined {
+/** The water of a trip, when it is known: what the diver said, else what all its sites with a known water have. */
+export function tripWater(kit: Kit, plan: Pick<TripPlan, "water" | "dives">): Water | null {
+  const waters = new Set(plan.dives.flatMap((d) => waterOf(kit, {}, d.site)?.water ?? []));
+  return plan.water ?? (waters.size === 1 ? [...waters][0] : null);
+}
+
+/**
+ * The set a trip is dived with, one answer for the packing list, the gas plans and the dive centre's card:
+ * the one chosen for it, else the last dive's, else the set for new dives, else the set dived most; but a
+ * set meant for the trip's water goes before one that isn't. Salt water when nobody said which, as the plan's lead assumes (planWater.ts).
+ */
+export function tripSet(kit: Kit, records: DiveRecord[], plan: Pick<TripPlan, "gearSetId" | "water" | "dives">): GearSet | undefined {
   const used = new Map<string, number>();
   for (const r of records) if (r.details.gearSetId) used.set(r.details.gearSetId, (used.get(r.details.gearSetId) ?? 0) + 1);
-  return kit.sets.find((s) => s.id === plan.gearSetId) ?? kit.sets.find((s) => s.forNewDives) ?? [...kit.sets].sort((a, b) => (used.get(b.id) ?? 0) - (used.get(a.id) ?? 0))[0];
+  const chosen = kit.sets.find((s) => s.id === plan.gearSetId);
+  if (chosen) return chosen;
+  const worn = chronological(records).at(-1)?.details.gearSetId;
+  const usual = [...kit.sets].sort((a, b) => Number(b.id === worn) - Number(a.id === worn) || Number(!!b.forNewDives) - Number(!!a.forNewDives) || (used.get(b.id) ?? 0) - (used.get(a.id) ?? 0));
+  const water = tripWater(kit, plan) ?? "salt";
+  // A set nobody gave a water to fits any: only one meant for another water gives way.
+  return usual[0]?.water && usual[0].water !== water ? (usual.find((s) => s.water === water) ?? usual[0]) : usual[0];
 }
 
 /** The trip's set, and what its cards ask for. */

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useT } from "@/lib/i18n/useLang";
 import { isReady } from "@/lib/cardCheck";
+import { gasText } from "@/lib/gasText";
 import { diveDayAhead, type TripView } from "@/lib/tripViews";
 import { Icon } from "./Icons";
 import { useUnits } from "./Units";
@@ -29,7 +30,7 @@ export function TodayDives({ trip, now }: { trip: TripView; now: Date }) {
               <span className="what">
                 <strong>{card.site || card.title}</strong>
                 <span className="secondary figures">
-                  {[card.maxDepthM !== undefined ? t("today.maxDepth", { depth: show("depth", card.maxDepthM) }) : null, card.gas || null, card.center || null]
+                  {[card.maxDepthM !== undefined ? t("today.maxDepth", { depth: show("depth", card.maxDepthM) }) : null, card.gas ? gasText(card.gas, t) : null, card.center || null]
                     .filter(Boolean)
                     .join(" · ")}
                 </span>

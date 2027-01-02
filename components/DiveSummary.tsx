@@ -1,5 +1,6 @@
 import { RESERVE_WARN_BAR, type Severity } from "@/lib/analysis";
 import { formatNumber, formatSeconds } from "@/lib/format";
+import { gasesText } from "@/lib/gasText";
 import type { T } from "@/lib/i18n";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import type { DiveView } from "@/lib/views";
@@ -53,10 +54,10 @@ export function ScoreRing({ score, severity }: { score: number; severity?: Sever
 export function headline(findings: DiveView["findings"], t: T) {
   const count = (severity: string) => findings.filter((f) => f.severity === severity).length;
   const [critical, warning] = [count("critical"), count("warning")];
-  if (critical) return warning ? t("summary.seriousAndWatch", { n: critical, more: warning }) : t("summary.serious", { n: critical });
-  if (warning) return t("summary.watch", { n: warning });
   // Small remarks stand beside this line: "nothing to watch" would contradict them.
   const notes = count("info");
+  const main = critical ? (warning ? t("summary.seriousAndWatch", { n: critical, more: warning }) : t("summary.serious", { n: critical })) : warning ? t("summary.watch", { n: warning }) : null;
+  if (main) return notes ? `${main} ${t("summary.plusNotes", { n: notes })}` : main;
   return notes ? t("summary.notes", { n: notes }) : t("summary.clean");
 }
 
@@ -138,7 +139,7 @@ export function MetricCards({ data, detailsHref }: { data: DiveView; detailsHref
           {[
             tank ? `${show("pressure", tank.startBar)} → ${show("pressure", tank.endBar)}` : t("summary.noTankPressure"),
             m.maxPpo2 !== null ? t("summary.maxPpo2", { ppo2: formatNumber(m.maxPpo2, 2, "", lang) }) : null,
-            m.gases.join(", ") || t("diveList.gasUnknown"),
+            gasesText(m.gases, t) || t("diveList.gasUnknown"),
           ]
             .filter(Boolean)
             .join(" · ")}

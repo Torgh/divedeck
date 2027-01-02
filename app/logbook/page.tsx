@@ -10,6 +10,7 @@ import type { Experience } from "@/lib/experience";
 import type { NextCourse } from "@/lib/progressPath";
 import { DOCUMENT_KINDS, type DocumentKind, type TravelDocument } from "@/lib/beforeTrip";
 import { formatDate, formatNumber } from "@/lib/format";
+import { gasText } from "@/lib/gasText";
 import { useLang, useT } from "@/lib/i18n/useLang";
 
 interface Data {
@@ -20,7 +21,7 @@ interface Data {
   limit: { maxDepthM: number; cert: Cert } | null;
   experience: Experience;
   nextCourses: NextCourse[];
-  dives: { id: string; number: number; start: string | null; site: string | null; location: string | null; maxDepthM: number; durationMin: number; gas: string; buddy: string | null; centre: string | null; manual: boolean }[];
+  dives: { id: string; seq: number; overall: number; start: string | null; site: string | null; location: string | null; maxDepthM: number; durationMin: number; gas: string; buddy: string | null; centre: string | null; manual: boolean }[];
 }
 
 /** The name is the PDF's file name on the phone; a browser takes the page's title. */
@@ -378,6 +379,7 @@ export default function LogbookPage() {
             <thead>
               <tr>
                 <th>#</th>
+                {e.before > 0 && <th>{t("logbook.col.overall")}</th>}
                 <th>{t("logbook.col.date")}</th>
                 <th>{t("logbook.col.site")}</th>
                 <th>{t("logbook.col.depth")}</th>
@@ -391,13 +393,14 @@ export default function LogbookPage() {
               {[...data.dives].reverse().map((d) => (
                 <tr key={d.id}>
                   <td>
-                    <Link href={`/dives/${d.id}`}>{d.number}</Link>
+                    <Link href={`/dives/${d.id}`}>{d.seq}</Link>
                   </td>
+                  {e.before > 0 && <td>{d.overall}</td>}
                   <td>{formatDate(d.start, false, lang)}</td>
                   <td>{[d.site, d.location].filter(Boolean).join(", ") || "–"}</td>
                   <td>{show("depth", d.maxDepthM)}</td>
                   <td>{d.durationMin} min</td>
-                  <td>{d.gas || "–"}</td>
+                  <td>{d.gas.split(", ").map((g) => gasText(g, t)).join(", ") || "–"}</td>
                   <td>{d.buddy ?? ""}</td>
                   <td>{d.centre ?? ""}</td>
                 </tr>

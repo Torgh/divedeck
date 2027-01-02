@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { csvDate, csvMinutes, parseCsvLog, readCsvLog } from "./csvLog";
 import { fingerprint } from "./dive";
 import { diveFileKind, linesLeftOut, parseDiveFile, previewCsv } from "./diveFile";
-import { subsurfaceSites } from "./subsurface";
+import { newPositions, subsurfaceSites } from "./subsurface";
 
 const read = (p: string) => new Uint8Array(fs.readFileSync(path.join(__dirname, "..", "fixtures", p)));
 
@@ -21,6 +21,9 @@ describe("other apps' logs", () => {
     expect(a.samples[3].decoDepthM).toBe(3);
     expect(b).toMatchObject({ start: "2024-06-02T09:05:00", site: "Koparki", manual: true, maxDepthM: 12.5 });
     expect(subsurfaceSites(data).filter((s) => s.lat !== null)).toEqual([{ name: "Blue Hole", location: "Dahab, Egypt", lat: 28.572081, lng: 34.537123 }]);
+    expect(newPositions(data)).toEqual([{ name: "Blue Hole", lat: 28.572081, lng: 34.537123 }]);
+    expect(newPositions(data, [{ name: " blue hole" }])).toEqual([]);
+    expect(newPositions(new TextEncoder().encode("<uddf/>"))).toEqual([]);
   });
 
   it("reads a CSV log, skipping rows without a date, depth or time", () => {

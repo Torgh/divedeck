@@ -23,7 +23,7 @@ export function setTankL(kit: Pick<Kit, "items" | "sets">, setId: string | null)
   return (set && kit.items.find((i) => i.kind === "tank" && i.volumeL && set.itemIds.includes(i.id))?.volumeL) ?? null;
 }
 
-/** `chosen`: the set picked for the trip the dive is on. */
+/** `chosen`: the set of the trip the dive is on (tripSet). */
 export function usualTank(records: DiveRecord[], kit: Pick<Kit, "items" | "sets">, chosen?: string): UsualTank {
   const log = chronological(records);
   const worn = log.at(-1)?.details.gearSetId;

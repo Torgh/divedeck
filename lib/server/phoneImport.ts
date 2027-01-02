@@ -1,5 +1,5 @@
 import { linesLeftOut } from "../diveFile";
-import { subsurfaceSites } from "../subsurface";
+import { newPositions } from "../subsurface";
 import { ExportFileError } from "../exportFile";
 import type { PhoneChange } from "../phoneChanges";
 import { isPhoneDives, readPhoneChanges, readPhoneDives, readPhoneEdits } from "../phoneDives";
@@ -32,10 +32,8 @@ export interface ImportLine {
 
 /** A Subsurface logbook's GPS positions, for the sites that have none yet. */
 async function savePositions(data: Uint8Array, kit: KitStore): Promise<number> {
-  if (!/<divelog[\s>]/i.test(new TextDecoder().decode(data.slice(0, 4096)))) return 0;
-  const known = new Set(((await kit.get()).sitePositions ?? []).map((p) => p.name.trim().toLowerCase()));
-  const fresh = subsurfaceSites(data).filter((s) => s.lat !== null && s.lng !== null && !known.has(s.name.toLowerCase()));
-  if (fresh.length) await kit.update({ sitePositions: fresh.map((s) => ({ name: s.name, lat: s.lat, lng: s.lng })) });
+  const fresh = newPositions(data, (await kit.get()).sitePositions);
+  if (fresh.length) await kit.update({ sitePositions: fresh });
   return fresh.length;
 }
 
@@ -53,7 +51,7 @@ function originals(name: string, data: Uint8Array): Upload {
   } catch {
     throw new ExportFileError("This .json file isn't valid JSON.");
   }
-  if (!isPhoneDives(json)) throw new ExportFileError("This isn't a file from the DiveDeck phone app. On the phone, use Your file → Send to PC.");
+  if (!isPhoneDives(json)) throw new ExportFileError("This isn't a file from the DiveDeck phone app. On the phone, use Import & backup → Send to PC.");
   return { files: readPhoneDives(json).map((f) => ({ name: f.fileName, data: f.data })), edits: readPhoneEdits(json), sent: readPhoneChanges(json) };
 }
 

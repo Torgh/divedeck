@@ -44,7 +44,7 @@ function readOwn(own: unknown): OwnFiles {
 }
 
 export function readCopy(json: unknown): PhoneCopy {
-  if (!isPhoneDives(json)) throw new ExportFileError("This isn't a file from the DiveDeck phone app. On the phone, use Your file → Send to PC.");
+  if (!isPhoneDives(json)) throw new ExportFileError("This isn't a file from the DiveDeck phone app. On the phone, use Import & backup → Send to PC.");
   const { version, files, log, own } = json as { version?: unknown; files?: unknown; log?: unknown; own?: unknown };
   if (typeof version === "number" && version > PHONE_DIVES_VERSION) throw new ExportFileError("This export comes from a newer DiveDeck. Update the phone app, then import it again.");
   const { changes, sentAt, baseAt } = readPhoneChanges(json);

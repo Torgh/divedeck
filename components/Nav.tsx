@@ -23,6 +23,7 @@ export const MORE_GROUPS: { label: Key; links: typeof LINKS }[] = [
   {
     label: "nav.groupLog",
     links: [
+      { href: "/today", label: "nav.today", icon: "today" },
       { href: "/sites", label: "nav.sites", icon: "sites" },
       { href: "/logbook", label: "nav.logbook", icon: "logbook" },
       { href: "/year", label: "nav.year", icon: "year" },

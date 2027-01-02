@@ -24,6 +24,8 @@ describe("format", () => {
     expect(formatNumber(null)).toBe("–");
     expect(formatSeconds(510)).toBe("8 min 30 s");
     expect(formatSeconds(45)).toBe("45 s");
+    expect(formatSeconds(180)).toBe("3 min");
+    expect(formatSeconds(119.6)).toBe("2 min");
   });
 
   it("formats a trip's dates and when it is", () => {

@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { formatNumber } from "@/lib/format";
+import { gasText } from "@/lib/gasText";
 import type { Lang, T } from "@/lib/i18n";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import type { DiveView } from "@/lib/views";
@@ -129,7 +130,7 @@ function profileCharts(view: DiveView, { t, lang, units, narrow }: { t: T; lang:
           ...view.fastAscents.map((a) => ({ from: a.fromMin, to: a.toMin, label: t("charts.fastAscent"), color: "var(--serious)" })),
           ...view.safetyStops.map((a) => ({ from: a.fromMin, to: a.toMin, label: t(a.deco ? "charts.decoStop" : narrow ? "charts.safetyStopShort" : "charts.safetyStop"), color: "var(--good)" })),
         ].sort((a, b) => a.from - b.from),
-        markers: view.gasSwitches.map((g) => ({ x: g.tMin, label: `→ ${g.gas}` })),
+        markers: view.gasSwitches.map((g) => ({ x: g.tMin, label: `→ ${gasText(g.gas, t)}` })),
         extraRows: (i) => [{ label: t("charts.ascentRate"), value: show("speed", Math.max(0, profile[i].ascentMMin)) }],
       },
     },
