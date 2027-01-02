@@ -83,6 +83,13 @@ look around first. Then let **Settings** show you how to connect your companion,
 >
 > Get me ready for the dives in Dahab.
 
+### On your phone
+
+**[Download the APK](https://github.com/Torgh/divedeck/releases/latest)** from the latest release, open it on
+a phone with Android 8.0 or newer, and allow the installation when Android asks. It works on its own, offline,
+and trades dives with the computer as files or through your own Google Drive:
+[the Android app](https://github.com/Torgh/divedeck/wiki/Android-app) explains how.
+
 ## Learn more
 
 The [**wiki**](https://github.com/Torgh/divedeck/wiki) is the manual:
