@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bagItems, documentStatus, missingDocuments, packingList, suitAdvice, typicalMinC } from "./beforeTrip";
+import { bagItems, documentStatus, missingDocuments, packingList, suitAdvice, tripSet, tripWater, typicalMinC } from "./beforeTrip";
 import { emptyKit, type Kit, KitInputError, updateKit } from "./kit";
 import { manualDive } from "./manualDive";
 import type { DiveRecord } from "./record";
@@ -88,5 +88,30 @@ describe("the bag", () => {
   it("holds the diver's own gear with its weight, and no tank on a plane", () => {
     expect(bagItems(kit, [], trip([{ date: "2027-01-01" }]))).toEqual([{ id: "w", name: "Wing", weightKg: 4.2, packed: true }, { id: "f", name: "Fins", packed: false }]);
     expect(bagItems(kit, [], trip([])).map((i) => i.id)).toEqual(["w", "t", "f"]);
+  });
+});
+
+describe("the set for a trip", () => {
+  const sets: Kit["sets"] = [
+    { id: "lake", name: "Lake", itemIds: [], water: "fresh", forNewDives: true },
+    { id: "sea", name: "Sea", itemIds: [], water: "salt" },
+  ];
+  const kit: Kit = { ...emptyKit(), sets, sites: [{ name: "Hańcza", water: "fresh" }] };
+  const id = (plan: Partial<TripPlan>, k = kit) => tripSet(k, [], { ...trip([]), ...plan })?.id;
+
+  it("is the one meant for its water, unless the diver chose another", () => {
+    expect(id({ water: "salt" })).toBe("sea");
+    expect(id({ water: "fresh" })).toBe("lake");
+    expect(id({ water: "salt", gearSetId: "lake" })).toBe("lake");
+    // Nobody said: salt, as the lead is worked out for.
+    expect(id({})).toBe("sea");
+    expect(id(trip([{ title: "Wall", site: "Hańcza" }]))).toBe("lake");
+    expect(tripWater(kit, trip([{ title: "Wall", site: "Hańcza" }]))).toBe("fresh");
+    expect(tripWater(kit, trip([]))).toBeNull();
+  });
+
+  it("stays the usual one when none is meant for that water", () => {
+    expect(id({ water: "brackish" })).toBe("lake");
+    expect(id({ water: "salt" }, { ...kit, sets: [{ id: "any", name: "Any", itemIds: [], forNewDives: true }, sets[1]] })).toBe("any");
   });
 });

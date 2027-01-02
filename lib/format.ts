@@ -35,10 +35,11 @@ export function formatNumber(value: number | null | undefined, digits = 1, unit 
   return unit ? `${text} ${unit}` : text;
 }
 
-/** "3 min 20 s". */
+/** "3 min 20 s", "3 min", "45 s". */
 export function formatSeconds(seconds: number, lang: Lang = "en"): string {
-  const m = Math.floor(seconds / 60);
-  const s = Math.round(seconds % 60);
+  const whole = Math.round(seconds);
+  const [m, s] = [Math.floor(whole / 60), whole % 60];
+  if (m && !s) return translate(lang, "format.min", { m });
   return m ? translate(lang, "format.minS", { m, s }) : translate(lang, "format.s", { s });
 }
 

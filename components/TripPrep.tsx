@@ -11,6 +11,7 @@ import { siteFacts } from "@/components/TripSites";
 import { useUnits } from "@/components/Units";
 import { api } from "@/components/useLive";
 import { isReady, type PlanChange } from "@/lib/cardCheck";
+import { gasText } from "@/lib/gasText";
 import { formatDate, formatDateRange, formatNumber, formatTripWhen, localTime } from "@/lib/format";
 import { LOCALE, type Lang, type T } from "@/lib/i18n";
 import { rich } from "@/lib/i18n/rich";
@@ -179,7 +180,7 @@ function DayCard({ card, sites, open, edit }: { card: TripCardView; sites: TripS
   const plan = [
     card.site && card.site !== card.title ? card.site : null,
     card.maxDepthM ? t("prep.ui.to", { depth: `${card.maxDepthM} m` }) : null,
-    card.gas,
+    card.gas && gasText(card.gas, t),
     card.dives && card.dives > 1 ? t("prep.ui.dives", { n: card.dives }) : null,
     card.center,
     card.startTime,

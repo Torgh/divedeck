@@ -11,7 +11,7 @@ export function AskScreen({ dives }: { dives: DiveRecord[] }) {
   return (
     <div className="stack" style={{ gap: "1.25rem" }}>
       <div className="page-head">
-        <h1>{t("ask.title")}</h1>
+        <h1>{t("nav.companion")}</h1>
       </div>
       <section className="card stack">
         <AskClaude open title={t("nav.log")} about={(o) => logText(logView(dives, lang), o)} defaultQuestion={t("ask.log")} />

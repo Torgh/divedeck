@@ -62,6 +62,13 @@ export function subsurfaceSites(data: string | Uint8Array): SubsurfaceSite[] {
   return root ? [...sites(root).values()] : [];
 }
 
+/** The GPS positions in a Subsurface logbook of sites that have none yet (`known`); none in any other file. */
+export function newPositions(data: Uint8Array, known: { name: string }[] = []): { name: string; lat: number; lng: number }[] {
+  if (!/<divelog[\s>]/i.test(new TextDecoder().decode(data.slice(0, 4096)))) return [];
+  const there = new Set(known.map((p) => p.name.trim().toLowerCase()));
+  return subsurfaceSites(data).flatMap((s) => (s.lat !== null && s.lng !== null && !there.has(s.name.toLowerCase()) ? [{ name: s.name, lat: s.lat, lng: s.lng }] : []));
+}
+
 /** The dives of a Subsurface logbook. Throws UddfParseError when it isn't one or has no dives. */
 export function parseSubsurface(data: string | Uint8Array): Dive[] {
   const root = subsurfaceRoot(data);

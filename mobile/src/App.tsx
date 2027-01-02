@@ -12,6 +12,7 @@ import type { Key } from "@/lib/i18n";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import { exportName, logCsv, logUddf } from "@/lib/logExport";
 import { diveFileKind } from "@/lib/diveFile";
+import { newPositions } from "@/lib/subsurface";
 import { SAMPLE_HASHES } from "@/lib/samples";
 import { loadSamples, samplesHere } from "./samples";
 import { readCopy } from "@/lib/phoneCopy";
@@ -22,7 +23,7 @@ import { canReconnect, canSignIn, connectDrive, disconnectDrive, downloadPhoneFi
 import { DriveLive, useDriveState } from "./driveState";
 import { api } from "@/components/useLive";
 import { tripDeckPlan } from "@/lib/tripDeckFile";
-import { addPhoneFile, backupLog, forgetPhoneLog, loadPhoneLog, packLog, recoverLog, removePhoneFiles, sendingFailed, startAlone, takeCopy, takeExport, useLogDamage, usePhoneLog } from "./log";
+import { addPhoneFile, backupLog, currentLog, forgetPhoneLog, loadPhoneLog, packLog, recoverLog, removePhoneFiles, sendingFailed, startAlone, takeCopy, takeExport, useLogDamage, usePhoneLog } from "./log";
 import { rawFiles } from "./storage";
 import { ScreenError } from "./ScreenError";
 import { Home } from "./screens/home";
@@ -68,15 +69,20 @@ const TABS: NavLink[] = [
   { href: "/trips", label: "nav.trips", icon: "trips" },
   { href: "/gear", label: "nav.gear", icon: "gear" },
 ];
-const MORE: NavLink[] = [
+/** The same two groups as the web's More (components/Nav.tsx). */
+const MORE_LOG: NavLink[] = [
+  { href: "/today", label: "nav.today", icon: "today" },
   { href: "/sites", label: "nav.sites", icon: "sites" },
   { href: "/logbook", label: "nav.logbook", icon: "logbook" },
   { href: "/year", label: "nav.year", icon: "year" },
-  { href: "/ask", label: "ask.title", icon: "companion" },
+];
+const MORE_TOOLS: NavLink[] = [
   { href: "/file", label: "phone.yourFile", icon: "import" },
+  { href: "/ask", label: "nav.companion", icon: "companion" },
   { href: "/drive", label: "phone.driveShort", icon: "drive" },
   { href: "/settings", label: "nav.settings", icon: "settings" },
 ];
+const MORE = [...MORE_LOG, ...MORE_TOOLS];
 
 /** Changes come in bursts (a form, then the lead): sent to Google Drive once they settle. */
 const SEND_AFTER_MS = 8000;
@@ -109,7 +115,7 @@ export function App() {
   // "/trips/x#todos": the screen, then a place on it to scroll to ("#details" opens a dive's details).
   const address = useHashPath();
   const [asked, anchor = null] = address.split("#") as [string, string?];
-  // The pages' Import button: on the phone files come in on Your file.
+  // The pages' Import button: on the phone files come in on Import & backup.
   const path = asked === "/import" ? "/file" : asked;
   // More stays open on the screen it was opened on; going to another closes it.
   const [moreOn, setMoreOn] = useState<string | null>(null);
@@ -360,21 +366,51 @@ export function App() {
         setCsv({ file, on: address });
         return;
       }
-      const { file: added, records } = phoneFile(file.name, bytes, new Date().toISOString());
-      const known = new Set(log?.content.dives.map((d) => d.id));
-      const fresh = records.filter((r) => !known.has(r.id));
+      const { records, fresh } = await addDiveFile(file.name, bytes);
       if (!fresh.length) {
         setNotice(records.length ? t("phone.already") : t("phone.noDivesInFile"));
         return;
       }
-      if (!log) await startAlone();
-      await addPhoneFile(added);
       setNotice(t("phone.added", { n: fresh.length }), "ok");
       // One new dive: straight to how it went (lead, how it felt) while it is fresh.
       go(fresh.length === 1 ? `/dives/${fresh[0].id}#went` : "/dives");
     } catch (e) {
       setNotice(e instanceof SyntaxError ? t("phone.badJson") : errorText((e as Error).message, lang), "warn");
     }
+  }
+
+  /** Several files at once: dive computers' files only, as the others replace or join a whole log. */
+  async function importFiles(files: File[]) {
+    if (files.length === 1 || damage) return importFile(files[0]);
+    let added = 0;
+    const left: string[] = [];
+    for (const file of files) {
+      try {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        if (diveFileKind(bytes, file.name) === "csv" || new TextDecoder().decode(bytes.slice(0, 64)).trimStart().startsWith("{")) left.push(file.name);
+        else added += (await addDiveFile(file.name, bytes)).fresh.length;
+      } catch (e) {
+        console.warn("Import:", file.name, e);
+        left.push(file.name);
+      }
+    }
+    setNotice([t("import.newDives", { n: added }), left.length && t("phone.oneByOne", { files: left.join(", ") })].filter(Boolean).join(". "), left.length ? "warn" : "ok");
+    if (added) go("/dives");
+  }
+
+  /** Puts a dive computer's file in the log, and a Subsurface logbook's site positions on the map; nothing when all its dives are here. */
+  async function addDiveFile(name: string, bytes: Uint8Array) {
+    const { file, records } = phoneFile(name, bytes, new Date().toISOString());
+    // Read anew: the file before this one may have brought the same dives.
+    const known = new Set(currentLog()?.content.dives.map((d) => d.id));
+    const fresh = records.filter((r) => !known.has(r.id));
+    if (fresh.length) {
+      if (!currentLog()) await startAlone();
+      await addPhoneFile(file);
+      const sitePositions = newPositions(bytes, currentLog()?.content.kit.sitePositions);
+      if (sitePositions.length) await api("/api/kit", "PUT", { sitePositions });
+    }
+    return { records, fresh };
   }
 
   /** A backup saved on a phone, or the file one sent to the PC: the whole log on an empty phone, else added to the log here. */
@@ -639,7 +675,7 @@ export function App() {
             <img src="./icon.svg" alt="" width={32} height={32} />
             {tabTitle && path !== "/" ? tabTitle : "DiveDeck"}
           </a>
-          {/* The file's state, and the way to Your file (importing, sending to the PC). */}
+          {/* The file's state, and the way to Import & backup (importing, sending to the PC). */}
           {log && (
             <a href="#/file" className="live file-link" aria-current={path === "/file" ? "page" : undefined} aria-label={toSend ? `${fileState}. ${t("phone.openFile")}` : t("phone.openFile")}>
               {drive ? (
@@ -674,7 +710,17 @@ export function App() {
               {t("nav.more")}
             </button>
             <div className="more-links" id="more-links">
-              {MORE.map(link)}
+              {[
+                { label: "nav.groupLog" as const, links: MORE_LOG },
+                { label: "nav.groupTools" as const, links: MORE_TOOLS },
+              ].map((g) => (
+                <div key={g.label} className="nav-group" role="group" aria-labelledby={`group-${g.label}`}>
+                  <span className="nav-group-label" id={`group-${g.label}`}>
+                    {t(g.label)}
+                  </span>
+                  {g.links.map(link)}
+                </div>
+              ))}
             </div>
           </nav>
         )}
@@ -693,11 +739,12 @@ export function App() {
       <input
         ref={fileInput}
         type="file"
+        multiple
         hidden
         onChange={(e) => {
-          const file = e.target.files?.[0];
+          const files = [...(e.target.files ?? [])];
           e.target.value = "";
-          if (file) void importFile(file);
+          if (files.length) void importFiles(files);
         }}
       />
       {notice && (

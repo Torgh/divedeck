@@ -28,6 +28,7 @@ import { useSettings } from "@/components/useSettings";
 import { autoDebrief } from "@/lib/autoDebrief";
 import { diveText } from "@/lib/claudeText";
 import { computerName, formatDate, localTime } from "@/lib/format";
+import { gasesText, gasText } from "@/lib/gasText";
 import { rich } from "@/lib/i18n/rich";
 import { BIN_DAYS, HISTORY_KEEP } from "@/lib/record";
 import type { Key } from "@/lib/i18n";
@@ -595,7 +596,7 @@ export default function DivePage() {
           </Link>
           <h1>{t("dive.title", { seq: data.seq })}</h1>
           <div className="secondary">
-            {[formatDate(dive.start, true, lang), metrics.gases.join(", ") || t("diveList.gasUnknown"), computerName(dive.computer), data.details.buddy ? t("dive.with", { buddy: data.details.buddy }) : null]
+            {[formatDate(dive.start, true, lang), gasesText(metrics.gases, t) || t("diveList.gasUnknown"), computerName(dive.computer), data.details.buddy ? t("dive.with", { buddy: data.details.buddy }) : null]
               .filter(Boolean)
               .join(" · ")}
             {" · "}
@@ -699,7 +700,7 @@ export default function DivePage() {
                       tanks: data.tanks
                         .map(
                           (k) =>
-                            `${k.volumeL ? show("volume", k.volumeL) : t("dive.volumeUnknown")}, ${k.startBar !== null ? `${show("pressure", k.startBar)} → ${show("pressure", k.endBar)}` : t("dive.noPressure")}${k.gas ? `, ${k.gas}` : ""}`,
+                            `${k.volumeL ? show("volume", k.volumeL) : t("dive.volumeUnknown")}, ${k.startBar !== null ? `${show("pressure", k.startBar)} → ${show("pressure", k.endBar)}` : t("dive.noPressure")}${k.gas ? `, ${gasText(k.gas, t)}` : ""}`,
                         )
                         .join("; "),
                     })}

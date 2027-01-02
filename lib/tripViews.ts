@@ -10,6 +10,7 @@ import { emptyKit, type Kit } from "./kit";
 import { type DivePrep, prepareDive, recurringNote } from "./prep";
 import { analyzeRecord, chronological, cleanLife, type DiveRecord, effectiveDive } from "./record";
 import { type SavedText, siteForCard, type TripDive, type TripFlight, type TripPlan, type TripShop, type TripSite, type TripTodo } from "./trip";
+import { tripSet } from "./beforeTrip";
 import { withUsualTank } from "./usualTank";
 import { wishesForTrip } from "./wishes";
 import { type PeriodSummary, periodSummary } from "./yearSummary";
@@ -291,7 +292,7 @@ export function flightAfterDiving(plan: TripPlan, records: DiveRecord[] = [], to
 
 /** For a trip's cards: the numbers from the log, and the first check made of them. */
 function cardFacts(plan: TripPlan, records: DiveRecord[], kit: Kit, today: Date, lang: Lang) {
-  const tank = withUsualTank({}, records, kit, plan.gearSetId);
+  const tank = withUsualTank({}, records, kit, tripSet(kit, records, plan)?.id);
   const firstDay = dated(plan).map((d) => d.date).sort()[0];
   return (card: TripDive): { facts: DivePrep; check: CardCheck } => {
     const facts = prepareDive(records, { site: card.site, maxDepthM: card.maxDepthM, gas: card.gas, dives: card.dives, date: card.date, ...tank }, today, lang);

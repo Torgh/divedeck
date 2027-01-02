@@ -39,7 +39,7 @@ export default function Trips() {
     <div className={`stack ${loading ? "loading" : ""}`} style={{ gap: "1.25rem" }}>
       <div className="page-head">
         <h1>{t("nav.trips")}</h1>
-        {data.trips.length > 0 && add("button")}
+        {data.trips.length > 0 && add("button primary")}
       </div>
       {!data.trips.length ? (
         <EmptyState title={t("trips.noneTitle")} action={add("button primary")}>

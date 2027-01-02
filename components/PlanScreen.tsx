@@ -19,6 +19,8 @@ import { planWater } from "@/lib/planWater";
 import { prepareDive } from "@/lib/prep";
 import { analyzeRecord, chronological, type DiveRecord, effectiveDive, parseGas } from "@/lib/record";
 import { divedToday } from "@/lib/twoDives";
+import { tripSet } from "@/lib/beforeTrip";
+import { gasText } from "@/lib/gasText";
 import { setTankL, usualTank } from "@/lib/usualTank";
 import { estimateWeighting } from "@/lib/weighting";
 
@@ -78,7 +80,7 @@ const STOP = new Set<GasPlan["problems"][number]>(["ppo2Unsafe", "notEnoughGas",
 /** The gas of the last dive, as the gas field takes it; air when the log doesn't say. */
 function lastGas(dive: Dive | undefined): string {
   const mix = dive && (dive.gasMixes[dive.tanks[0]?.mixId ?? ""] ?? Object.values(dive.gasMixes)[0]);
-  return mix && mix.o2 !== 0.21 ? gasLabel(mix) : "air";
+  return mix ? gasLabel(mix) : "Air";
 }
 
 /** The tanks an imperial diver knows by name, offered in the tank field. */
@@ -115,11 +117,12 @@ function Plan({ records, kit, now, trips = [] }: Props) {
   const next = tripDives.at(0);
   const manyTrips = new Set(tripDives.map((d) => d.tripId)).size > 1;
   // The same tank as in the gas plans of the trips' dives.
-  const usual = usualTank(records, kit, next?.gearSetId);
+  const setOf = (d: UpcomingTripDive) => tripSet(kit, records, trips.find((trip) => trip.id === d.tripId)!)?.id;
+  const usual = usualTank(records, kit, next && setOf(next));
   const defaults: Fields = {
     site: (next ? next.site : last?.dive.site) ?? "",
     depth: toField("depth", next?.maxDepthM ?? (last ? Math.round(last.metrics.maxDepthM) : 18), system),
-    gas: next ? (next.gas && parseGas(next.gas) ? next.gas : "air") : lastGas(last?.dive),
+    gas: gasText(next ? (next.gas && parseGas(next.gas) ? next.gas : "Air") : lastGas(last?.dive), t),
     setId: usual.setId ?? "",
     tank: String(usual.tankL ?? 12),
     // A round number to read on the gauge: 2900 psi, not 2901.
@@ -137,11 +140,11 @@ function Plan({ records, kit, now, trips = [] }: Props) {
   const onTrip = tripDives.find((d) => same(d.site ?? "", site)) ?? null;
   const pick = (d: UpcomingTripDive) => {
     // Another trip, another set; within one, a set changed here stays.
-    const gear = d.tripId === onTrip?.tripId ? null : usualTank(records, kit, d.gearSetId);
+    const gear = d.tripId === onTrip?.tripId ? null : usualTank(records, kit, setOf(d));
     change({
       ...(d.site ? { site: d.site } : {}),
       ...(d.maxDepthM ? { depth: toField("depth", d.maxDepthM, system) } : {}),
-      ...(d.gas && parseGas(d.gas) ? { gas: d.gas } : {}),
+      ...(d.gas && parseGas(d.gas) ? { gas: gasText(d.gas, t) } : {}),
       ...(gear ? { setId: gear.setId ?? "", ...(gear.tankL ? { tank: String(gear.tankL) } : {}) } : {}),
     });
   };
@@ -180,7 +183,7 @@ function Plan({ records, kit, now, trips = [] }: Props) {
   const shown = plan ? plan.problems : [];
   const stop = shown.some((p) => STOP.has(p));
   const amount = (quantity: Quantity, x: number) => toField(quantity, x, system);
-  const gasName = mix ? gasLabel({ id: "", name: "", ...mix }) : gas;
+  const gasName = mix ? gasText(gasLabel({ id: "", name: "", ...mix }), t) : gas;
 
   const checks: { id: string; text: string }[] = [
     ...(set ? kit.items.filter((i) => set.itemIds.includes(i.id)).map((i) => ({ id: `item:${i.id}`, text: i.name })) : []),

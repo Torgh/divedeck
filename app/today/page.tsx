@@ -9,6 +9,7 @@ import { useUnits } from "@/components/Units";
 import { useLive } from "@/components/useLive";
 import { isToCheck } from "@/lib/cardCheck";
 import { useT } from "@/lib/i18n/useLang";
+import { gasText } from "@/lib/gasText";
 import { diveGoal } from "@/lib/today";
 import { diveDayAhead, type TripRow, type TripView } from "@/lib/tripViews";
 import type { LogView } from "@/lib/views";
@@ -65,7 +66,7 @@ function Dives({ trip }: { trip: TripView }) {
       )}
       <div className="today-figures">
         <Figure label={t("today.depth")} value={card.maxDepthM !== undefined ? show("depth", card.maxDepthM, 0) : "–"} />
-        <Figure label={t("details.gas")} value={card.gas || "–"} note={g.modM !== null ? `MOD ${show("depth", g.modM, 0)}` : null} tone={deepForGas ? "warn" : undefined} />
+        <Figure label={t("details.gas")} value={card.gas ? gasText(card.gas, t) : "–"} note={g.modM !== null ? `MOD ${show("depth", g.modM, 0)}` : null} tone={deepForGas ? "warn" : undefined} />
         <Figure
           label={t("today.turn")}
           value={g.thirdsTurnBar !== null && !short ? show("pressure", g.thirdsTurnBar, 0) : "–"}
@@ -98,21 +99,26 @@ function Dives({ trip }: { trip: TripView }) {
 function NoDives() {
   const t = useT();
   return (
-    <EmptyState
-      title={t("today.none")}
-      action={
-        <>
-          <Link className="button primary" href="/plan">
-            {t("today.plan")}
-          </Link>
-          <Link className="button" href="/trips">
-            {t("nav.trips")}
-          </Link>
-        </>
-      }
-    >
-      {t("today.noneHelp")}
-    </EmptyState>
+    <div className="stack" style={{ gap: "1.25rem" }}>
+      <div className="page-head">
+        <h1>{t("nav.today")}</h1>
+      </div>
+      <EmptyState
+        title={t("today.none")}
+        action={
+          <>
+            <Link className="button primary" href="/plan">
+              {t("today.plan")}
+            </Link>
+            <Link className="button" href="/trips">
+              {t("nav.trips")}
+            </Link>
+          </>
+        }
+      >
+        {t("today.noneHelp")}
+      </EmptyState>
+    </div>
   );
 }
 

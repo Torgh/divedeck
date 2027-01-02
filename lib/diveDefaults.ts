@@ -1,9 +1,10 @@
 /**
- * Less to fill in after a dive. A new dive gets the gear set chosen for the trip it is on, else the one
- * marked for new dives, with its tank's volume, and the site of the trip card planned for that day (TripDeck) when there is one. For the
- * site field, the trip's cards that day come first among the suggestions, then the diver's sites.
+ * Less to fill in after a dive. A new dive gets the gear set of the trip it is on (the one chosen, or
+ * meant for its water), else the one marked for new dives, with its tank's volume, and the site of the
+ * trip card planned for that day (TripDeck) when there is one. For the site field, the trip's cards that day come first among the suggestions, then the diver's sites.
  */
 
+import { tripSet, tripWater } from "./beforeTrip";
 import type { Dive } from "./dive";
 import { type Kit, waterOf } from "./kit";
 import { type DiveDetails, type DiveRecord, parseGas } from "./record";
@@ -21,7 +22,7 @@ function cardsOn(dive: Dive, trips: TripPlan[]) {
 export function newDiveDetails(dive: Dive, kit: Kit, trips: TripPlan[], setId?: string): DiveDetails {
   const details: DiveDetails = {};
   const onTrip = dive.start ? tripOn(dive.start.slice(0, 10), trips) : undefined;
-  const set = kit.sets.find((s) => s.id === setId) ?? kit.sets.find((s) => s.id === onTrip?.gearSetId) ?? kit.sets.find((s) => s.forNewDives);
+  const set = kit.sets.find((s) => s.id === setId) ?? (onTrip && (onTrip.gearSetId || tripWater(kit, onTrip)) ? tripSet(kit, [], onTrip) : undefined) ?? kit.sets.find((s) => s.forNewDives);
   if (set) {
     details.gearSetId = set.id;
     const tank = set.itemIds.map((id) => kit.items.find((i) => i.id === id)).find((i) => i?.kind === "tank" && i.volumeL);

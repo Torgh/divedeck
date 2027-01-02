@@ -259,8 +259,8 @@ export function chronological(records: DiveRecord[]): DiveRecord[] {
  */
 export function parseGas(text: string): { o2: number; he: number } | null {
   const t = text.trim().toLowerCase().replace(/,/g, ".");
-  if (t === "air" || t === "powietrze") return { o2: 0.21, he: 0 };
-  if (t === "oxygen" || t === "o2" || t === "tlen" || t === "100%") return { o2: 1, he: 0 };
+  if (t === "air" || t === "powietrze" || t === "aire") return { o2: 0.21, he: 0 };
+  if (t === "oxygen" || t === "o2" || t === "tlen" || t === "oxígeno" || t === "oxigeno" || t === "100%") return { o2: 1, he: 0 };
   const mix = /^(?:tx|trimix|heliair|helitrox)?\s*(\d{1,3}(?:\.\d+)?)\s*\/\s*(\d{1,2}(?:\.\d+)?)$/.exec(t);
   const nitrox = /^(?:ean|eanx|nitrox|nx)?\s*(\d{1,3}(?:\.\d+)?)\s*%?$/.exec(t);
   const [o2, he] = mix ? [Number(mix[1]), Number(mix[2])] : nitrox ? [Number(nitrox[1]), 0] : [NaN, NaN];

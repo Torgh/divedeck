@@ -26,7 +26,7 @@ import { nextDiveFocus, type TypicalLine, typicalLines } from "@/lib/typical";
 import { useUnits } from "@/components/Units";
 import { useSettings } from "@/components/useSettings";
 import type { Quantity } from "@/lib/measure";
-import { formatNumber } from "@/lib/format";
+import { formatNumber, formatSeconds } from "@/lib/format";
 import type { Key } from "@/lib/i18n";
 import { rich } from "@/lib/i18n/rich";
 import { useLang, useT } from "@/lib/i18n/useLang";
@@ -39,6 +39,8 @@ type Data = LogView & { version: string; dataFolder: string; reminders: KitRemin
 type Todo = Data["todos"][number];
 
 const UNIT: Record<string, string> = { rmvLMin: "L/min", maxAscentRateMMin: "m/min", safetyStopS: "s", score: "" };
+/** The metrics' names without "(s)": seconds are shown as minutes and seconds. */
+const metricName = (metric: ProgressSeries["metric"] | TypicalLine["metric"], t: ReturnType<typeof useT>) => t(`progress.metric.${metric}`).replace(/ \(s\)$/, "");
 /** The metrics shown in the diver's units; the others (seconds, the score) are the same everywhere. */
 const QUANTITY: Partial<Record<string, Quantity>> = { rmvLMin: "flow", maxAscentRateMMin: "speed" };
 
@@ -46,12 +48,15 @@ const QUANTITY: Partial<Record<string, Quantity>> = { rmvLMin: "flow", maxAscent
 function useSeriesUnits(p: ProgressSeries) {
   const { value, unit } = useUnits();
   const t = useT();
+  const lang = useLang();
   const quantity = QUANTITY[p.metric];
-  const to = (v: number) => (quantity ? value(quantity, v) : v);
+  // Seconds are drawn in minutes, for an axis of round numbers.
+  const to = (v: number) => (quantity ? value(quantity, v) : p.metric === "safetyStopS" ? v / 60 : v);
   const shown = quantity ? unit(quantity) : UNIT[p.metric];
-  const label = t(`progress.metric.${p.metric}`);
+  const label = metricName(p.metric, t);
   const title = quantity ? label.replace(UNIT[p.metric], shown) : label;
-  return { to, unit: shown, title };
+  const text = (v: number, withUnit = true) => (shown === "s" ? formatSeconds(v * 60, lang) : formatNumber(v, shown.startsWith("cu ft") ? 2 : 1, withUnit ? shown : "", lang));
+  return { to, unit: shown, title, text };
 }
 
 /** The trips under way or coming, each with how far its preparation is. */
@@ -323,10 +328,8 @@ function SortOut({ todos, onBulkSaved }: { todos: Todo[]; onBulkSaved: (done: Bu
 
 /** "worsening · 4.2 → 9.6 m/min", with an arrow for the direction and a colour for good or bad. */
 function TrendNote({ p }: { p: ProgressSeries }) {
-  const { to, unit } = useSeriesUnits(p);
+  const { to, text } = useSeriesUnits(p);
   const t = useT();
-  const lang = useLang();
-  const digits = unit.startsWith("cu ft") ? 2 : 1;
   if (!p.trend) return <span className="trend">{t("dash.trendAfter")}</span>;
   const { verdict, earlyAvg, recentAvg } = p.trend;
   if (verdict === "stable") return <span className="trend">{t("dash.verdict.stable")}</span>;
@@ -334,13 +337,13 @@ function TrendNote({ p }: { p: ProgressSeries }) {
   return (
     <span className={`trend ${tone}`}>
       {recentAvg > earlyAvg ? Icon.up : recentAvg < earlyAvg ? Icon.down : null}
-      {t(`dash.verdict.${verdict}`)} · {formatNumber(to(earlyAvg), digits, "", lang)} → {formatNumber(to(recentAvg), digits, unit, lang)}
+      {t(`dash.verdict.${verdict}`)} · {text(to(earlyAvg), false)} → {text(to(recentAvg))}
     </span>
   );
 }
 
 function ProgressChart({ p }: { p: ProgressSeries }) {
-  const { to, unit, title } = useSeriesUnits(p);
+  const { to, unit, title, text } = useSeriesUnits(p);
   const t = useT();
   const lang = useLang();
   const x = p.points.map((pt) => pt.seq);
@@ -360,7 +363,7 @@ function ProgressChart({ p }: { p: ProgressSeries }) {
         x={x}
         xUnit={t("dash.dive")}
         formatX={(v) => `#${Math.round(v)}`}
-        formatY={(v) => formatNumber(v, unit.startsWith("cu ft") ? 2 : 1, unit, lang)}
+        formatY={(v) => text(v)}
         height={180}
         includeY={p.metric === "score" ? [0, 100] : [0]}
         series={[
@@ -395,7 +398,7 @@ function Progress({ data }: { data: Data }) {
           <span className="muted">
             {waiting
               .map((p) =>
-                p.metric === "rmvLMin" && p.points.length === 0 ? t("dash.rmvWaits", { metric: label(p) }) : t("dash.secondDive", { metric: label(p) }),
+                p.metric === "rmvLMin" && p.points.length === 0 ? t("dash.rmvWaits", { metric: metricName(p.metric, t) }) : t("dash.secondDive", { metric: metricName(p.metric, t) }),
               )
               .join(" · ")}
           </span>
@@ -418,6 +421,7 @@ function Progress({ data }: { data: Data }) {
 /** Too few dives for trends: the latest dive next to typical values, and one thing for the next dive. */
 function FewDives({ data }: { data: Data }) {
   const t = useT();
+  const lang = useLang();
   const { show } = useUnits();
   const counted = data.dives.filter((d) => !d.leftOut && d.maxDepthM >= 5);
   if (counted.length >= 3) return null;
@@ -425,7 +429,7 @@ function FewDives({ data }: { data: Data }) {
   const lines = typicalLines(latest);
   const focus = nextDiveFocus(latest);
   const value = (l: TypicalLine) =>
-    l.metric === "rmvLMin" ? `${formatNumber(l.value, 1)} L/min` : l.metric === "maxAscentRateMMin" ? show("speed", l.value) : `${Math.floor(l.value / 60)}:${String(l.value % 60).padStart(2, "0")} min`;
+    l.metric === "rmvLMin" ? `${formatNumber(l.value, 1)} L/min` : l.metric === "maxAscentRateMMin" ? show("speed", l.value) : formatSeconds(l.value, lang);
   return (
     <section className="card stack" aria-labelledby="few-h">
       <h2 id="few-h">{t("few.title")}</h2>
@@ -435,7 +439,7 @@ function FewDives({ data }: { data: Data }) {
           {lines.map((l) => (
             <li key={l.metric}>
               <span>
-                <strong>{t(`progress.metric.${l.metric}`)}</strong> {value(l)}
+                <strong>{metricName(l.metric, t)}</strong> {value(l)}
                 <span className="muted"> · {t(`few.typical.${l.metric}`)}</span>
               </span>
               <span className={`badge ${l.verdict === "work" ? "warning" : ""}`}>{t(`few.verdict.${l.verdict}`)}</span>

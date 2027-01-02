@@ -36,11 +36,20 @@ describe("API: the kit and the logbook", () => {
       name: "Ola",
       limit: { maxDepthM: 30 },
       experience: { logged: 1, before: 40, total: 41 },
-      dives: [{ number: 41, maxDepthM: 39.2, manual: true }],
+      dives: [{ seq: 1, overall: 41, maxDepthM: 39.2, manual: true }],
     });
     expect(
       (await read(await getDive(req(`/api/dives/${id}`), ctx(id))))[1].pastCert,
     ).toMatchObject({ maxDepthM: 30, cert: { agency: "PADI" } });
+  });
+
+  it("fills the dive centre's card in with the set for the next trip", async () => {
+    await putKit(json("/api/kit", "PUT", { sets: [{ name: "Lake", items: [], water: "fresh", forNewDives: true }, { name: "Sea", items: [], water: "salt" }] }), {});
+    const set = async () => (await read(await getLogbook(req("/api/logbook"), {})))[1].tripSetId;
+    expect(await set()).toBeNull();
+    await new TripStore().save({ id: "sea", name: "Dahab", startDate: "2099-05-01", dives: [{ itemId: "c", title: "Reef", date: "2099-05-01" }] });
+    const [, kit] = await read(await getKit(req("/api/kit"), {}));
+    expect(await set()).toBe(kit.sets.find((s: { name: string }) => s.name === "Sea").id);
   });
 
   it("keeps the kit, and puts a gear set, the lead, the water and how it felt on a dive", async () => {

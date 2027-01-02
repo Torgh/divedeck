@@ -118,11 +118,11 @@ function ApiProvider({ p, onSave }: { p: ProviderView; onSave: (patch: object) =
 const SECTIONS = [
   { id: "language", label: "language.title" },
   { id: "look", label: "theme.title" },
+  { id: "units", label: "settings.units" },
   { id: "storage", label: "storage.title" },
   { id: "phone", label: "settings.phone" },
   { id: "export", label: "settings.exportLog" },
   { id: "companion", label: "settings.companion" },
-  { id: "units", label: "settings.units" },
   { id: "computer", label: "settings.computer" },
   { id: "about", label: "about.title" },
 ] as const;
@@ -167,6 +167,8 @@ export default function SettingsPage() {
         <LanguagePicker />
         <ThemePicker />
       </div>
+
+      <UnitsPicker />
 
       <StorageSettings onLoaded={() => setStorageLoaded(true)} />
 
@@ -231,8 +233,6 @@ export default function SettingsPage() {
           </>
         )}
       </div>
-
-      <UnitsPicker />
 
       <div className="card" id="computer">
         <h2>{t("settings.computer")}</h2>
