@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { About } from "@/components/About";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { StorageSettings } from "@/components/StorageSettings";
 import { rich } from "@/lib/i18n/rich";
@@ -123,6 +124,7 @@ const SECTIONS = [
   { id: "companion", label: "settings.companion" },
   { id: "units", label: "settings.units" },
   { id: "computer", label: "settings.computer" },
+  { id: "about", label: "about.title" },
 ] as const;
 
 export default function SettingsPage() {
@@ -240,6 +242,8 @@ export default function SettingsPage() {
           {t("settings.dataFolder")} <code>{settings.dataFolder}</code>
         </p>
       </div>
+
+      <About />
     </div>
   );
 }

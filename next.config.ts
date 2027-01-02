@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
+import { buildVersion } from "./scripts/buildVersion";
 
 const nextConfig: NextConfig = {
+  // Shown in the menu and in Settings (lib/appVersion.ts).
+  env: { NEXT_PUBLIC_APP_VERSION: buildVersion() },
   // scripts/screenshots.ts runs a second dev server beside yours, on a build folder of its own.
   ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   // `bun run dev` is how the app is used: the route indicator in a corner sat on the phone's tab bar.

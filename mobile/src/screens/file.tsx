@@ -3,6 +3,7 @@ import { formatDate, localTime } from "@/lib/format";
 import { rich } from "@/lib/i18n/rich";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import type { DriveState } from "../driveState";
+import { VersionGap } from "../UpdateNotice";
 import { ReconnectButton, SignInNotice, How } from "./notices";
 
 /** What was imported, getting a newer export, and the dives imported here on their way to the PC. */
@@ -54,6 +55,7 @@ export function FileScreen({
       <div className="page-head">
         <h1>{t("phone.yourFile")}</h1>
       </div>
+      <VersionGap pc={log.app} />
       {drive && driveState.signIn && <SignInNotice onReconnect={onReconnect} reconnecting={reconnecting} />}
       {drive && driveState.copyAt && (
         <div className="notice warning row" role="alert">

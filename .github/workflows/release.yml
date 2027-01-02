@@ -75,7 +75,10 @@ jobs:
           distribution: temurin
           java-version: 21
       - run: bun install --frozen-lockfile
+      # The app shows this version in its Settings.
       - run: bun run build:mobile
+        env:
+          DIVEDECK_VERSION: ${{ inputs.version }}
       - run: bunx cap sync android
       # Without the key on this machine, Gradle leaves the APK unsigned.
       - name: Build
