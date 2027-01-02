@@ -2,7 +2,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { compass, geocodeUrl, NoConditionsError, parseGeocode, placeNames, pointFromTrips, readConditions, seaUrl, weatherUrl } from "./conditions";
+import { compass, geocodeUrl, NoConditionsError, parseGeocode, placeNames, pointFromTrips, readConditions, seaUrl, WeatherUnreachableError, weatherUrl } from "./conditions";
+import { errorText } from "./errorText";
+import { translate } from "./i18n";
 import { manualDive } from "./manualDive";
 import { TRIP_FORMAT, type TripDive, type TripPlan } from "./trip";
 import { fillConditions } from "./server/conditionsSource";
@@ -91,6 +93,23 @@ describe("looking them up", () => {
     await store.addManual(dive({ site: "zakrzówek", location: "Kraków, Poland" }));
     expect(await fillConditions("c".repeat(24), "2026-12-13", store, new TripStore())).toMatchObject({ place: "Zakrzówek", lat: 50.04, lng: 19.91 });
     expect(asked).toEqual(["archive-api.open-meteo.com", "marine-api.open-meteo.com"]);
+  });
+
+  it("says the weather service can't be reached, without internet or when it answers an error", async () => {
+    const store = new DiveStore();
+    await store.addManual(dive({ location: "Jaworzno" }));
+    const lookUp = () => fillConditions("c".repeat(24), "2026-12-13", store, new TripStore());
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    await expect(lookUp()).rejects.toThrow(WeatherUnreachableError);
+    // The place is found, the weather itself isn't.
+    vi.stubGlobal("fetch", async (url: string) =>
+      url.includes("geocoding") ? Response.json({ results: [{ latitude: 50.2, longitude: 19.3, name: "Jaworzno" }] }) : new Response("", { status: 502 }),
+    );
+    const message = await lookUp().catch((e: Error) => e.message);
+    for (const lang of ["pl", "es"] as const) expect(errorText(String(message), lang)).toBe(translate(lang, "errors.weather"));
+    expect((await store.get("c".repeat(24)))?.details.conditions).toBeUndefined();
   });
 
   it("says what to fill in when the dive can't be placed or dated", async () => {

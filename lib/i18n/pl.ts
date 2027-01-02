@@ -1440,6 +1440,7 @@ export const pl: Messages = {
     noDate: "Nurkowanie nie ma daty: najpierw uzupełnij jego początek.",
     noPlace: "Nurkowanie nie ma miejsca ani lokalizacji. Uzupełnij je w Szczegółach i pobierz pogodę jeszcze raz.",
     placeNotFound: "Nie ma „{place}” na mapie. Dodaj miejscowość lub region jako lokalizację nurkowania albo ustaw miejsce na mapie (Miejsca nurkowe).",
+    weather: "Nie można połączyć się z serwisem pogodowym. Sprawdź internet albo spróbuj później.",
     noApiKey: "Nie ma jeszcze klucza: {name}. Dodaj go w Ustawieniach.",
     noLog: "Na tym telefonie nie ma jeszcze dziennika.",
     offline: "Brak połączenia. Sprawdź internet i to, czy DiveDeck działa, i spróbuj ponownie.",

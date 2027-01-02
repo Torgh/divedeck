@@ -35,6 +35,7 @@ const TEXTS: [RegExp, Key][] = [
   [/^The dive has no date/, "errors.noDate"],
   [/^The dive has no site or location/, "errors.noPlace"],
   [/^Couldn't find (?<place>.+) on the map/, "errors.placeNotFound"],
+  [/^The weather service can't be reached/, "errors.weather"],
   [/^No API key for (?<name>.+?)\. Add one/, "errors.noApiKey"],
   [/^No log on this phone yet/, "errors.noLog"],
   [/^Failed to fetch|^NetworkError|^Load failed|Are you online\?$/, "errors.offline"],

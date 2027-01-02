@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { UddfParseError } from "../uddf";
+import { WeatherUnreachableError } from "../conditions";
 import { DiveNotFoundError } from "./diveStore";
 import { LockTimeoutError } from "./files";
 import { assertLocal, assertSameOrigin, handle, HttpError, readBody } from "./http";
@@ -64,6 +65,7 @@ describe("handle", () => {
     expect(await run(new DiveNotFoundError("gone"))).toEqual([404, "gone"]);
     expect(await run(new UddfParseError("bad"))).toEqual([422, "bad"]);
     expect(await run(new LockTimeoutError("busy"))).toEqual([503, "busy"]);
+    expect(await run(new WeatherUnreachableError("no weather"))).toEqual([503, "no weather"]);
     const quiet = console.error;
     console.error = () => {};
     try {
