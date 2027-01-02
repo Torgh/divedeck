@@ -10,6 +10,7 @@ import * as review from "@/app/api/dives/[id]/review/route";
 import * as kit from "@/app/api/kit/route";
 import * as logbook from "@/app/api/logbook/route";
 import * as sites from "@/app/api/sites/route";
+import * as forecast from "@/app/api/sites/forecast/route";
 import * as rename from "@/app/api/sites/rename/route";
 import * as trips from "@/app/api/trips/route";
 import * as trip from "@/app/api/trips/[id]/route";
@@ -20,6 +21,7 @@ import * as packed from "@/app/api/trips/[id]/packed/route";
 import * as plan from "@/app/api/trips/[id]/plan/route";
 import * as ready from "@/app/api/trips/[id]/ready/route";
 import * as tripSites from "@/app/api/trips/[id]/sites/route";
+import * as siteSearch from "@/app/api/trips/[id]/sites/search/route";
 import * as todos from "@/app/api/trips/[id]/todos/route";
 import * as wish from "@/app/api/trips/[id]/wish/route";
 import * as year from "@/app/api/year/route";
@@ -42,6 +44,7 @@ const ROUTES: [string, object][] = [
   ["kit", kit],
   ["logbook", logbook],
   ["sites", sites],
+  ["sites/forecast", forecast],
   ["sites/rename", rename],
   ["trips", trips],
   ["trips/:id", trip],
@@ -54,6 +57,7 @@ const ROUTES: [string, object][] = [
   ["trips/:id/plan", plan],
   ["trips/:id/ready", ready],
   ["trips/:id/sites", tripSites],
+  ["trips/:id/sites/search", siteSearch],
   ["trips/:id/todos", todos],
   ["year", year],
 ];

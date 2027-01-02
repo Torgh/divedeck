@@ -7,7 +7,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Findings } from "@/components/Findings";
 import { Icon } from "@/components/Icons";
-import { siteFacts } from "@/components/TripSites";
+import { siteFacts } from "@/components/siteFacts";
 import { useUnits } from "@/components/Units";
 import { api } from "@/components/useLive";
 import { isReady, type PlanChange } from "@/lib/cardCheck";

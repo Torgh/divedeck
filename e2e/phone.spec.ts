@@ -180,3 +180,27 @@ test("Claude's answer is kept with the dive as its debrief", async ({ page }) =>
   await page.reload();
   await expect(page.locator(".review strong", { hasText: "longer stop" })).toBeVisible();
 });
+
+test("dive sites are found and chosen on the phone, with the sea's forecast", async ({ page }) => {
+  const day = new Date().toISOString().slice(0, 10);
+  const answer = (json: object) => ({ json, headers: { "access-control-allow-origin": "*" } });
+  await page.route(/geocoding-api/, (r) => r.fulfill(answer({ results: [{ latitude: 28.48, longitude: 34.49, name: "Dahab", country: "Egypt" }] })));
+  await page.route(/overpass/, (r) => r.fulfill(answer({ elements: [{ type: "node", id: 2, lat: 28.57, lon: 34.52, tags: { name: "Blue Hole", "scuba_diving:maxdepth": "30" } }, { type: "node", id: 3, lat: 28.58, lon: 34.53, tags: { name: "Canyon" } }] })));
+  await page.route(/marine-api/, (r) => r.fulfill(answer({ daily: { time: [day], wave_height_max: [0.8], wave_period_max: [5] }, hourly: { time: [`${day}T10:00`], sea_surface_temperature: [23], ocean_current_velocity: [1.852] } })));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Load sample dives" }).click();
+  await expect(page.getByText(/Loaded \d+ sample dives/)).toBeVisible();
+  await page.goto("/#/trips/new");
+  await page.getByLabel(/name/i).first().fill("Red Sea");
+  await page.getByRole("button", { name: "Save trip" }).click();
+  await page.getByRole("tab", { name: /Sites and notes/ }).click();
+  await page.getByLabel(/Around/).fill("Dahab");
+  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("button", { name: "Add Blue Hole" }).click();
+  await expect(page.getByRole("heading", { level: 3, name: "Blue Hole" })).toBeVisible();
+  // The other results stay, to add more.
+  await expect(page.getByRole("button", { name: "Add Canyon" })).toBeVisible();
+  await page.getByRole("button", { name: "Sea forecast" }).click();
+  await expect(page.getByText("waves to 0.8 m · water 23 °C · current to 1 kn")).toBeVisible();
+  expect(await overflow(page), "the sites").toBeLessThanOrEqual(0);
+});
