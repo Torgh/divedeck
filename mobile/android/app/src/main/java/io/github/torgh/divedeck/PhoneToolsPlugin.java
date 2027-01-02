@@ -1,5 +1,6 @@
 package io.github.torgh.divedeck;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
@@ -9,22 +10,25 @@ import android.print.PrintAttributes;
 import android.print.PrintManager;
 import android.provider.OpenableColumns;
 import android.webkit.WebView;
+import androidx.activity.result.ActivityResult;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Logger;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 
 /**
- * What a web page can't do by itself on a phone: print (or save as PDF) the screen shown, and take a
- * file another app opens with DiveDeck or shares to it. The file only waits here: the app asks the
- * diver before it imports anything.
+ * What a web page can't do by itself on a phone: print (or save as PDF) the screen shown, save a file
+ * where the diver says, and take a file another app opens with DiveDeck or shares to it. That file only
+ * waits here: the app asks the diver before it imports anything.
  */
 @CapacitorPlugin(name = "PhoneTools")
 public class PhoneToolsPlugin extends Plugin {
@@ -93,6 +97,41 @@ public class PhoneToolsPlugin extends Plugin {
             }
         }
         return to;
+    }
+
+    /** A file the app left in its cache, saved where the diver says in Android's own window. */
+    @PluginMethod
+    public void save(PluginCall call) {
+        String name = call.getString("name");
+        if (name == null || !new File(name).getName().equals(name) || !new File(getContext().getCacheDir(), name).isFile()) {
+            call.reject("No such file to save.");
+            return;
+        }
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE, name);
+        startActivityForResult(call, intent, "saveTo");
+    }
+
+    @ActivityCallback
+    private void saveTo(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        Uri to = result.getData() == null ? null : result.getData().getData();
+        if (result.getResultCode() != Activity.RESULT_OK || to == null) {
+            call.resolve(new JSObject().put("saved", false));
+            return;
+        }
+        execute(() -> {
+            // "wt": a longer file chosen to be replaced leaves nothing behind.
+            try (InputStream in = new FileInputStream(new File(getContext().getCacheDir(), call.getString("name", ""))); OutputStream out = getContext().getContentResolver().openOutputStream(to, "wt")) {
+                if (out == null) throw new IOException("nowhere to write");
+                byte[] part = new byte[64 * 1024];
+                for (int n; (n = in.read(part)) > 0; ) out.write(part, 0, n);
+            } catch (IOException | RuntimeException e) {
+                Logger.error("PhoneTools", "The file can't be saved", e);
+                call.reject("The file couldn't be saved there.");
+                return;
+            }
+            call.resolve(new JSObject().put("saved", true));
+        });
     }
 
     /** Android's print window with the screen shown; "Save as PDF" is one of its printers. */

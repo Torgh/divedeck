@@ -2,7 +2,8 @@ import Dashboard from "@/app/page";
 import { EmptyState } from "@/components/EmptyState";
 import type { Key } from "@/lib/i18n";
 import { rich } from "@/lib/i18n/rich";
-import { useT } from "@/lib/i18n/useLang";
+import { formatDate, localTime } from "@/lib/format";
+import { useLang, useT } from "@/lib/i18n/useLang";
 import { type DiveRecord, effectiveDive } from "@/lib/record";
 import { SignInNotice } from "./notices";
 
@@ -11,6 +12,20 @@ function OnPhoneNotice({ count }: { count: number }) {
   const t = useT();
   if (!count) return null;
   return <div className="notice">{rich(t("phone.onlyHere", { n: count }), { a: (s) => <a href="#/file">{s}</a> })}</div>;
+}
+
+/** A log kept only on this phone, and no recent copy of it anywhere else. */
+function BackupNotice({ at, onSave }: { at: string | null; onSave: () => void }) {
+  const t = useT();
+  const lang = useLang();
+  return (
+    <div className="notice row">
+      <span>{at ? t("phone.backupOld", { date: formatDate(localTime(at), false, lang) }) : t("phone.backupNone")}</span>
+      <button type="button" className="button small" onClick={onSave}>
+        {t("phone.backupSave")}
+      </button>
+    </div>
+  );
 }
 
 /** What the dive computer doesn't record and a dive still misses (the labels of the missing parts). */
@@ -51,7 +66,7 @@ function FinishDive({ dive, seq, now }: { dive: DiveRecord; seq: number; now: Da
 }
 
 /** What only the phone has to say, then the web app's dashboard. `dives` oldest first. */
-export function Home({ dives, onPhone, signIn, onReconnect, reconnecting, now }: { dives: DiveRecord[]; onPhone: number; signIn: boolean; onReconnect?: () => void; reconnecting: boolean; now: Date }) {
+export function Home({ dives, onPhone, backup, signIn, onReconnect, reconnecting, now }: { dives: DiveRecord[]; onPhone: number; backup: { at: string | null; onSave: () => void } | null; signIn: boolean; onReconnect?: () => void; reconnecting: boolean; now: Date }) {
   const t = useT();
   const latest = dives[dives.length - 1];
   return (
@@ -61,6 +76,7 @@ export function Home({ dives, onPhone, signIn, onReconnect, reconnecting, now }:
       </div>
       {signIn && <SignInNotice onReconnect={onReconnect} reconnecting={reconnecting} />}
       <OnPhoneNotice count={onPhone} />
+      {backup && <BackupNotice {...backup} />}
       {latest ? (
         <FinishDive dive={latest} seq={dives.length} now={now} />
       ) : (

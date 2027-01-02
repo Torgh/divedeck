@@ -17,6 +17,8 @@ export function FileScreen({
   reconnecting,
   onImport,
   onSend,
+  backupAt,
+  onBackup,
   onExport,
   onForget,
   samples,
@@ -33,6 +35,9 @@ export function FileScreen({
   reconnecting: boolean;
   onImport: () => void;
   onSend: () => void;
+  /** When a backup was last saved as a file. */
+  backupAt: string | null;
+  onBackup: () => void;
   /** The log for other programs, through the share sheet. */
   onExport: (format: "csv" | "uddf") => void;
   onForget: () => void;
@@ -123,6 +128,23 @@ export function FileScreen({
               {driveState.sending ? t("phone.sending") : t(drive && driveState.alone ? "phone.copySave" : "phone.send")}
             </button>
           )}
+        </div>
+      </section>
+      <section className="card stack" aria-labelledby="backup-h">
+        <h2 id="backup-h" style={{ margin: 0 }}>
+          {t("phone.backupTitle")}
+        </h2>
+        <p className="secondary" style={{ margin: 0 }}>
+          {t("phone.backupHelp")}
+        </p>
+        <p style={{ margin: 0 }}>{backupAt ? t("phone.backupAt", { date: at(backupAt) }) : t("phone.backupNever")}</p>
+        <div className="row actions">
+          <button type="button" className="button" onClick={onBackup}>
+            {t("phone.backupSave")}
+          </button>
+          <button type="button" className="button" onClick={onImport}>
+            {t("phone.backupRestore")}
+          </button>
         </div>
       </section>
       {samples > 0 && (

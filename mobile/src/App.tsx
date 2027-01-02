@@ -14,19 +14,23 @@ import { exportName, logCsv, logUddf } from "@/lib/logExport";
 import { diveFileKind } from "@/lib/diveFile";
 import { SAMPLE_HASHES } from "@/lib/samples";
 import { loadSamples, samplesHere } from "./samples";
-import { isPhoneDives, phoneDivesFileName, phoneFile } from "@/lib/phoneDives";
+import { readCopy } from "@/lib/phoneCopy";
+import { backupDue, backupFileName, isPhoneDives, phoneDivesFileName, phoneFile, readPhoneChanges } from "@/lib/phoneDives";
+import { backupKeptAt, noteBackup } from "./backup";
 import { type OAuthClient, SignInFailed, type SignInProblem } from "@/lib/driveSignIn";
 import { canReconnect, canSignIn, connectDrive, disconnectDrive, downloadPhoneFile, driveAccount, DriveSignInError, findPhoneCopy, findPhoneFile, forgetPhoneId, isOwnDrive, loadDrive, OtherCopyError, reconnectDrive, uploadFromPhone } from "./drive";
 import { DriveLive, useDriveState } from "./driveState";
 import { api } from "@/components/useLive";
 import { tripDeckPlan } from "@/lib/tripDeckFile";
-import { addPhoneFile, forgetPhoneLog, loadPhoneLog, packLog, removePhoneFiles, sendingFailed, startAlone, takeCopy, takeExport, usePhoneLog } from "./log";
+import { addPhoneFile, backupLog, forgetPhoneLog, loadPhoneLog, packLog, recoverLog, removePhoneFiles, sendingFailed, startAlone, takeCopy, takeExport, useLogDamage, usePhoneLog } from "./log";
+import { rawFiles } from "./storage";
 import { ScreenError } from "./ScreenError";
 import { Home } from "./screens/home";
+import { Damaged } from "./screens/damaged";
 import { Welcome } from "./screens/welcome";
 import { useNotices } from "./notices";
 import { shareFile } from "./share";
-import { onSharedFile } from "./tools";
+import { onSharedFile, saveFile } from "./tools";
 import { PULL_PX, useBackButton, useBoatMode, useInScreenLinks, useKeepPlace, usePhoneUnits, usePullToRefresh, useScrollToPlace, useSystemBars } from "./shell";
 import { go, useHashPath } from "./useHashPath";
 
@@ -94,6 +98,8 @@ const toastMs = (text: string) => Math.min(12_000, Math.max(3500, text.length * 
 export function App() {
   // undefined while the stored log is read, null when nothing is imported yet.
   const log = usePhoneLog();
+  // What is stored can't be read: nothing else until the diver says what to do.
+  const damage = useLogDamage();
   const [notice, setNoticeRaw] = useState<{ text: string; tone: Tone } | null>(null);
   const setNotice = (text: string | null, tone: Tone = "info") => setNoticeRaw(text === null ? null : { text, tone });
   // The Drive build: the last check, whether it worked, a sign-in Google turned down, and the last send.
@@ -111,6 +117,7 @@ export function App() {
   // A CSV log waiting for a yes, over the screen it was chosen on; leaving that screen lets it go.
   const [csv, setCsv] = useState<{ file: File; on: string } | null>(null);
   const [units, setUnits] = usePhoneUnits();
+  const [backupAt, setBackupAt] = useState(backupKeptAt);
   const [boat, setBoat] = useBoatMode();
   const t = useT();
   const lang = useLang();
@@ -149,7 +156,6 @@ export function App() {
 
   /** Takes a newer export from the PC; what was changed on the phone and isn't in it stays. */
   async function takeNewer(json: unknown) {
-    if (isPhoneDives(json)) throw new Error(t("phone.forPc"));
     const next = readExport(json);
     await takeExport(next);
     return next;
@@ -320,7 +326,9 @@ export function App() {
       else if (window.confirm(t("phone.importShared", { name: file.name }))) void importFile(file);
     };
   });
-  useEffect(() => (loaded ? onSharedFile((file) => sharedRef.current(file)) : undefined), [loaded]);
+  // Also when the stored log can't be read: that is when a backup is opened.
+  const ready = loaded || !!damage;
+  useEffect(() => (ready ? onSharedFile((file) => sharedRef.current(file)) : undefined), [ready]);
 
   // Pull to refresh (the Drive build, with a log): how far the screen is pulled down.
   const pull = usePullToRefresh(!!drive && !!log, () => void syncRef.current(false));
@@ -330,8 +338,10 @@ export function App() {
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
       const text = new TextDecoder().decode(bytes);
+      if (damage) return await recover(JSON.parse(text));
       if (text.trimStart().startsWith("{")) {
         const json: unknown = JSON.parse(text);
+        if (isPhoneDives(json)) return await restoreBackup(json);
         const sent = tripDeckPlan(json);
         if (sent) {
           if (!log) await startAlone();
@@ -364,6 +374,57 @@ export function App() {
       go(fresh.length === 1 ? `/dives/${fresh[0].id}#went` : "/dives");
     } catch (e) {
       setNotice(e instanceof SyntaxError ? t("phone.badJson") : errorText((e as Error).message, lang), "warn");
+    }
+  }
+
+  /** A backup saved on a phone, or the file one sent to the PC: the whole log on an empty phone, else added to the log here. */
+  async function restoreBackup(json: unknown) {
+    const copy = readCopy(json);
+    if (!log && copy.partial) return setNotice(t("phone.backupPartial"), "warn");
+    if (log && !window.confirm(t("phone.backupJoin"))) return;
+    await takeCopy(json);
+    if (!log) backupFrom(json);
+    setNotice(t(log ? "phone.backupJoined" : "phone.backupRestored"), "ok");
+    go("/");
+  }
+
+  /** What was just read back is a backup there is. */
+  function backupFrom(json: unknown) {
+    const { sentAt } = readPhoneChanges(json);
+    if (!sentAt) return;
+    noteBackup(sentAt);
+    setBackupAt(sentAt);
+  }
+
+  /** Goes on after the stored log couldn't be read, with a file when the diver has one. */
+  async function recover(json?: unknown) {
+    await recoverLog(json);
+    if (isPhoneDives(json)) backupFrom(json);
+    setNotice(t(json === undefined ? "phone.damagedOpened" : "phone.backupRestored"), "ok");
+    go("/");
+  }
+
+  async function saveBackup() {
+    const at = new Date().toISOString();
+    try {
+      if (!(await saveFile(backupFileName(at), await backupLog(at)))) return;
+      noteBackup(at);
+      setBackupAt(at);
+      setNotice(t("phone.backupSaved"), "ok");
+    } catch (e) {
+      console.warn("Backup:", e);
+      setNotice(t("phone.backupFailed"), "warn");
+    }
+  }
+
+  /** The files as they are, for someone to look into. */
+  async function saveDamaged() {
+    try {
+      const files = { format: "divedeck/damaged-log", reason: damage?.reason, files: await rawFiles() };
+      if (await saveFile(`DiveDeck damaged ${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(files))) setNotice(t("phone.damagedSaved"), "ok");
+    } catch (e) {
+      console.warn("Damaged log:", e);
+      setNotice(t("phone.backupFailed"), "warn");
     }
   }
 
@@ -453,12 +514,14 @@ export function App() {
     if (waiting && !window.confirm(t("phone.confirmForget", { n: waiting }))) return;
     if (!waiting && !window.confirm(drive ? t("phone.confirmRemoveDrive") : t("phone.confirmRemove"))) return;
     await forgetPhoneLog();
+    noteBackup(null);
+    setBackupAt(null);
     forgetSeen();
     forgetPhoneId();
     go("/");
   }
 
-  if (log === undefined || connected === undefined) return <div className="splash" />;
+  if ((log === undefined && !damage) || connected === undefined) return <div className="splash" />;
   const pickFile = () => fileInput.current?.click();
   const current = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   // On a tab's own screen (not a dive or a trip in it) the bar names the tab.
@@ -468,7 +531,18 @@ export function App() {
   let screen: React.ReactNode;
   const fromDrive = drive ? () => void syncRef.current(false) : undefined;
   const onReconnect = canReconnect() ? () => void reconnect() : undefined;
-  if (path === "/drive")
+  if (damage)
+    screen = (
+      <Damaged
+        reason={errorText(damage.reason, lang)}
+        onRestore={pickFile}
+        onSave={() => void saveDamaged()}
+        onGoOn={() => {
+          if (window.confirm(t("phone.damagedConfirm"))) recover().catch((e: Error) => setNotice(e.message, "warn"));
+        }}
+      />
+    );
+  else if (path === "/drive")
     screen = (
       <>
         {!log && (
@@ -520,6 +594,8 @@ export function App() {
         reconnecting={waitingGoogle}
         onImport={pickFile}
         onSend={() => void sendToPc()}
+        backupAt={backupAt}
+        onBackup={() => void saveBackup()}
         onExport={(format) => void exportLog(format)}
         onForget={forget}
         samples={samplesHere(log)}
@@ -527,7 +603,7 @@ export function App() {
       />
     );
   else if (path !== "/") screen = <NotFound />;
-  else screen = <Home dives={log.content.dives} onPhone={log.phoneOnly.size} signIn={!!drive && !!driveState.signIn} onReconnect={onReconnect} reconnecting={waitingGoogle} now={now} />;
+  else screen = <Home dives={log.content.dives} onPhone={drive || log.pc.exportedAt ? log.phoneOnly.size : 0} backup={!drive && !log.pc.exportedAt && backupDue(log.lastChange, backupAt, now) ? { at: backupAt, onSave: () => void saveBackup() } : null} signIn={!!drive && !!driveState.signIn} onReconnect={onReconnect} reconnecting={waitingGoogle} now={now} />;
 
   if (csv?.on === address)
     screen = (

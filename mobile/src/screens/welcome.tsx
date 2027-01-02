@@ -66,6 +66,9 @@ export function Welcome({ onReconnect, reconnecting, onImport, onByHand, onSampl
           <button type="button" className="link-button" onClick={onByHand}>
             {t("phone.addByHand")}
           </button>
+          <button type="button" className="link-button" onClick={onImport}>
+            {t("phone.backupRestore")}
+          </button>
           {/* Not on a Drive phone: what is loaded there goes to the diver's own log on the PC. */}
           {!drive && (
             <button type="button" className="link-button" onClick={onSamples}>

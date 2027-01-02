@@ -64,3 +64,52 @@ test("a trip's dives come from TripDeck's phone app and go back", async ({ page 
   const back = JSON.parse(await readFile(await (await download).path(), "utf8"));
   expect(back).toMatchObject({ format: "divedeck/trip", version: 1, id: "trip-1", trip: { own: false, dives: [{ itemId: "d" }] } });
 });
+
+test("a backup brings the log back on another phone", async ({ page, browser }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Add a dive by hand" }).click();
+  await addByHand(page, { start: "2026-06-14T10:30", depth: "18", minutes: "45", site: "Test Reef" });
+  await page.goto("/#/");
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save a backup" }).click();
+  const file = await (await download).path();
+  await expect(page.getByText("Backup saved.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save a backup" })).toHaveCount(0);
+
+  const other = await (await browser.newContext()).newPage();
+  await other.goto(page.url());
+  const chooser = other.waitForEvent("filechooser");
+  await other.getByRole("button", { name: "Restore from a backup" }).click();
+  await (await chooser).setFiles({ name: "DiveDeck backup.divedeck.json", mimeType: "application/json", buffer: await readFile(file) });
+  await expect(other.getByText("Your log is back.")).toBeVisible();
+  await expect(other.getByRole("button", { name: "Save a backup" })).toHaveCount(0);
+  await other.goto("/#/dives");
+  await expect(other.locator(".dive-row", { hasText: "Test Reef" })).toBeVisible();
+  await other.context().close();
+});
+
+test("a log that can't be read isn't shown as an empty phone", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Add a dive by hand" }).click();
+  await addByHand(page, { start: "2026-06-14T10:30", depth: "18", minutes: "45", site: "Test Reef" });
+  await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((done) => {
+      const open = indexedDB.open("Disc");
+      open.onsuccess = () => done(open.result);
+    });
+    const store = db.transaction("FileStorage", "readwrite").objectStore("FileStorage");
+    await new Promise<void>((done) => {
+      const get = store.get("/DATA/log.divedeck.json");
+      get.onsuccess = () => (store.put({ ...get.result, content: '{"cut' }).onsuccess = () => done());
+    });
+    db.close();
+  });
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "Your log can't be read" })).toBeVisible();
+  expect(await overflow(page), "the notice").toBeLessThanOrEqual(0);
+  page.once("dialog", (d) => void d.accept());
+  await page.getByRole("button", { name: "Go on without the damaged part" }).click();
+  await expect(page.getByText("This is what could be read.")).toBeVisible();
+  await page.goto("/#/dives");
+  await expect(page.locator(".dive-row", { hasText: "Test Reef" })).toBeVisible();
+});

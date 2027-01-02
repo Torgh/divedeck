@@ -203,6 +203,92 @@ describe("a copy of the whole log", () => {
   });
 });
 
+describe("a stored file that can't be read", () => {
+  const [LOG, FILES, STATE] = ["DATA/log.divedeck.json", "DATA/phone-dives.json", "DATA/phone-changes.json"];
+  const [first, second] = SPRING.records;
+
+  it("is never taken for an empty phone, and nothing is written over it", async () => {
+    const app = await start();
+    await app.startAlone();
+    await app.addPhoneFile(SPRING.file);
+    for (const name of [LOG, FILES, STATE]) {
+      const good = disk.files.get(name)!;
+      disk.files.set(name, good.slice(0, good.length / 2));
+      const before = new Map(disk.files);
+      const broken = await start();
+      expect(broken.currentLog()).toBeUndefined();
+      expect(broken.currentDamage()?.files).toEqual([name.replace("DATA/", "")]);
+      expect(disk.files).toEqual(before);
+      disk.files.set(name, good);
+    }
+    expect((await start()).currentLog()!.content.dives).toHaveLength(SPRING.records.length);
+  });
+
+  it("is set aside when the diver goes on, and the rest opens", async () => {
+    const app = await start();
+    await app.startAlone();
+    await app.addPhoneFile(SPRING.file);
+    disk.files.set(LOG, "{");
+    let after = await start();
+    await after.recoverLog();
+    expect(after.currentDamage()).toBeNull();
+    expect(after.currentLog()!.content.dives).toHaveLength(SPRING.records.length);
+    expect(disk.files.get("DATA/damaged-log.divedeck.json")).toBe("{");
+    after = await start();
+    expect(after.currentLog()!.content.dives).toHaveLength(SPRING.records.length);
+    await after.forgetPhoneLog();
+    expect([...disk.files.keys()]).toEqual([]);
+  });
+
+  it("gets the PC's log back from its export, with the changes made here", async () => {
+    const app = await start();
+    await app.takeExport(exported(at(2)));
+    await app.ask(`/api/dives/${first.id}`, "PATCH", { buddy: "Ana" });
+    disk.files.set(LOG, "");
+    let after = await start();
+    await expect(after.recoverLog({ format: "other" })).rejects.toThrow();
+    expect(after.currentDamage()).not.toBeNull();
+    await after.recoverLog(exported(at(3)));
+    after = await start();
+    expect(after.buddy(first.id)).toBe("Ana");
+    expect(after.currentLog()).toMatchObject({ changes: 1, unsent: true });
+  });
+
+  it("gets everything back from a backup", async () => {
+    const app = await start();
+    await app.takeExport(exported(at(2)));
+    await app.ask(`/api/dives/${first.id}`, "PATCH", { buddy: "Ana" });
+    const backup = JSON.parse(await app.backupLog(at(3)));
+    await app.ask(`/api/dives/${second.id}`, "PATCH", { buddy: "Bo" });
+    disk.files.set(LOG, "oops");
+    let after = await start();
+    await after.recoverLog(backup);
+    after = await start();
+    expect([after.buddy(first.id), after.buddy(second.id)]).toEqual(["Ana", "Bo"]);
+  });
+});
+
+describe("a backup", () => {
+  it("leaves what waits for the PC waiting", async () => {
+    const app = await start();
+    await app.startAlone();
+    expect(app.currentLog()!.lastChange).toBe("");
+    await app.addPhoneFile(SUMMER.file);
+    await app.backupLog(at(3));
+    expect(app.currentLog()!.unsent).toBe(true);
+  });
+
+  it("is asked for when something came since the last one, two weeks on", async () => {
+    const { backupDue } = await import("@/lib/phoneDives");
+    const now = new Date("2026-12-20T10:00:00Z");
+    expect(backupDue("", null, now)).toBe(false);
+    expect(backupDue("2026-12-19T10:00:00Z", null, now)).toBe(true);
+    expect(backupDue("2026-12-19T10:00:00Z", "2026-12-15T10:00:00Z", now)).toBe(false);
+    expect(backupDue("2026-12-19T10:00:00Z", "2026-12-01T10:00:00Z", now)).toBe(true);
+    expect(backupDue("2026-11-30T10:00:00Z", "2026-12-01T10:00:00Z", now)).toBe(false);
+  });
+});
+
 describe("the files on the phone", () => {
   const LOG = "DATA/log.divedeck.json";
 
@@ -234,7 +320,7 @@ describe("the files on the phone", () => {
     vi.stubGlobal("fetch", async (url: string) => new Response(disk.files.get(url.replace("https://localhost/", ""))));
     try {
       expect((await readJson("large.json")) === text).toBe(true);
-      await expect(readJson("missing.json")).rejects.toThrow("does not exist");
+      expect(await readJson("missing.json")).toBeUndefined();
     } finally {
       vi.unstubAllGlobals();
     }
