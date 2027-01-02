@@ -71,6 +71,35 @@ export function placeLabels(points: [number, number][], names: string[], width =
 
 const NONE: string[] = [];
 
+/** The longest round distance (1, 2 or 5 × 10ⁿ metres) that takes at most `max` map pixels at this latitude. */
+export function scaleBar(lat: number, z: number, max = 110): { metres: number; px: number } {
+  const perPx = (40_075_017 * Math.cos((lat * Math.PI) / 180)) / (TILE * 2 ** z);
+  const ten = 10 ** Math.floor(Math.log10(max * perPx));
+  const metres = ten * ([5, 2].find((k) => k * ten <= max * perPx) ?? 1);
+  return { metres, px: metres / perPx };
+}
+
+/** Until a map is there: a grid and a scale, so the pins still say how far apart the sites are. */
+function Grid({ w, h, lat, z }: { w: number; h: number; lat: number; z: number }) {
+  const { metres, px } = scaleBar(lat, z);
+  const across = Array.from({ length: Math.ceil(w / px) }, (_, i) => i * px);
+  const down = Array.from({ length: Math.ceil(h / px) }, (_, i) => i * px);
+  return (
+    <g className="site-grid">
+      {across.map((x) => (
+        <line key={`x${x}`} x1={x} x2={x} y1={0} y2={h} />
+      ))}
+      {down.map((y) => (
+        <line key={`y${y}`} x1={0} x2={w} y1={y} y2={y} />
+      ))}
+      <path d={`M12 ${h - 18}v6h${px}v-6`} />
+      <text x={18} y={h - 18}>
+        {metres < 1000 ? `${metres} m` : `${metres / 1000} km`}
+      </text>
+    </g>
+  );
+}
+
 export function SiteMap({ pins, label, small }: { pins: MapPin[]; label: string; small?: boolean }) {
   const box = useRef<HTMLElement>(null);
   const [w, setW] = useState<number | null>(null);
@@ -116,6 +145,7 @@ function Drawing({ pins, label, width: w, measured }: { pins: MapPin[]; label: s
   return (
     <>
       <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label}>
+        {!tiles.some((x) => pictures[x.href]) && <Grid w={w} h={h} lat={pins[0].lat} z={z} />}
         <g className="site-tiles">
           {tiles.map((x) => pictures[x.href] && <image key={`${x.x},${x.y}`} href={pictures[x.href]!} x={x.x} y={x.y} width={TILE} height={TILE} />)}
         </g>

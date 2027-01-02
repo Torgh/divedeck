@@ -1271,6 +1271,8 @@ export const es: Messages = {
   mySites: {
     mapTitle: "Mapa de tus puntos de buceo",
     noPosition: "Aún no están en el mapa: {names}. Pide a tu compañero que busque dónde están.",
+    noPositionHere: "Aún no están en el mapa: {names}.",
+    older: plural({ one: "{n} inmersión anterior", other: "{n} inmersiones anteriores" }),
     life: "Visto aquí",
     wouldReturn: "volver: {yes} sí, {no} no",
     title: "Puntos de inmersión",
@@ -1668,6 +1670,14 @@ export const es: Messages = {
     clear: "Borrar",
   },
   ask: {
+    ideas: "Ideas para una pregunta",
+    aboutLog: "Pregunta por tu bitácora",
+    aboutDive: "Pregunta por una inmersión",
+    aboutDiveHelp: "Abre una inmersión: «Preguntar a Claude» envía desde allí también el perfil y las observaciones.",
+    noDives: "Cuando haya una inmersión en tu bitácora, podrás preguntar a Claude por ella aquí.",
+    ideaGas: "¿Cómo puedo gastar menos gas?",
+    ideaAscent: "¿Qué tal son mis ascensos?",
+    ideaNext: "¿Qué practico en mi próxima inmersión?",
     title: "Preguntar a Claude",
     intro: "Tu pregunta y los datos van como texto a la aplicación Claude, que responde allí. No tiene acceso a tu bitácora, así que nada vuelve aquí por sí solo.",
     question: "Tu pregunta",
@@ -1694,6 +1704,12 @@ export const es: Messages = {
     getIt: "Ver novedades y descargar",
   },
   phone: {
+    startHere: "Empieza en este móvil",
+    withPc: "¿DiveDeck en un PC?",
+    toBackUp: "haz una copia",
+    removeHelpHere: "Quita la bitácora de este móvil. No está en un PC ni en Google Drive: guarda antes una copia.",
+    confirmForgetHere: "¿Quitar la bitácora de este móvil? No está en un PC ni en Google Drive. Sin una copia de seguridad, tus inmersiones no se pueden recuperar.",
+    noDebriefHere: "Para un análisis más completo, pregunta a Claude aquí abajo.",
     importHelp: "Archivos de la app de tu ordenador de buceo (Shearwater Cloud, Garmin Dive, Suunto, Subsurface…), una tabla .csv, el archivo de DiveDeck del PC o una copia de seguridad. Puedes elegir varios archivos del ordenador de buceo a la vez.",
     pcTitle: "DiveDeck en el PC",
     oneByOne: "Elige estos de uno en uno: {files}",
@@ -1763,7 +1779,7 @@ export const es: Messages = {
     exported: "exportado el {date}",
     how: "DiveDeck en el PC mantiene al día <b>DiveDeck.divedeck.json</b> en su carpeta (Google Drive: Mi unidad › DiveDeck › phone; OneDrive: DiveDeck › phone). Ábrelo aquí desde la app de Drive u OneDrive; tras nuevas inmersiones, vuelve a abrirlo.",
     welcome: "Tus inmersiones, sin conexión",
-    welcomeText: "Tu bitácora, análisis y preparación de viajes de DiveDeck en el PC, también en el barco.",
+    welcomeText: "Tu bitácora de buceo, su análisis y tus viajes, también en el barco.",
     importFile: "Importar tu archivo de DiveDeck",
     onlyHere: plural({
       one: "{n} inmersión solo está en este móvil. <a>Envíala al PC</a> para conservarla y recibir el análisis de tu compañero.",
@@ -1845,6 +1861,7 @@ export const es: Messages = {
   },
   debrief: {
     intro: "_Escrito solo a partir de los números, sin IA. El resumen de tu compañero lo sustituye cuando llega del PC._",
+    introHere: "_Escrito solo a partir de los números, sin IA._",
     wentWell: "Lo que salió bien",
     toWorkOn: "Para mejorar",
     nextDive: "Para la próxima inmersión",

@@ -197,7 +197,7 @@ export function TripSites({ trip, shop, sites, notes, edit }: { trip: string; sh
       {waiting.length > 0 && (
         <div className="notice">
           {waiting.length === 1 ? t("sites.waitingOne", { name: waiting[0].name }) : t("sites.waiting", { n: waiting.length })}
-          {edit && scout ? <>: {scout}</> : ` ${t("sites.onPc")}`}
+          {edit && scout ? <>: {scout}</> : onPhone()?.hasPc() === false ? "." : ` ${t("sites.onPc")}`}
         </div>
       )}
 

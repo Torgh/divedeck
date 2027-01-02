@@ -41,6 +41,13 @@ export async function loadTile(url: string, now = Date.now()): Promise<Blob | nu
 
 /** The tiles as addresses to draw: undefined while one loads, null when it can't be had. */
 export function useTiles(urls: string[]): Record<string, string | null> {
+  // Back online: what couldn't be had is asked for again.
+  const [online, setOnline] = useState(0);
+  useEffect(() => {
+    const again = () => setOnline((n) => n + 1);
+    window.addEventListener("online", again);
+    return () => window.removeEventListener("online", again);
+  }, []);
   const [tiles, setTiles] = useState<Record<string, string | null>>({});
   const wanted = urls.join(" ");
   useEffect(() => {
@@ -57,6 +64,6 @@ export function useTiles(urls: string[]): Record<string, string | null> {
       alive = false;
       for (const src of made) URL.revokeObjectURL(src);
     };
-  }, [wanted]);
+  }, [wanted, online]);
   return tiles;
 }

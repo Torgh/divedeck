@@ -193,7 +193,7 @@ export default function SettingsPage() {
         <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0, gap: "0.4rem" }}>
           <legend className="muted">{t("settings.howRun")}</legend>
           {settings.providers.map((p) => (
-            <label key={p.id} className="row" style={{ gap: "0.5rem" }}>
+            <label key={p.id} className="choice">
               <input type="radio" name="provider" checked={p.id === settings.provider} onChange={() => choose(p.id)} />
               <span>
                 {p.name}

@@ -16,13 +16,13 @@ export function UnitsPicker() {
       <h2>{t("settings.units")}</h2>
       <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0, gap: "0.4rem" }}>
         <legend className="muted">{t("settings.unitsHow")}</legend>
-        <label className="row" style={{ gap: "0.5rem" }}>
+        <label className="choice">
           <input type="radio" name="units" checked={system === "metric"} onChange={() => choose("metric")} />
-          {t("settings.metric")}
+          <span>{t("settings.metric")}</span>
         </label>
-        <label className="row" style={{ gap: "0.5rem" }}>
+        <label className="choice">
           <input type="radio" name="units" checked={system === "imperial"} onChange={() => choose("imperial")} />
-          {t("settings.imperial")}
+          <span>{t("settings.imperial")}</span>
         </label>
       </fieldset>
       <p className="muted" style={{ margin: 0 }}>

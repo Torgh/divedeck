@@ -47,6 +47,8 @@ export function subscribeLog(onChange: () => void): () => void {
 }
 
 export const currentLog = () => view;
+/** Whether a file from a DiveDeck on a PC is part of this log; one started on the phone has none. */
+export const hasPc = () => !!view?.pc.exportedAt;
 export const usePhoneLog = () => useSyncExternalStore(subscribeLog, currentLog);
 
 export function phoneBackend(): PhoneLog {

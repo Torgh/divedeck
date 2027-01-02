@@ -50,6 +50,64 @@ export function FileScreen({
   const lang = useLang();
   const waiting = onPhone > 0 || changes > 0;
   const at = (iso: string) => formatDate(localTime(iso), true, lang);
+  // No PC and no Google Drive has this log.
+  const onlyHere = !drive && !log.exportedAt;
+  const driveLink = (
+    <a className="button" href="#/drive">
+      {t("storage.connect")}
+    </a>
+  );
+  const pcPart = (
+    <>
+      {(log.exportedAt || onlyHere) && (
+        <p style={{ margin: 0 }}>
+          {!log.exportedAt ? t("phone.startedHere") : rich(
+            t("phone.exportedOn", {
+              date: at(log.exportedAt),
+              dives: t("log.count", { n: log.dives.length }),
+              trips: t("phone.trips", { n: log.trips.length }),
+              units: t(log.units === "imperial" ? "phone.unitsImperial" : "phone.unitsMetric"),
+            }),
+            { b: (s) => <strong>{s}</strong> },
+          )}
+        </p>
+      )}
+      {drive ? (
+        <>
+          <p className="secondary" style={{ margin: 0 }}>
+            {rich(t(driveState.alone ? "phone.driveAlone" : "phone.driveYours", { account: drive }), { b: (s) => <strong>{s}</strong> })}
+          </p>
+          {driveState.checkedAt && (
+            <p className="secondary" style={{ margin: 0 }}>
+              {driveState.ok ? t("phone.lastCheckOk", { date: at(driveState.checkedAt) }) : t("phone.lastCheckFailed", { date: at(driveState.checkedAt) })}
+            </p>
+          )}
+        </>
+      ) : (
+        <p className="secondary" style={{ margin: 0 }}>
+          {log.exportedAt ? t("phone.asThen") : null} <How />
+        </p>
+      )}
+      {!!log.exportedAt && onPhone > 0 && <p style={{ margin: 0 }}>{rich(t("phone.onlyOnPhone", { n: onPhone }), { b: (s) => <strong>{s}</strong> })}</p>}
+      {!!log.exportedAt && changes > 0 && <p style={{ margin: 0 }}>{rich(t("phone.changesOnPhone", { n: changes }), { b: (s) => <strong>{s}</strong> })}</p>}
+      {drive && waiting && !driveState.sending && driveState.sentAt && <p className="secondary" style={{ margin: 0 }}>{t("phone.sentAt", { date: at(driveState.sentAt) })}</p>}
+      <div className="row actions">
+        {waiting && (
+          <button type="button" className="button" onClick={onSend} disabled={driveState.sending}>
+            {driveState.sending ? t("phone.sending") : t(drive && driveState.alone ? "phone.copySave" : "phone.send")}
+          </button>
+        )}
+        {onDrive && (
+          <button type="button" className="button" onClick={onDrive} disabled={driveState.syncing}>
+            {driveState.syncing ? t("phone.checking") : t("phone.fromDrive")}
+          </button>
+        )}
+        {!drive && !onlyHere && driveLink}
+        {/* Also before Google turns it down; the notice above has its own. */}
+        {onReconnect && !driveState.signIn && <ReconnectButton onReconnect={onReconnect} reconnecting={reconnecting} />}
+      </div>
+    </>
+  );
   return (
     <div className="stack" style={{ gap: "1.25rem" }}>
       <div className="page-head">
@@ -78,60 +136,14 @@ export function FileScreen({
           </button>
         </div>
       </section>
-      <section className="card stack" aria-labelledby="pc-h">
-        <h2 id="pc-h" style={{ margin: 0 }}>
-          {t("phone.pcTitle")}
-        </h2>
-        <p style={{ margin: 0 }}>
-          {!log.exportedAt ? t("phone.startedHere") : rich(
-            t("phone.exportedOn", {
-              date: at(log.exportedAt),
-              dives: t("log.count", { n: log.dives.length }),
-              trips: t("phone.trips", { n: log.trips.length }),
-              units: t(log.units === "imperial" ? "phone.unitsImperial" : "phone.unitsMetric"),
-            }),
-            { b: (s) => <strong>{s}</strong> },
-          )}
-        </p>
-        {drive ? (
-          <>
-            <p className="secondary" style={{ margin: 0 }}>
-              {rich(t(driveState.alone ? "phone.driveAlone" : "phone.driveYours", { account: drive }), { b: (s) => <strong>{s}</strong> })}
-            </p>
-            {driveState.checkedAt && (
-              <p className="secondary" style={{ margin: 0 }}>
-                {driveState.ok ? t("phone.lastCheckOk", { date: at(driveState.checkedAt) }) : t("phone.lastCheckFailed", { date: at(driveState.checkedAt) })}
-              </p>
-            )}
-          </>
-        ) : (
-          <p className="secondary" style={{ margin: 0 }}>
-            {log.exportedAt ? t("phone.asThen") : null} <How />
-          </p>
-        )}
-        {onPhone > 0 && <p style={{ margin: 0 }}>{rich(t("phone.onlyOnPhone", { n: onPhone }), { b: (s) => <strong>{s}</strong> })}</p>}
-        {changes > 0 && <p style={{ margin: 0 }}>{rich(t("phone.changesOnPhone", { n: changes }), { b: (s) => <strong>{s}</strong> })}</p>}
-        {drive && waiting && !driveState.sending && driveState.sentAt && <p className="secondary" style={{ margin: 0 }}>{t("phone.sentAt", { date: at(driveState.sentAt) })}</p>}
-        <div className="row actions">
-          {waiting && (
-            <button type="button" className="button" onClick={onSend} disabled={driveState.sending}>
-              {driveState.sending ? t("phone.sending") : t(drive && driveState.alone ? "phone.copySave" : "phone.send")}
-            </button>
-          )}
-          {onDrive && (
-            <button type="button" className="button" onClick={onDrive} disabled={driveState.syncing}>
-              {driveState.syncing ? t("phone.checking") : t("phone.fromDrive")}
-            </button>
-          )}
-          {!drive && (
-            <a className="button" href="#/drive">
-              {t("storage.connect")}
-            </a>
-          )}
-          {/* Also before Google turns it down; the notice above has its own. */}
-          {onReconnect && !driveState.signIn && <ReconnectButton onReconnect={onReconnect} reconnecting={reconnecting} />}
-        </div>
-      </section>
+      {!onlyHere && (
+        <section className="card stack" aria-labelledby="pc-h">
+          <h2 id="pc-h" style={{ margin: 0 }}>
+            {t(log.exportedAt ? "phone.pcTitle" : "phone.driveShort")}
+          </h2>
+          {pcPart}
+        </section>
+      )}
       <section className="card stack" aria-labelledby="backup-h">
         <h2 id="backup-h" style={{ margin: 0 }}>
           {t("phone.backupTitle")}
@@ -147,8 +159,19 @@ export function FileScreen({
           <button type="button" className="button" onClick={onImport}>
             {t("phone.backupRestore")}
           </button>
+          {/* A copy that keeps itself up to date. */}
+          {onlyHere && driveLink}
         </div>
       </section>
+      {/* A phone on its own: there if a PC ever comes, out of the way until then. */}
+      {onlyHere && (
+        <details className="card fold-card">
+          <summary>
+            <h2>{t("phone.withPc")}</h2>
+          </summary>
+          <div className="stack">{pcPart}</div>
+        </details>
+      )}
       {samples > 0 && (
         <section className="card stack">
           <p style={{ margin: 0 }}>{t("import.samplesInLog", { n: samples })}</p>
@@ -180,7 +203,7 @@ export function FileScreen({
           {t("phone.remove")}
         </h2>
         <p className="muted" style={{ margin: 0 }}>
-          {drive ? t("phone.removeHelpDrive") : t("phone.removeHelp")}
+          {t(drive ? "phone.removeHelpDrive" : onlyHere ? "phone.removeHelpHere" : "phone.removeHelp")}
         </p>
         <div className="row">
           <button type="button" className="button danger" onClick={onForget}>

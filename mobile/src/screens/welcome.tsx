@@ -18,7 +18,7 @@ export function Welcome({ onReconnect, reconnecting, onImport, onByHand, onSampl
         <img src="./icon.svg" alt="" width={56} height={56} />
         <h1>{t("phone.welcome")}</h1>
         <p className="secondary" style={{ margin: 0 }}>
-          {t("phone.welcomeText")} {drive ? t("phone.welcomeDrive") : <How />}
+          {t("phone.welcomeText")} {drive && t("phone.welcomeDrive")}
         </p>
       </div>
       {drive?.signIn && <SignInNotice onReconnect={onReconnect} reconnecting={reconnecting} />}
@@ -34,8 +34,37 @@ export function Welcome({ onReconnect, reconnecting, onImport, onByHand, onSampl
           <span>{t("phone.welcomeOffline")}</span>
         </div>
       )}
-      {/* One main button: Drive where it is connected, else the PC's file. */}
-      <div className="stack actions-stack">
+      {/* Without Drive the phone's own start comes first: the PC isn't needed for anything here. */}
+      {!drive && (
+        <section className="stack actions-stack" aria-labelledby="start-h">
+          <h2 id="start-h">{t("phone.startHere")}</h2>
+          <button type="button" className="button primary" onClick={onImport}>
+            {t("phone.importUddf")}
+          </button>
+          <button type="button" className="button" onClick={onByHand}>
+            {t("phone.addByHand")}
+          </button>
+          <div className="row more-starts">
+            <button type="button" className="link-button" onClick={onImport}>
+              {t("phone.backupRestore")}
+            </button>
+            {/* Not on a Drive phone: what is loaded there goes to the diver's own log on the PC. */}
+            <button type="button" className="link-button" onClick={onSamples}>
+              {t("start.samples")}
+            </button>
+          </div>
+        </section>
+      )}
+      {/* The log that already is somewhere: from Drive where it is connected, else the PC's file. */}
+      <section className="stack actions-stack" aria-labelledby={drive ? undefined : "pc-h"}>
+        {!drive && (
+          <>
+            <h2 id="pc-h">{t("phone.withPc")}</h2>
+            <p className="secondary">
+              <How />
+            </p>
+          </>
+        )}
         {copyAt && (
           <button type="button" className="button primary" onClick={onRestore}>
             {t("phone.copyRestore", { date: formatDate(localTime(copyAt), true, lang) })}
@@ -47,7 +76,7 @@ export function Welcome({ onReconnect, reconnecting, onImport, onByHand, onSampl
           </button>
         )}
         {/* Also while Drive is asked: the file can always be opened by hand. */}
-        <button type="button" className={`button ${onDrive && !waiting ? "" : "primary"}`} onClick={onImport}>
+        <button type="button" className={`button ${drive && waiting ? "primary" : ""}`} onClick={onImport}>
           {t("phone.importFile")}
         </button>
         {!drive && (
@@ -55,28 +84,24 @@ export function Welcome({ onReconnect, reconnecting, onImport, onByHand, onSampl
             {t("storage.connect")}
           </a>
         )}
-      </div>
+      </section>
       {/* The PC isn't needed to start: a dive computer's file, or a dive typed in. */}
-      <div className="stack without-pc">
-        <span className="secondary">{t("phone.withoutPc")}</span>
-        <div className="row">
-          <button type="button" className="link-button" onClick={onImport}>
-            {t("phone.importUddf")}
-          </button>
-          <button type="button" className="link-button" onClick={onByHand}>
-            {t("phone.addByHand")}
-          </button>
-          <button type="button" className="link-button" onClick={onImport}>
-            {t("phone.backupRestore")}
-          </button>
-          {/* Not on a Drive phone: what is loaded there goes to the diver's own log on the PC. */}
-          {!drive && (
-            <button type="button" className="link-button" onClick={onSamples}>
-              {t("start.samples")}
+      {drive && (
+        <div className="stack without-pc">
+          <span className="secondary">{t("phone.withoutPc")}</span>
+          <div className="row">
+            <button type="button" className="link-button" onClick={onImport}>
+              {t("phone.importUddf")}
             </button>
-          )}
+            <button type="button" className="link-button" onClick={onByHand}>
+              {t("phone.addByHand")}
+            </button>
+            <button type="button" className="link-button" onClick={onImport}>
+              {t("phone.backupRestore")}
+            </button>
+          </div>
         </div>
-      </div>
+      )}
       <div className="welcome-bottom">
         <LanguagePicker phone compact />
       </div>

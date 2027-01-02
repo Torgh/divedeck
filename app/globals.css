@@ -3825,3 +3825,103 @@ input[type="radio"]:disabled {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+
+/* One of several choices: the circle stays beside its text, however narrow the card. */
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+.choice > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.choice > input {
+  margin-top: 0.2rem;
+}
+
+/* On or off at once, without saving: a switch, not a tick. */
+input[type="checkbox"][role="switch"] {
+  width: 2.75rem;
+  height: 1.6rem;
+  border-radius: 999px;
+  justify-content: start;
+}
+input[type="checkbox"][role="switch"]::before,
+input[type="checkbox"][role="switch"]:checked::before {
+  content: "";
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-left: 0.17rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--field);
+  transform: none;
+}
+input[type="checkbox"][role="switch"]:checked {
+  justify-content: end;
+}
+input[type="checkbox"][role="switch"]:checked::before {
+  margin: 0 0.17rem 0 0;
+  background: var(--on-accent);
+}
+
+/* A finger, often wet: bigger ticks, and rows high enough to hit. */
+@media (max-width: 760px), (pointer: coarse) {
+  input[type="checkbox"]:not([role="switch"]),
+  input[type="radio"] {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+  input[type="checkbox"]:not([role="switch"]):checked::before {
+    width: 0.42rem;
+    height: 0.8rem;
+  }
+  input[type="radio"]:checked::before {
+    width: 0.6rem;
+    height: 0.6rem;
+  }
+  .check-row,
+  .choice {
+    min-height: 44px;
+    align-items: center;
+  }
+  .check-row > input,
+  .choice > input {
+    margin-block: 0;
+  }
+  summary {
+    min-height: 44px;
+    align-content: center;
+  }
+  .segmented.small button {
+    min-height: 44px;
+  }
+}
+
+/* No map: a grid to judge distances by. */
+.site-grid line {
+  stroke: var(--grid);
+}
+.site-grid path {
+  fill: none;
+  stroke: var(--fg-2);
+  stroke-width: 1.5;
+}
+.site-grid text {
+  font-size: 12px;
+  fill: var(--fg-2);
+}
+
+/* A chart folded to its title and its trend. */
+.fold-card > summary h3 {
+  margin: 0;
+}
+.fold-card > summary + * {
+  margin-top: 0.75rem;
+}
+.older-dives > summary {
+  color: var(--accent);
+  cursor: pointer;
+}

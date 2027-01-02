@@ -1221,6 +1221,8 @@ export const en = {
   mySites: {
     mapTitle: "Map of your dive sites",
     noPosition: "Not on the map yet: {names}. Ask your companion to find where they are.",
+    noPositionHere: "Not on the map yet: {names}.",
+    older: plural({ one: "{n} older dive", other: "{n} older dives" }),
     life: "Seen here",
     wouldReturn: "go back: {yes} yes, {no} no",
     title: "Dive sites",
@@ -1617,6 +1619,14 @@ export const en = {
     clear: "Clear",
   },
   ask: {
+    ideas: "Ideas for a question",
+    aboutLog: "Ask about your log",
+    aboutDive: "Ask about one dive",
+    aboutDiveHelp: "Open a dive: Ask Claude there sends its profile and findings too.",
+    noDives: "With a dive in your log, you can ask Claude about it here.",
+    ideaGas: "How can I use less gas?",
+    ideaAscent: "How good are my ascents?",
+    ideaNext: "What should I practise on my next dive?",
     title: "Ask Claude",
     intro: "Your question and the figures go as text to the Claude app, which answers there. It can't reach your dive log, so nothing comes back here by itself.",
     question: "Your question",
@@ -1643,6 +1653,12 @@ export const en = {
     getIt: "See what's new and download",
   },
   phone: {
+    startHere: "Start on this phone",
+    withPc: "DiveDeck on a PC?",
+    toBackUp: "back up",
+    removeHelpHere: "Removes the log from this phone. It isn't on a PC or Google Drive: save a backup first.",
+    confirmForgetHere: "Remove the log from this phone? It isn't on a PC or Google Drive. Without a backup, your dives can't be brought back.",
+    noDebriefHere: "For a fuller debrief, ask Claude below.",
     importHelp: "Files from your dive computer's app (Shearwater Cloud, Garmin Dive, Suunto, Subsurface…), a .csv table, DiveDeck's file from the PC, or a backup. You can choose several dive computer files at once.",
     pcTitle: "DiveDeck on the PC",
     oneByOne: "Choose these one at a time: {files}",
@@ -1709,7 +1725,7 @@ export const en = {
     exported: "exported {date}",
     how: "DiveDeck on the PC keeps <b>DiveDeck.divedeck.json</b> up to date in its folder (Google Drive: My Drive › DiveDeck › phone; OneDrive: DiveDeck › phone). Open it here from the Drive or OneDrive app; after new dives, open it again.",
     welcome: "Your dives, offline",
-    welcomeText: "Your log, debriefs and trip preparation from DiveDeck on the PC, on the boat too.",
+    welcomeText: "Your dive log, its analysis and your trips, on the boat too.",
     importFile: "Import your DiveDeck file",
     onlyHere: plural({
       one: "{n} dive is only on this phone. <a>Send to the PC</a> to keep it and get your companion's debrief.",
@@ -1791,6 +1807,7 @@ export const en = {
   },
   debrief: {
     intro: "_Written from the numbers alone, without AI. Your companion's debrief takes its place once it comes from the PC._",
+    introHere: "_Written from the numbers alone, without AI._",
     wentWell: "What went well",
     toWorkOn: "To work on",
     nextDive: "For the next dive",

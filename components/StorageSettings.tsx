@@ -78,7 +78,7 @@ export function StorageSettings({ onLoaded }: { onLoaded?: () => void }) {
       <h2>{t("storage.title")}</h2>
       <p className="secondary">{rich(t("storage.intro", { location: view.location }), { code: (s) => <code>{s}</code> })}</p>
 
-      <label className="row" style={{ gap: "0.5rem" }}>
+      <label className="choice">
         <input type="radio" name="storage" checked={view.active === "local"} disabled={busy} onChange={() => choose("local")} />
         <span>
           {t("storage.thisPc")} <span className="muted" style={{ overflowWrap: "anywhere" }}>· {view.local.folder}</span>
@@ -86,7 +86,7 @@ export function StorageSettings({ onLoaded }: { onLoaded?: () => void }) {
       </label>
 
       <div className="stack" style={{ gap: "0.4rem" }}>
-        <label className="row" style={{ gap: "0.5rem" }}>
+        <label className="choice">
           <input type="radio" name="storage" checked={view.active === "onedrive"} disabled={busy || !view.onedrive.folder} onChange={() => choose("onedrive")} />
           <span>
             OneDrive{" "}
@@ -111,7 +111,7 @@ export function StorageSettings({ onLoaded }: { onLoaded?: () => void }) {
       </div>
 
       <div className="stack" style={{ gap: "0.4rem" }}>
-        <label className="row" style={{ gap: "0.5rem" }}>
+        <label className="choice">
           <input type="radio" name="storage" checked={view.active === "google"} disabled={busy || view.google.account === null} onChange={() => choose("google")} />
           <span>
             Google Drive{" "}

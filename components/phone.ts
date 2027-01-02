@@ -13,6 +13,8 @@ export interface PhoneSide {
   shareFile(name: string, text: string): Promise<void>;
   /** Android's print window with the screen shown, where it is also saved as a PDF. */
   print(name: string): Promise<void>;
+  /** Whether the log comes from a DiveDeck on a PC: without one, nothing tells the diver to go there. */
+  hasPc(): boolean;
 }
 
 let phone: PhoneSide | null = null;
