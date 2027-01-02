@@ -25,6 +25,8 @@ const personal: Personal | null = (() => {
     return null;
   }
 })();
+/** The diver's own build ("for me"): signed with its own key, so the public releases can't update it. */
+export const isPersonalBuild = personal !== null;
 
 export const PHONE_FILE_NAME = "DiveDeck.divedeck.json";
 /** What the phone sends back, next to the PC's file; DiveDeck on the PC reads it and removes it (lib/server/phoneFile.ts). */

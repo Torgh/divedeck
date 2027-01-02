@@ -1,3 +1,4 @@
+import { appVersion } from "@/lib/appVersion";
 import { translator } from "@/lib/i18n";
 import { readLang } from "@/lib/i18n/useLang";
 
@@ -19,7 +20,7 @@ function describe(error: unknown): string {
 }
 
 export function showCrash(error: unknown) {
-  const text = `${describe(error)}\n\n#${location.hash.replace(/^#/, "") || "/"}\n${navigator.userAgent}`;
+  const text = `${describe(error)}\n\n#${location.hash.replace(/^#/, "") || "/"}\nDiveDeck ${appVersion() || "?"}\n${navigator.userAgent}`;
   if (box) {
     box.textContent += `\n\n${text}`;
     return;

@@ -4,6 +4,7 @@ import { ThemePicker } from "@/components/ThemePicker";
 import { UnitsPicker } from "@/components/UnitsPicker";
 import { useT } from "@/lib/i18n/useLang";
 import { canNotify } from "../notices";
+import { PhoneAbout } from "../UpdateNotice";
 
 /** How the app looks and speaks on this phone; boat mode first, the one switched on the way to a dive. */
 export function SettingsScreen({
@@ -11,12 +12,15 @@ export function SettingsScreen({
   onBoat,
   reminders,
   onReminders,
+  pcVersion,
 }: {
   boat: boolean;
   onBoat: (on: boolean) => void;
   reminders: boolean;
   /** Answers false when Android doesn't allow them. */
   onReminders: (on: boolean) => Promise<boolean>;
+  /** The DiveDeck on the PC that wrote its last file. */
+  pcVersion?: string;
 }) {
   const t = useT();
   const [denied, setDenied] = useState(false);
@@ -53,6 +57,7 @@ export function SettingsScreen({
       <LanguagePicker phone />
       <ThemePicker phone />
       <UnitsPicker />
+      <PhoneAbout pc={pcVersion} />
     </div>
   );
 }

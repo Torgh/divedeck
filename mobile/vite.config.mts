@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig, normalizePath, type Plugin } from "vite";
+import { buildVersion } from "../scripts/buildVersion";
 
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
@@ -32,6 +33,8 @@ export default defineConfig({
   // here; every other build gets an empty string, so no credential ever reaches it.
   define: {
     __DIVEDECK_PERSONAL__: JSON.stringify(process.env.DIVEDECK_PERSONAL_BUILD ?? ""),
+    // Shown in Settings, and with an error (lib/appVersion.ts).
+    "process.env.NEXT_PUBLIC_APP_VERSION": JSON.stringify(buildVersion()),
     // Read by the trip page for its link to TripDeck on the PC, which the phone doesn't show.
     "process.env.NEXT_PUBLIC_TRIPDECK_URL": "undefined",
   },

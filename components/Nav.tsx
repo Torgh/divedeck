@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { appVersion } from "@/lib/appVersion";
 import type { Key, T } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useLang";
 import { Glyph } from "./NavIcons";
@@ -138,6 +139,12 @@ export function Nav() {
           ))}
         </div>
         {live}
+        {appVersion() && (
+          <Link href="/settings#about" className="nav-version" aria-label={`${t("about.version")} ${appVersion()}`}>
+            {/* The commit is in Settings: the menu is narrow. */}
+            {t("about.version")} {appVersion().split(".").slice(0, 3).join(".")}
+          </Link>
+        )}
       </nav>
     </>
   );

@@ -9,14 +9,18 @@
  */
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { appVersion } from "../lib/appVersion";
 import { MCP_INSTRUCTIONS } from "../lib/coach";
+import { buildVersion } from "../scripts/buildVersion";
 import { registerDiveTools } from "./tools/dives";
 import { registerKitTools } from "./tools/kit";
 import { registerPrompts } from "./tools/prompts";
 import { registerSiteTools } from "./tools/sites";
 import { registerTripTools } from "./tools/trips";
 
-const server = new McpServer({ name: "divedeck", title: "DiveDeck", version: "0.3.0" }, { instructions: MCP_INSTRUCTIONS });
+// The phone's file says which DiveDeck wrote it, also when this server does.
+process.env.NEXT_PUBLIC_APP_VERSION ??= buildVersion();
+const server = new McpServer({ name: "divedeck", title: "DiveDeck", version: appVersion() || "0.0.0" }, { instructions: MCP_INSTRUCTIONS });
 registerDiveTools(server);
 registerKitTools(server);
 registerTripTools(server);
