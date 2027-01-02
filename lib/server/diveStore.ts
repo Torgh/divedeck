@@ -59,6 +59,11 @@ export function binRow({ record, deletedAt }: BinnedDive) {
 }
 
 const now = () => new Date().toISOString();
+/** Now, but always after `before`: an earlier version is named by the time it was replaced, and two saves can share a millisecond. */
+const nowAfter = (before: string) => {
+  const last = Date.parse(before);
+  return new Date(Number.isNaN(last) ? Date.now() : Math.max(Date.now(), last + 1)).toISOString();
+};
 const originalName = (hash: string) => `${hash}.uddf`;
 
 /**
@@ -191,7 +196,7 @@ export class DiveStore {
       if (!stored) throw new DiveNotFoundError(`No dive with id ${id}.`);
       const record = structuredClone(stored);
       change(record);
-      record.updatedAt = now();
+      record.updatedAt = nowAfter(stored.updatedAt);
       // What was filled in before is kept, so a wrong edit or a replaced debrief can be undone.
       if (!sameFilledIn(stored, record)) await this.keepVersion(stored, record.updatedAt);
       await this.write(record);

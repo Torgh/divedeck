@@ -233,6 +233,17 @@ describe("DiveStore", () => {
     expect(fs.readdirSync(path.join(home, "history"))).toEqual([]);
   });
 
+  it("keeps every version when several saves share a millisecond", async () => {
+    const [id] = (await store.importFile("sw.uddf", SHEARWATER)).added;
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2099-01-01T00:00:00Z"));
+    try {
+      for (const site of ["a", "b", "c", "d"]) await store.updateDetails(id, { site });
+      expect((await store.versions(id)).map((v) => v.details.site)).toEqual(["c", "b", "a", undefined]);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it("keeps a dive whose site changes only in case (one file on Windows and macOS)", async () => {
     const [id] = (await store.importFile("sw.uddf", SHEARWATER)).added;
     await store.updateDetails(id, { site: "koparki" });

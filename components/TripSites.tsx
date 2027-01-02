@@ -4,30 +4,16 @@ import { useState } from "react";
 import { Command } from "@/components/Command";
 import { FoldedMarkdown } from "@/components/FoldedMarkdown";
 import type { TripEdit } from "@/components/TripPrep";
+import { FindSites } from "@/components/FindSites";
+import { SeaForecast } from "@/components/SeaForecast";
+import { siteFacts } from "@/components/siteFacts";
 import { useUnits } from "@/components/Units";
 import { api } from "@/components/useLive";
 import { onPhone } from "@/components/phone";
 import { formatDate, localTime } from "@/lib/format";
-import type { T } from "@/lib/i18n";
 import { rich } from "@/lib/i18n/rich";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import type { SavedText, SiteStatus, TripShop, TripSite } from "@/lib/trip";
-
-/** Depth range, distance, type and entry, in a few words. */
-export function siteFacts(
-  site: Pick<TripSite, "minDepthM" | "maxDepthM" | "distanceKm" | "type" | "entry">,
-  range: (min: number | undefined, max: number | undefined) => string | null,
-  t: T,
-): string {
-  return [
-    range(site.minDepthM, site.maxDepthM),
-    site.distanceKm !== undefined ? t("sites.fromShop", { km: site.distanceKm }) : null,
-    site.type,
-    site.entry ? t("sites.entry", { entry: site.entry }) : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-}
 
 /** A link to where the site's facts come from, when it is a web page. */
 function SourceLink({ site }: { site: TripSite }) {
@@ -57,7 +43,7 @@ function SiteCard({ site, busy, onChoose }: { site: TripSite; busy: boolean; onC
         </div>
         {site.status === "chosen" && <span className="pill chosen">{t("sites.chosen")}</span>}
       </div>
-      <p style={{ margin: 0 }}>{site.why}</p>
+      {site.why && <p style={{ margin: 0 }}>{site.why}</p>}
       <div className="row" style={{ gap: "0.4rem", marginTop: "auto" }}>
         {onChoose && site.status !== "chosen" && (
           <button className="button small primary" type="button" disabled={busy} onClick={() => onChoose("chosen")}>
@@ -80,8 +66,11 @@ function SiteCard({ site, busy, onChoose }: { site: TripSite; busy: boolean; onC
   );
 }
 
+/** The trip's first and last day, for the forecast. */
+type TripDates = { startDate?: string; endDate?: string };
+
 /** A chosen site: what was proposed (facts, why it suits you, source) stays, and the profile follows. */
-function ChosenSite({ site, busy, onUndo }: { site: TripSite; busy: boolean; onUndo?: () => void }) {
+function ChosenSite({ site, busy, dates, onUndo }: { site: TripSite; busy: boolean; dates: TripDates; onUndo?: () => void }) {
   const { range } = useUnits();
   const t = useT();
   const lang = useLang();
@@ -106,7 +95,7 @@ function ChosenSite({ site, busy, onUndo }: { site: TripSite; busy: boolean; onU
         )}
       </div>
       <div className="row" style={{ gap: "0.5rem", alignItems: "baseline" }}>
-        <p style={{ margin: 0, flex: "1 1 260px" }}>{site.why}</p>
+        {site.why && <p style={{ margin: 0, flex: "1 1 260px" }}>{site.why}</p>}
         <SourceLink site={site} />
       </div>
       {site.profile ? (
@@ -114,20 +103,43 @@ function ChosenSite({ site, busy, onUndo }: { site: TripSite; busy: boolean; onU
           <FoldedMarkdown markdown={site.profile.markdown} />
           <p className="muted">{t("sites.researched", { date: formatDate(localTime(site.profile.savedAt), true, lang) })}</p>
         </div>
-      ) : (
+      ) : onPhone()?.hasPc() === false ? null : (
         <p className="muted" style={{ margin: 0 }}>
           {t("sites.notResearched")}
         </p>
       )}
+      {site.lat !== undefined && site.lng !== undefined && <SeaForecast lat={site.lat} lng={site.lng} {...dates} />}
     </article>
   );
 }
 
+interface TripSitesProps {
+  trip: string;
+  destination?: string;
+  dates?: TripDates;
+  shop: TripShop | null;
+  sites: TripSite[];
+  notes: SavedText | null;
+  edit?: TripEdit;
+}
+
 /**
  * The dive sites your companion proposed around the trip's dive shop. You choose; it then researches
- * only the chosen ones, and their profiles show here. Without `edit` (the phone) the sites are only shown.
+ * only the chosen ones, and their profiles show here. Without `edit` the sites are only shown.
+ * The diver can find sites without the companion too.
  */
-export function TripSites({ trip, shop, sites, notes, edit }: { trip: string; shop: TripShop | null; sites: TripSite[]; notes: SavedText | null; edit?: TripEdit }) {
+export function TripSites(props: TripSitesProps) {
+  const { edit, shop, destination, sites } = props;
+  return (
+    <>
+      <SitesOfTrip {...props} />
+      {/* Here, not inside: it stays as it is, results and all, when the trip gets its first site. */}
+      {edit && <FindSites tripId={edit.tripId} shop={shop} destination={destination} startOpen={!sites.length} onAdded={edit.onChange} />}
+    </>
+  );
+}
+
+function SitesOfTrip({ trip, shop, sites, notes, edit, dates = {} }: TripSitesProps) {
   const t = useT();
   const lang = useLang();
   const [busy, setBusy] = useState(false);
@@ -161,7 +173,7 @@ export function TripSites({ trip, shop, sites, notes, edit }: { trip: string; sh
               {t("sites.introEdit")} {scout}
             </>
           ) : (
-            t("sites.intro")
+            t(onPhone()?.hasPc() === false ? "sites.introHere" : "sites.intro")
           )}
         </p>
       </section>
@@ -191,13 +203,13 @@ export function TripSites({ trip, shop, sites, notes, edit }: { trip: string; sh
       )}
 
       {chosen.map((site) => (
-        <ChosenSite key={site.id} site={site} busy={busy} onUndo={edit && (() => choose(site.id, "proposed"))} />
+        <ChosenSite key={site.id} site={site} busy={busy} dates={dates} onUndo={edit && (() => choose(site.id, "proposed"))} />
       ))}
 
-      {waiting.length > 0 && (
+      {waiting.length > 0 && onPhone()?.hasPc() !== false && (
         <div className="notice">
           {waiting.length === 1 ? t("sites.waitingOne", { name: waiting[0].name }) : t("sites.waiting", { n: waiting.length })}
-          {edit && scout ? <>: {scout}</> : onPhone()?.hasPc() === false ? "." : ` ${t("sites.onPc")}`}
+          {edit && scout ? <>: {scout}</> : ` ${t("sites.onPc")}`}
         </div>
       )}
 

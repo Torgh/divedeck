@@ -177,7 +177,7 @@ export default function TripPage() {
                 <TripPrepHint trip={data.name} own={data.own} />
               </section>
 
-              <TripSites trip={data.name} shop={data.shop} sites={data.sites} notes={data.siteNotes} edit={edit} />
+              <TripSites trip={data.name} destination={data.destination ?? undefined} dates={{ startDate: data.startDate ?? undefined, endDate: data.endDate ?? undefined }} shop={data.shop} sites={data.sites} notes={data.siteNotes} edit={edit} />
             </>
           )
         }

@@ -8,6 +8,7 @@
 import type { TripEmergency } from "./beforeTrip";
 import { cardPlan } from "./cardCheck";
 import type { Water } from "./kit";
+import { distanceKm } from "./sites";
 
 export const TRIP_FORMAT = "ai-diving-monitor/trip";
 export const TRIP_VERSION = 1;
@@ -360,6 +361,21 @@ export function proposeSites(plan: TripPlan, shop: TripShop, proposals: SiteProp
     if (kept) plan.siteNotes = kept;
     else delete plan.siteNotes;
   }
+}
+
+/** A site the diver found: chosen at once. One the trip has already keeps what was saved about it. */
+export function addSite(plan: TripPlan, found: Omit<SiteProposal, "why" | "distanceKm">): void {
+  const id = found.id?.trim() || siteSlug(found.name);
+  if (!found.name.trim() || !SITE_ID_RE.test(id)) throw new TripInputError(`Invalid site id "${id}": letters, digits, - and _.`);
+  const old = plan.sites?.find((s) => s.id === id);
+  if (old) {
+    old.status = "chosen";
+    return;
+  }
+  const { shop } = plan;
+  const from = shop?.lat !== undefined && shop.lng !== undefined && found.lat !== undefined && found.lng !== undefined ? distanceKm({ lat: shop.lat, lng: shop.lng }, { lat: found.lat, lng: found.lng }) : undefined;
+  const clean = Object.fromEntries(Object.entries(found).filter(([, v]) => v !== undefined && v !== "")) as Omit<SiteProposal, "why">;
+  plan.sites = [...(plan.sites ?? []), { ...clean, id, name: found.name.trim(), ...(from === undefined ? {} : { distanceKm: Math.round(from * 10) / 10 }), why: "", status: "chosen", profile: null }];
 }
 
 /** Marks sites chosen or dropped (or proposed again); an unknown id is an error, so a typo doesn't pass silently. */
