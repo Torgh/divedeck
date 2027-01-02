@@ -48,6 +48,34 @@ someone. Such a change needs:
 
 If the golden fixtures change, explain why each number moved.
 
+## Releasing (maintainer)
+
+1. *Actions → Release → Run workflow* on `main`, with the new version, such as 1.4.0.
+2. It builds and signs `DiveDeck-1.4.0.apk`, without any keys or sign-ins, and puts it in a draft
+   release. When only documents, tests or the repository's tooling changed since the last release with
+   an APK, it stops there: nothing is built.
+3. Install the APK from the draft, check it, edit the notes and publish. Publishing creates the tag.
+
+Don't make a release by hand: it would come out without the APK.
+
+### The signing key, once
+
+Android only updates an app signed with the same key. Lose the key, and everyone has to uninstall
+DiveDeck and lose what is only on their phone. Keep the file and its password in a safe place outside
+the repository.
+
+```bash
+keytool -genkeypair -keystore divedeck-release.p12 -storetype PKCS12 -alias divedeck -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=DiveDeck"
+```
+
+In *Settings → Environments*, create `release`, allow it only for the branch `main`, and add two
+environment secrets: `ANDROID_KEYSTORE_BASE64` (the `.p12` file in base64) and
+`ANDROID_KEYSTORE_PASSWORD`. The workflow refuses any other key: the SHA-256 of its certificate is in
+`release.yml`.
+
+This is not the key of local builds (`bun run android:keystore`, in `~/.android`). A phone can't
+replace an app signed with one by an app signed with the other without uninstalling it first.
+
 ## License
 
 DiveDeck is under the [GNU AGPLv3](LICENSE), and by contributing you agree that your contribution is
