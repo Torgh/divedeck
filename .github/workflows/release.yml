@@ -110,9 +110,9 @@ jobs:
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          # The release key's certificate (public, it is in every APK). Android only updates an app signed
+          # The public releases' certificate (it is in every APK). Android only updates an app signed
           # with the same key, so an APK signed with another one must never get out.
-          CERTIFICATE: 624a1db52a777db40f517456edfb8ae48e9e7b383e60d724b834c8fcfa4e0f85
+          CERTIFICATE: 0f7c75884026304498e7be2a1b921bf1c6d3201711e7120daac872cc69ed6c7c
         run: |
           fail() { echo "::error::$1"; exit 1; }
           [ -n "$KEYSTORE" ] && [ -n "$KEYSTORE_PASSWORD" ] ||

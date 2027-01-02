@@ -61,13 +61,20 @@ Don't make a release by hand: it would come out without the APK.
 ### The signing key, once
 
 Android only updates an app signed with the same key. Lose the key, and everyone has to uninstall
-DiveDeck and lose what is only on their phone. `bun run android:keystore` creates it in `~/.android`,
-and local builds use it from there; keep a copy of the key and its password in a safe place outside
-the repository. The workflow refuses any other key: its certificate's SHA-256 is in `release.yml`.
+DiveDeck and lose what is only on their phone. Keep the file and its password in a safe place outside
+the repository.
+
+```bash
+keytool -genkeypair -keystore divedeck-release.p12 -storetype PKCS12 -alias divedeck -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=DiveDeck"
+```
 
 In *Settings → Environments*, create `release`, allow it only for the branch `main`, and add two
-environment secrets: `ANDROID_KEYSTORE_BASE64` (the `.jks` file in base64) and
-`ANDROID_KEYSTORE_PASSWORD`.
+environment secrets: `ANDROID_KEYSTORE_BASE64` (the `.p12` file in base64) and
+`ANDROID_KEYSTORE_PASSWORD`. The workflow refuses any other key: the SHA-256 of its certificate is in
+`release.yml`.
+
+This is not the key of local builds (`bun run android:keystore`, in `~/.android`). A phone can't
+replace an app signed with one by an app signed with the other without uninstalling it first.
 
 ## License
 
