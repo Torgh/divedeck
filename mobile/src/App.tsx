@@ -23,7 +23,7 @@ import { canReconnect, canSignIn, connectDrive, disconnectDrive, downloadPhoneFi
 import { DriveLive, useDriveState } from "./driveState";
 import { api } from "@/components/useLive";
 import { tripDeckPlan } from "@/lib/tripDeckFile";
-import { addPhoneFile, backupLog, currentLog, forgetPhoneLog, loadPhoneLog, packLog, recoverLog, removePhoneFiles, sendingFailed, startAlone, takeCopy, takeExport, useLogDamage, usePhoneLog } from "./log";
+import { addPhoneFile, backupLog, currentLog, forgetPhoneLog, hasPc, loadPhoneLog, packLog, recoverLog, removePhoneFiles, sendingFailed, startAlone, takeCopy, takeExport, useLogDamage, usePhoneLog } from "./log";
 import { rawFiles } from "./storage";
 import { ScreenError } from "./ScreenError";
 import { Home } from "./screens/home";
@@ -371,7 +371,7 @@ export function App() {
         setNotice(records.length ? t("phone.already") : t("phone.noDivesInFile"));
         return;
       }
-      setNotice(t("phone.added", { n: fresh.length }), "ok");
+      setNotice(t(hasPc() ? "phone.added" : "import.newDives", { n: fresh.length }), "ok");
       // One new dive: straight to how it went (lead, how it felt) while it is fresh.
       go(fresh.length === 1 ? `/dives/${fresh[0].id}#went` : "/dives");
     } catch (e) {
@@ -547,8 +547,11 @@ export function App() {
 
   async function forget() {
     const waiting = (log?.phoneOnly.size ?? 0) + (log?.changes ?? 0);
-    if (waiting && !window.confirm(t("phone.confirmForget", { n: waiting }))) return;
-    if (!waiting && !window.confirm(drive ? t("phone.confirmRemoveDrive") : t("phone.confirmRemove"))) return;
+    // Without a PC and Google Drive a backup is the only other copy there can be.
+    const only = !drive && !hasPc();
+    if (only && !window.confirm(t("phone.confirmForgetHere"))) return;
+    if (!only && waiting && !window.confirm(t("phone.confirmForget", { n: waiting }))) return;
+    if (!only && !waiting && !window.confirm(drive ? t("phone.confirmRemoveDrive") : t("phone.confirmRemove"))) return;
     await forgetPhoneLog();
     noteBackup(null);
     setBackupAt(null);
@@ -563,6 +566,10 @@ export function App() {
   // On a tab's own screen (not a dive or a trip in it) the bar names the tab.
   const tab = [...TABS, ...MORE].find((x) => x.href === path);
   const tabTitle = !log ? null : tab ? t(tab.label) : null;
+
+  // Only here: no PC and no Google Drive has this log. There is nothing to send then, only to back up.
+  const onlyHere = !!log && !drive && !log.pc.exportedAt;
+  const toBackUp = onlyHere && backupDue(log.lastChange, backupAt, now);
 
   let screen: React.ReactNode;
   const fromDrive = drive ? () => void syncRef.current(false) : undefined;
@@ -639,7 +646,7 @@ export function App() {
       />
     );
   else if (path !== "/") screen = <NotFound />;
-  else screen = <Home dives={log.content.dives} onPhone={drive || log.pc.exportedAt ? log.phoneOnly.size : 0} backup={!drive && !log.pc.exportedAt && backupDue(log.lastChange, backupAt, now) ? { at: backupAt, onSave: () => void saveBackup() } : null} signIn={!!drive && !!driveState.signIn} onReconnect={onReconnect} reconnecting={waitingGoogle} now={now} />;
+  else screen = <Home dives={log.content.dives} onPhone={log.pc.exportedAt ? log.phoneOnly.size : 0} backup={toBackUp ? { at: backupAt, onSave: () => void saveBackup() } : null} signIn={!!drive && !!driveState.signIn} onReconnect={onReconnect} reconnecting={waitingGoogle} now={now} />;
 
   if (csv?.on === address)
     screen = (
@@ -656,8 +663,8 @@ export function App() {
     );
 
   // What the PC still has to get: the diver's own build sends it by itself.
-  const toSend = log && !drive ? log.phoneOnly.size + log.changes : 0;
-  const fileState = !log ? "" : toSend ? t("phone.toSend", { n: toSend }) : log.pc.exportedAt ? t("phone.exported", { date: formatShortDate(localTime(log.pc.exportedAt), undefined, lang) }) : t("phone.onlyHereShort");
+  const toSend = log && !drive && !onlyHere ? log.phoneOnly.size + log.changes : 0;
+  const fileState = !log ? "" : toBackUp ? t("phone.toBackUp") : onlyHere ? t("phone.onlyHereShort") : toSend ? t("phone.toSend", { n: toSend }) : t("phone.exported", { date: formatShortDate(localTime(log.pc.exportedAt), undefined, lang) });
 
   const link = (l: NavLink) => (
     <a key={l.href} href={`#${l.href}`} className="link" aria-current={current(l.href) ? "page" : undefined}>
@@ -677,14 +684,13 @@ export function App() {
           </a>
           {/* The file's state, and the way to Import & backup (importing, sending to the PC). */}
           {log && (
-            <a href="#/file" className="live file-link" aria-current={path === "/file" ? "page" : undefined} aria-label={toSend ? `${fileState}. ${t("phone.openFile")}` : t("phone.openFile")}>
+            <a href="#/file" className="live file-link" aria-current={path === "/file" ? "page" : undefined} aria-label={drive ? t("phone.openFile") : `${fileState}. ${t("phone.openFile")}`}>
               {drive ? (
                 <DriveLive state={driveState} />
               ) : (
                 <>
-                  <span className={`status ${toSend ? "waiting" : "idle"}`}>
-                    <span className={`dot ${toSend ? "warning" : "idle"}`} />
-                    <strong>{t("nav.offline")}</strong>
+                  <span className="status">
+                    <span className={`dot ${toSend || toBackUp ? "warning" : "idle"}`} />
                   </span>
                   <span>{fileState}</span>
                 </>

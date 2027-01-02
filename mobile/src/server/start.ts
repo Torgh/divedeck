@@ -1,5 +1,5 @@
 import { runOnPhone } from "@/components/phone";
-import { subscribeLog } from "../log";
+import { hasPc, subscribeLog } from "../log";
 import { shareFile, shareText } from "../share";
 import { printPage } from "../tools";
 
@@ -11,5 +11,6 @@ export function answerHere() {
     shareText,
     shareFile,
     print: printPage,
+    hasPc,
   });
 }

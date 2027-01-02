@@ -20,7 +20,7 @@ import { type Key, type Lang, type Params, translate } from "./i18n";
 type Drill = "deco" | "gas" | "ascent" | "stop" | "breathing" | "ndl" | "sawtooth";
 
 /** The debrief as Markdown; `averages` are the diver's other dives, to compare with. */
-export function autoDebrief(m: DiveMetrics, averages: Partial<Record<keyof DiveMetrics, number>> = {}, lang: Lang = "en"): string {
+export function autoDebrief(m: DiveMetrics, averages: Partial<Record<keyof DiveMetrics, number>> = {}, lang: Lang = "en", fromPc = true): string {
   const t = (key: Key, params?: Params) => translate(lang, key, params);
   const n = (x: number, digits = 1) => formatNumber(x, digits, "", lang);
   const good: string[] = [];
@@ -88,7 +88,7 @@ export function autoDebrief(m: DiveMetrics, averages: Partial<Record<keyof DiveM
     drills.push("sawtooth");
   } else if (!m.noProfile && m.maxDepthM >= 10 && m.sawtoothCount === 0) good.push(t("debrief.good.steady"));
 
-  const lines = [t("debrief.intro"), "", `### ${t("debrief.wentWell")}`, ""];
+  const lines = [t(fromPc ? "debrief.intro" : "debrief.introHere"), "", `### ${t("debrief.wentWell")}`, ""];
   lines.push(...(good.length ? good : [t("debrief.good.none")]).map((x) => `- ${x}`));
   lines.push("", `### ${t("debrief.toWorkOn")}`, "");
   lines.push(...(work.length ? work : [t("debrief.work.none")]).map((x) => `- ${x}`));

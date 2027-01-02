@@ -104,6 +104,7 @@ function Debrief({ data, onSaved }: { data: Data; onSaved: () => void }) {
 function PhoneDebrief({ data }: { data: Data }) {
   const t = useT();
   const lang = useLang();
+  const hasPc = !!onPhone()?.hasPc();
   return (
     <div className="review">
       {data.review ? (
@@ -117,8 +118,8 @@ function PhoneDebrief({ data }: { data: Data }) {
           <p className="muted" style={{ marginTop: 0 }}>
             <strong>{t("phone.autoDebrief")}</strong>
           </p>
-          <FoldedMarkdown markdown={autoDebrief(data.metrics, data.averages, lang)} />
-          <p className="muted">{t("phone.noDebrief")}</p>
+          <FoldedMarkdown markdown={autoDebrief(data.metrics, data.averages, lang, hasPc)} />
+          <p className="muted">{t(hasPc ? "phone.noDebrief" : "phone.noDebriefHere")}</p>
         </>
       )}
       <AskClaude title={t("dive.title", { seq: data.seq })} about={(o) => diveText(data, o)} defaultQuestion={t("ask.dive")} personal />

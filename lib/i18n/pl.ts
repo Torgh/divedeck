@@ -1370,6 +1370,8 @@ export const pl: Messages = {
   mySites: {
     mapTitle: "Mapa twoich miejsc nurkowych",
     noPosition: "Jeszcze nie na mapie: {names}. Poproś kompana, żeby sprawdził, gdzie są.",
+    noPositionHere: "Jeszcze nie na mapie: {names}.",
+    older: plural({ one: "{n} starsze nurkowanie", few: "{n} starsze nurkowania", many: "{n} starszych nurkowań", other: "{n} starszego nurkowania" }),
     life: "Widziane tutaj",
     wouldReturn: "wrócić: {yes} tak, {no} nie",
     title: "Miejsca nurkowe",
@@ -1784,6 +1786,14 @@ export const pl: Messages = {
     clear: "Wyczyść",
   },
   ask: {
+    ideas: "Pomysły na pytanie",
+    aboutLog: "Zapytaj o swój dziennik",
+    aboutDive: "Zapytaj o jedno nurkowanie",
+    aboutDiveHelp: "Otwórz nurkowanie: „Zapytaj Claude'a” wysyła stamtąd także profil i uwagi.",
+    noDives: "Gdy w dzienniku będzie nurkowanie, zapytasz o nie Claude'a tutaj.",
+    ideaGas: "Jak zużywać mniej gazu?",
+    ideaAscent: "Jak wypadają moje wynurzenia?",
+    ideaNext: "Co poćwiczyć na następnym nurkowaniu?",
     title: "Zapytaj Claude'a",
     intro: "Pytanie i dane trafią jako tekst do aplikacji Claude i tam dostaniesz odpowiedź. Claude nie ma tam dostępu do Twojego dziennika, więc nic nie wróci tu samo.",
     question: "Twoje pytanie",
@@ -1810,6 +1820,12 @@ export const pl: Messages = {
     getIt: "Zobacz, co nowego, i pobierz",
   },
   phone: {
+    startHere: "Zacznij na tym telefonie",
+    withPc: "Masz DiveDeck na komputerze?",
+    toBackUp: "zrób kopię",
+    removeHelpHere: "Usuwa dziennik z tego telefonu. Nie ma go na komputerze ani na Dysku Google: najpierw zapisz kopię.",
+    confirmForgetHere: "Usunąć dziennik z tego telefonu? Nie ma go na komputerze ani na Dysku Google. Bez kopii zapasowej nie da się odzyskać nurkowań.",
+    noDebriefHere: "Po pełniejsze omówienie zapytaj Claude'a poniżej.",
     importHelp: "Pliki z aplikacji komputera nurkowego (Shearwater Cloud, Garmin Dive, Suunto, Subsurface…), tabela .csv, plik DiveDeck z komputera albo kopia zapasowa. Plików z komputera nurkowego możesz wybrać kilka naraz.",
     pcTitle: "DiveDeck na komputerze",
     oneByOne: "Te pliki wybierz pojedynczo: {files}",
@@ -1883,7 +1899,7 @@ export const pl: Messages = {
     exported: "eksport {date}",
     how: "DiveDeck na komputerze sam odświeża plik <b>DiveDeck.divedeck.json</b> w swoim folderze (Dysk Google: Mój dysk › DiveDeck › phone; OneDrive: DiveDeck › phone). Otwórz go tutaj z aplikacji Dysk lub OneDrive; po nowych nurkowaniach otwórz go ponownie.",
     welcome: "Twoje nurkowania offline",
-    welcomeText: "Dziennik, omówienia i przygotowanie wyjazdów z DiveDeck na komputerze, także na łodzi.",
+    welcomeText: "Twój dziennik nurkowań, jego analiza i wyjazdy, także na łodzi.",
     importFile: "Importuj plik DiveDeck",
     onlyHere: plural({
       one: "{n} nurkowanie jest tylko na tym telefonie. <a>Wyślij na komputer</a>, by je zachować i dostać omówienie od kompana.",
@@ -1971,6 +1987,7 @@ export const pl: Messages = {
   },
   debrief: {
     intro: "_Napisane z samych liczb, bez AI. Gdy przyjdzie omówienie Twojego kompana z PC, zajmie jego miejsce._",
+    introHere: "_Napisane z samych liczb, bez AI._",
     wentWell: "Co poszło dobrze",
     toWorkOn: "Do poprawy",
     nextDive: "Na następne nurkowanie",

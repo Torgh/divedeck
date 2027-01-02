@@ -143,3 +143,25 @@ test("a log that can't be read isn't shown as an empty phone", async ({ page }) 
   await page.goto("/#/dives");
   await expect(page.locator(".dive-row", { hasText: "Test Reef" })).toBeVisible();
 });
+
+test("a phone without a PC isn't told to send anything there", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Start on this phone" })).toBeVisible();
+  await page.getByRole("button", { name: "Add a dive by hand" }).click();
+  await addByHand(page, { start: "2026-06-14T10:30", depth: "18", minutes: "45", site: "Test Reef" });
+  const file = page.locator(".file-link");
+  await expect(file).toContainText("back up");
+  await expect(file).not.toContainText(/offline|to send/i);
+
+  await page.goto("/#/file");
+  await expect(page.getByRole("button", { name: "Send to PC" })).toBeHidden();
+  await page.getByText("DiveDeck on a PC?").click();
+  await expect(page.getByRole("button", { name: "Send to PC" })).toBeVisible();
+
+  await page.goto("/#/ask");
+  await page.getByRole("button", { name: "How can I use less gas?" }).click();
+  await expect(page.getByRole("textbox", { name: "Your question" })).toHaveValue("How can I use less gas?");
+  await page.getByRole("link", { name: /Test Reef/ }).click();
+  await expect(page.getByText("Written from the numbers alone, without AI.")).toBeVisible();
+  await expect(page.locator("main")).not.toContainText("on the PC");
+});

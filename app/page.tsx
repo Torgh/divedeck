@@ -352,12 +352,16 @@ function ProgressChart({ p }: { p: ProgressSeries }) {
   const clamp = (v: number) => (p.metric === "score" ? Math.min(100, Math.max(0, v)) : v);
   const fitAt = (seq: number) => (fit ? to(clamp(fit[0].value + ((fit[1].value - fit[0].value) * (seq - fit[0].seq)) / (fit[1].seq - fit[0].seq || 1))) : null);
   const limit = to(10);
+  // On a phone the title and the trend say it in two lines; the chart opens on a tap.
+  const [open] = useState(() => typeof window === "undefined" || !window.matchMedia("(max-width: 600px)").matches);
   return (
-    <div className="card">
-      <div className="chart-head stacked">
-        <h3>{title}</h3>
-        <TrendNote p={p} />
-      </div>
+    <details className="card fold-card" open={open}>
+      <summary>
+        <span className="chart-head stacked">
+          <h3>{title}</h3>
+          <TrendNote p={p} />
+        </span>
+      </summary>
       <LineChart
         title={title}
         x={x}
@@ -376,7 +380,7 @@ function ProgressChart({ p }: { p: ProgressSeries }) {
       <p className="muted" style={{ margin: "0.25rem 0 0", fontSize: "0.85rem" }}>
         {p.better !== "neutral" ? t(p.better === "lower" ? "dash.lower" : "dash.higher") : ""}
       </p>
-    </div>
+    </details>
   );
 }
 

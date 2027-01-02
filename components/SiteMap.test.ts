@@ -1,7 +1,22 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { fitZoom, placeLabels, SiteMap } from "./SiteMap";
+import { fitZoom, placeLabels, scaleBar, SiteMap } from "./SiteMap";
+
+describe("the scale without a map", () => {
+  it("is a round distance that fits, shorter away from the equator", () => {
+    // At zoom 0 a tile's 256 pixels are the whole equator.
+    const world = scaleBar(0, 0, 64);
+    expect(world.metres).toBe(10_000_000);
+    expect(world.px).toBeCloseTo(63.9, 1);
+    for (const z of [2, 7, 13]) {
+      const { metres, px } = scaleBar(50, z);
+      expect([1, 2, 5]).toContain(Number(String(metres)[0]));
+      expect(px).toBeGreaterThan(40);
+      expect(px).toBeLessThanOrEqual(110);
+    }
+  });
+});
 
 describe("pin labels", () => {
   it("writes a name right of its pin, left near the edge, and skips one that would cover another", () => {

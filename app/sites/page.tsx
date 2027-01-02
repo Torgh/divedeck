@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
+import { onPhone } from "@/components/phone";
 import { SiteMap } from "@/components/SiteMap";
 import { useUnits } from "@/components/Units";
 import { WishList } from "@/components/WishList";
@@ -85,6 +86,43 @@ function SiteEdit({ site, others, onDone }: { site: SiteEntry; others: SiteEntry
   );
 }
 
+/** So many of a site's dives are listed; the older ones fold away. */
+const DIVES_SHOWN = 3;
+
+/** A site's dives, the latest first. */
+function SiteDives({ dives }: { dives: SiteEntry["dives"] }) {
+  const t = useT();
+  const lang = useLang();
+  const { show } = useUnits();
+  // One more is as short as the line that would hide it.
+  const shown = dives.length > DIVES_SHOWN + 1 ? DIVES_SHOWN : dives.length;
+  const list = (some: SiteEntry["dives"]) => (
+    <ul className="row-list">
+      {some.map((d) => (
+        <li key={d.id}>
+          <Link href={`/dives/${d.id}`}>
+            #{d.seq} · {formatDate(d.start, false, lang)}
+          </Link>
+          <span className="muted">
+            {show("depth", d.maxDepthM)} · {Math.round(d.durationMin)} min · {t("mySites.score", { score: d.score ?? "–" })}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <>
+      {list(dives.slice(0, shown))}
+      {shown < dives.length && (
+        <details className="older-dives">
+          <summary>{t("mySites.older", { n: dives.length - shown })}</summary>
+          {list(dives.slice(shown))}
+        </details>
+      )}
+    </>
+  );
+}
+
 /** Every site the diver has dived, with its dives; spellings merged into one entry. */
 export default function SitesPage() {
   const t = useT();
@@ -92,15 +130,18 @@ export default function SitesPage() {
   const { show } = useUnits();
   const { data, error, reload } = useLive<Data>("/api/sites");
   const [editing, setEditing] = useState<string | null>(null);
+  const noPosition = onPhone()?.hasPc() === false ? "mySites.noPositionHere" : "mySites.noPosition";
   if (error && !data) return <div className="error" role="alert">{error}</div>;
   if (!data) return <p className="muted">{t("mySites.loading")}</p>;
 
   return (
     <div className="stack" style={{ gap: "1.25rem" }}>
-      <div>
+      <div className="page-head">
         <h1>{t("mySites.title")}</h1>
-        <p className="secondary">{t("mySites.help")}</p>
       </div>
+      <p className="secondary" style={{ margin: 0 }}>
+        {t("mySites.help")}
+      </p>
       <WishList wishes={data.wishes} onSaved={reload} />
       {!data.sites.length && <EmptyState title={t("mySites.none")}>{t("mySites.noneHelp")}</EmptyState>}
       {data.sites.length > 1 && (
@@ -111,7 +152,7 @@ export default function SitesPage() {
           />
           {data.sites.some((s) => !s.position) && (
             <p className="muted" style={{ margin: 0 }}>
-              {t("mySites.noPosition", { names: data.sites.filter((s) => !s.position).map((s) => s.name).join(", ") })}
+              {t(noPosition, { names: data.sites.filter((s) => !s.position).map((s) => s.name).join(", ") })}
             </p>
           )}
         </section>
@@ -151,7 +192,7 @@ export default function SitesPage() {
               <SiteMap small label={t("mySites.mapTitle")} pins={[{ key: s.key, name: s.name, lat: s.position.lat, lng: s.position.lng, href: s.mapUrl }]} />
             ) : (
               <p className="muted" style={{ margin: 0 }}>
-                {t("mySites.noPosition", { names: s.name })}
+                {t(noPosition, { names: s.name })}
               </p>
             ))}
           {editing === s.key && (
@@ -180,18 +221,7 @@ export default function SitesPage() {
               ))}
             </div>
           )}
-          <ul className="row-list">
-            {[...s.dives].reverse().map((d) => (
-              <li key={d.id}>
-                <Link href={`/dives/${d.id}`}>
-                  #{d.seq} · {formatDate(d.start, false, lang)}
-                </Link>
-                <span className="muted">
-                  {show("depth", d.maxDepthM)} · {Math.round(d.durationMin)} min · {t("mySites.score", { score: d.score ?? "–" })}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <SiteDives dives={[...s.dives].reverse()} />
         </section>
       ))}
     </div>

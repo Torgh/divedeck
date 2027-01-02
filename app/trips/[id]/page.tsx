@@ -173,7 +173,7 @@ export default function TripPage() {
             <>
               <section className="card review" aria-labelledby="notes-h">
                 <h2 id="notes-h">{t("trip.notes")}</h2>
-                {data.summary ? <ReactMarkdown remarkPlugins={[remarkGfm]}>{data.summary.markdown}</ReactMarkdown> : <p className="muted">{onPhone() ? t("phone.noNotes") : t("trip.noNotes")}</p>}
+                {data.summary ? <ReactMarkdown remarkPlugins={[remarkGfm]}>{data.summary.markdown}</ReactMarkdown> : <p className="muted">{onPhone()?.hasPc() ? t("phone.noNotes") : t("trip.noNotes")}</p>}
                 <TripPrepHint trip={data.name} own={data.own} />
               </section>
 
