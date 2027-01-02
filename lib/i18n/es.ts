@@ -1341,6 +1341,7 @@ export const es: Messages = {
     noDate: "La inmersión no tiene fecha: indica primero su inicio.",
     noPlace: "La inmersión no tiene punto ni lugar. Rellénalo en Detalles y vuelve a pedir el tiempo.",
     placeNotFound: "«{place}» no está en el mapa. Añade la localidad o región como lugar de la inmersión, o coloca el punto en el mapa (Puntos de buceo).",
+    weather: "No se puede conectar con el servicio meteorológico. Comprueba internet o inténtalo más tarde.",
     noApiKey: "Todavía no hay clave para {name}. Añádela en Ajustes.",
     noLog: "Todavía no hay bitácora en este teléfono.",
     offline: "Sin conexión. Comprueba internet y que DiveDeck esté en marcha, y vuelve a intentarlo.",

@@ -1291,6 +1291,7 @@ export const en = {
     noDate: "The dive has no date: fill in its start first.",
     noPlace: "The dive has no site or location. Fill one in under Details, then ask for the weather again.",
     placeNotFound: "“{place}” isn't on the map. Add the town or region as the dive's location, or place the site on the map (Dive sites).",
+    weather: "The weather service can't be reached. Check your internet connection, or try again later.",
     noApiKey: "There is no key for {name} yet. Add it in Settings.",
     noLog: "There is no log on this phone yet.",
     offline: "No connection. Check that you are online and DiveDeck is running, then try again.",

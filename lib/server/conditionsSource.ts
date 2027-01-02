@@ -1,9 +1,18 @@
-import { type DiveConditions, geocodeUrl, NoConditionsError, parseGeocode, placeNames, type Point, pointFromTrips, readConditions, seaUrl, weatherUrl } from "../conditions";
+import { type DiveConditions, geocodeUrl, NoConditionsError, parseGeocode, placeNames, type Point, pointFromTrips, readConditions, seaUrl, WeatherUnreachableError, weatherUrl } from "../conditions";
 import { type DiveRecord, effectiveDive } from "../record";
 import { DiveNotFoundError, DiveStore } from "./diveStore";
 import { KitStore } from "./kitStore";
 import { getJson } from "./siteSources";
 import { TripStore } from "./tripStore";
+
+/** An answer the lookup can't do without. */
+async function ask(url: string): Promise<unknown> {
+  try {
+    return await getJson(url);
+  } catch (cause) {
+    throw new WeatherUnreachableError("The weather service can't be reached. Check the internet connection, or try again later.", { cause });
+  }
+}
 
 /** Where the dive was: its site as the diver placed it on the map, then the trips, then the map's answer for its location or site. */
 async function pointOf(record: DiveRecord, trips: TripStore, kits: KitStore): Promise<Point> {
@@ -13,7 +22,7 @@ async function pointOf(record: DiveRecord, trips: TripStore, kits: KitStore): Pr
   const fromTrip = pointFromTrips(record, await trips.list());
   if (fromTrip) return fromTrip;
   for (const name of placeNames(record)) {
-    const found = parseGeocode(await getJson(geocodeUrl(name)));
+    const found = parseGeocode(await ask(geocodeUrl(name)));
     if (found) return found;
   }
   throw new NoConditionsError(
@@ -30,7 +39,7 @@ export async function fillConditions(id: string, today = new Date().toISOString(
   if (start.slice(0, 10) > today) throw new NoConditionsError("The dive is in the future.");
   const point = await pointOf(record, trips, kits);
   const day = start.slice(0, 10);
-  const weather = await getJson(weatherUrl(point, day, today));
+  const weather = await ask(weatherUrl(point, day, today));
   // Inland, the marine API has nothing (or answers an error): the sea's values stay empty.
   const sea = await getJson(seaUrl(point, day)).catch(() => null);
   const conditions = readConditions(point, start, weather, sea, new Date().toISOString());

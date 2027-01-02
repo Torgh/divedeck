@@ -13,6 +13,9 @@ import type { TripPlan } from "./trip";
 /** The dive can't be placed or dated: what to fill in first. */
 export class NoConditionsError extends Error {}
 
+/** The weather service didn't answer: no internet, or trouble on its side. Trying again may help. */
+export class WeatherUnreachableError extends Error {}
+
 export interface DiveConditions {
   /** The local hour the values are for, "YYYY-MM-DDTHH:00". */
   hour: string;
