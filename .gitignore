@@ -29,3 +29,8 @@ venv/
 .mypy_cache/
 .ruff_cache/
 .streamlit/secrets.toml
+
+# Signing keys
+*.jks
+*.keystore
+*.p12
