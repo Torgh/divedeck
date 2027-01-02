@@ -116,6 +116,9 @@ export function applyDetailsPatch(details: DiveDetails, patch: DetailsPatch): Di
   return out as DiveDetails;
 }
 
+/** Far longer than any debrief; a whole book pasted by mistake is refused. */
+export const REVIEW_MAX = 50_000;
+
 export interface Review {
   markdown: string;
   savedAt: string;

@@ -21,6 +21,7 @@ import { FoldedMarkdown } from "@/components/FoldedMarkdown";
 import { ProfileCharts } from "@/components/ProfileCharts";
 import { AskClaude } from "@/components/AskClaude";
 import { CopyPrevious } from "@/components/CopyPrevious";
+import { PasteDebrief } from "@/components/PasteDebrief";
 import { onPhone, pageHash } from "@/components/phone";
 import { api, useLive } from "@/components/useLive";
 import { useUnits } from "@/components/Units";
@@ -101,7 +102,7 @@ function Debrief({ data, onSaved }: { data: Data; onSaved: () => void }) {
 }
 
 /** On the phone: the companion's debrief from the PC, one from the numbers until it comes, and Claude to ask. */
-function PhoneDebrief({ data }: { data: Data }) {
+function PhoneDebrief({ data, onSaved }: { data: Data; onSaved: () => void }) {
   const t = useT();
   const lang = useLang();
   const hasPc = !!onPhone()?.hasPc();
@@ -123,6 +124,7 @@ function PhoneDebrief({ data }: { data: Data }) {
         </>
       )}
       <AskClaude title={t("dive.title", { seq: data.seq })} about={(o) => diveText(data, o)} defaultQuestion={t("ask.dive")} personal />
+      <PasteDebrief id={data.id} replaces={!!data.review} onSaved={onSaved} />
     </div>
   );
 }
@@ -154,7 +156,7 @@ function DebriefAndFindings({ data, onSaved }: { data: Data; onSaved: () => void
         ))}
       </div>
       <div id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`}>
-        {tab === "debrief" && onPhone() ? <PhoneDebrief data={data} /> : tab === "debrief" ? <Debrief data={data} onSaved={onSaved} /> : <Findings findings={data.findings} />}
+        {tab === "debrief" && onPhone() ? <PhoneDebrief data={data} onSaved={onSaved} /> : tab === "debrief" ? <Debrief data={data} onSaved={onSaved} /> : <Findings findings={data.findings} />}
       </div>
     </section>
   );
