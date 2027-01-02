@@ -1,14 +1,14 @@
 /**
  * What the phone reminds of when DiveDeck is closed: when it is time to fly, gear due for service and
- * documents running out, and what is still to do before a trip. Worked out from the log on the phone;
+ * documents running out, what is still to do before a trip, and the day's dives to log or fill in. Worked out from the log on the phone;
  * nothing is sent anywhere.
  */
 
 import { serviceDue } from "./gearService";
 import { type Key, type Lang, type Params, translate } from "./i18n";
 import type { Kit } from "./kit";
-import { noFlyFromLog } from "./onTrip";
-import type { DiveRecord } from "./record";
+import { noFlyFromLog, stillToFill } from "./onTrip";
+import { type DiveRecord, effectiveDive } from "./record";
 import type { TripPlan } from "./trip";
 import { firstChecks, tripRow } from "./tripViews";
 
@@ -26,6 +26,8 @@ export interface PhoneNotice {
 const SERVICE_DAYS = [14, 0];
 const DOCUMENT_DAYS = [30, 0];
 const TRIP_DAYS = [7, 2];
+/** After the last dive and dinner, while the day is still fresh. */
+const EVENING = "20:00";
 /** Android keeps a limited number of alarms per app; these are the soonest. */
 export const MAX_NOTICES = 40;
 
@@ -47,6 +49,18 @@ export function phoneNotices({ dives, kit, trips }: { dives: DiveRecord[]; kit: 
 
   const fly = noFlyFromLog(dives, now);
   if (fly) add("fly", fly.flyFrom, t("notices.flyTitle"), t("notices.flyBody", { hours: fly.neededHours }), "/");
+
+  const day = now.slice(0, 10);
+  const dived = new Set(dives.map((r) => effectiveDive(r).start?.slice(0, 10)));
+  const toFill = new Map(stillToFill(dives, now).map((d) => [d.id, d]));
+  const unfilled = dives.filter((r) => toFill.has(r.id) && effectiveDive(r).start?.startsWith(day));
+  if (unfilled.length) {
+    const first = toFill.get(unfilled[0].id)!;
+    add("evening", `${day}T${EVENING}`, unfilled.length > 1 ? t("notices.fillSeveral", { n: unfilled.length }) : t("finish.title", { seq: first.seq }), t("notices.fillBody"), `/dives/${first.id}#went`);
+  }
+  // Days with dives planned and none in the log: once one is there, the log plans anew and this one goes.
+  const planned = new Set(trips.flatMap((p) => p.dives.map((d) => d.date)).filter((d): d is string => !!d && d >= day && !dived.has(d)));
+  for (const date of planned) add(`log:${date}`, `${date}T${EVENING}`, t("notices.logTitle"), t("notices.logBody"), "/file");
 
   for (const item of kit.items) {
     const due = item.rented ? null : serviceDue(item);

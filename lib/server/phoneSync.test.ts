@@ -126,6 +126,64 @@ describe("the log changed on the phone and on the PC", () => {
     expect((await phone.dives.get(first))!.details).toEqual({ site: "Zakrzówek", buddy: "Jan" });
   });
 
+  it("takes a debrief saved on the phone, and keeps it there when the PC's file comes back", async () => {
+    await phone.dives.updateDetails(first, { buddy: "Ola" });
+    expect(JSON.parse(await phone.pack()).version).toBe(3);
+    await phone.dives.saveReview(first, "## Went well\nFrom Claude");
+    // An older DiveDeck would drop the debrief without a word: it refuses this version instead.
+    const sent = await phone.pack();
+    expect(JSON.parse(sent).version).toBe(4);
+    await pcTakes(sent);
+    const there = (await new DiveStore().get(first))!;
+    expect(there.review?.markdown).toContain("From Claude");
+    expect(there.details.buddy).toBe("Ola");
+    phone.take(await pcExport());
+    expect(phone.state).toEqual(emptyState());
+    expect((await phone.dives.get(first))!.review?.markdown).toContain("From Claude");
+  });
+
+  it("keeps the companion's new debrief when the phone changed something else", async () => {
+    await new DiveStore().saveReview(first, "old");
+    phone.take(await pcExport());
+    await new DiveStore().saveReview(first, "new");
+    await tick();
+    await phone.dives.updateDetails(first, { site: "Koparki" });
+    await pcTakes(await phone.pack());
+    const there = (await new DiveStore().get(first))!;
+    expect([there.review?.markdown, there.details.site]).toEqual(["new", "Koparki"]);
+    phone.take(await pcExport());
+    expect((await phone.dives.get(first))!.review?.markdown).toBe("new");
+  });
+
+  it("lets the later of two debriefs count, and keeps the other as an earlier version", async () => {
+    await phone.dives.saveReview(first, "phone");
+    await tick();
+    await new DiveStore().saveReview(first, "PC");
+    await pcTakes(await phone.pack());
+    expect((await new DiveStore().get(first))!.review?.markdown).toBe("PC");
+    await phone.dives.saveReview(first, "phone again");
+    await pcTakes(await phone.pack());
+    expect((await new DiveStore().get(first))!.review?.markdown).toBe("phone again");
+    expect((await new DiveStore().versions(first)).map((v) => v.review?.markdown)).toContain("PC");
+  });
+
+  it("leaves the debrief alone when an older phone app says nothing about it", async () => {
+    await new DiveStore().saveReview(first, "PC");
+    phone.take(await pcExport());
+    await phone.dives.updateDetails(first, { site: "Koparki" });
+    const file = JSON.parse(await phone.pack()) as PhoneDives;
+    for (const c of file.changes) if (c.kind === "dive") for (const doc of [c.base, c.mine]) delete doc?.review;
+    await pcTakes(JSON.stringify(file));
+    const there = (await new DiveStore().get(first))!;
+    expect([there.review?.markdown, there.details.site]).toEqual(["PC", "Koparki"]);
+    // And the next change from an updated app is merged onto that older copy.
+    await new DiveStore().saveReview(first, "PC 2");
+    await tick();
+    await phone.dives.updateDetails(first, { buddy: "Ola" });
+    await pcTakes(await phone.pack());
+    expect((await new DiveStore().get(first))!.review?.markdown).toBe("PC 2");
+  });
+
   it("undoes on the PC what was sent and then changed back", async () => {
     await phone.dives.updateDetails(first, { site: "Koparki" });
     await pcTakes(await phone.pack());

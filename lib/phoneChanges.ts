@@ -8,7 +8,7 @@
 import { type Kit, KIT_FORMAT, readKit } from "./kit";
 import { MANUAL_SOURCE } from "./manualDive";
 import { merge3, sameJson } from "./merge3";
-import { type DiveDetails, type DiveRecord, RECORD_FORMAT } from "./record";
+import { type DiveDetails, type DiveRecord, RECORD_FORMAT, type Review, REVIEW_MAX } from "./record";
 import { isTripId, TRIP_FORMAT, type TripPlan } from "./trip";
 
 export interface LogContent {
@@ -17,10 +17,12 @@ export interface LogContent {
   kit: Kit;
 }
 
-/** The part of a dive that can be changed: what was filled in, and the start (a clock put right). */
+/** The part of a dive that can be changed: what was filled in, the start (a clock put right) and the debrief. */
 export interface DiveDoc {
   details: DiveDetails;
   start: string | null;
+  /** Null: none. Left out by apps from before the phone could save one: it then says nothing about it. */
+  review?: Review | null;
 }
 
 interface Change<K extends string, D> {
@@ -50,12 +52,19 @@ export interface SentCopy {
 
 export const changeKey = (c: { kind: string; id: string }) => `${c.kind}:${c.id}`;
 
-export const diveDoc = (r: DiveRecord): DiveDoc => ({ details: r.details, start: r.dive.start });
+export const diveDoc = (r: DiveRecord): DiveDoc => ({ details: r.details, start: r.dive.start, review: r.review });
+
+/** Whether a debrief was saved (or taken away) on the phone: an older DiveDeck on the PC would lose it. */
+export const changesReview = (c: PhoneChange): boolean => c.kind === "dive" && !!c.mine && c.mine.review !== undefined && !sameJson(c.mine.review, c.base?.review ?? null);
+
+/** A debrief only one of them speaks of is no difference. */
+const silent = (a: object, b: object) => (a as DiveDoc).review === undefined || (b as DiveDoc).review === undefined;
 
 /** The same apart from when it was saved. */
 function sameDoc(a: Doc | undefined, b: Doc | undefined): boolean {
   if (!a || !b) return (a ?? null) === (b ?? null);
-  return sameJson({ ...a, updatedAt: undefined }, { ...b, updatedAt: undefined });
+  const without = { updatedAt: undefined, ...(silent(a, b) ? { review: undefined } : {}) };
+  return sameJson({ ...a, ...without }, { ...b, ...without });
 }
 
 /** Everything that differs from the PC's copy, or from what was already sent to it. */
@@ -91,7 +100,13 @@ export const sentCopy = (changes: PhoneChange[], at: string): SentCopy => ({ at,
 /** The changes, made on what the PC already took from the phone rather than on its older export. */
 export function onCopy(changes: PhoneChange[], copy: SentCopy | null | undefined): PhoneChange[] {
   if (!copy) return changes;
-  return changes.map((c) => (changeKey(c) in copy.docs ? ({ ...c, base: copy.docs[changeKey(c)] } as PhoneChange) : c));
+  return changes.map((c) => {
+    if (!(changeKey(c) in copy.docs)) return c;
+    const base = copy.docs[changeKey(c)];
+    // A copy from before debriefs went along: the change's own base knows which one there was.
+    if (c.kind === "dive" && base && c.base && (base as DiveDoc).review === undefined) return { ...c, base: { ...(base as DiveDoc), review: c.base.review } };
+    return { ...c, base } as PhoneChange;
+  });
 }
 
 /** The phone's own to-dos whose numbers were given out on the PC meanwhile get the next free ones. */
@@ -114,7 +129,15 @@ export function mergeChange<C extends PhoneChange>(change: C, theirs: C["mine"] 
   if (!theirs) return base ? null : mine;
   const own = change.kind === "trip" ? renumberTodos(base as TripPlan | null, mine as TripPlan, theirs as TripPlan) : mine;
   const merged = merge3(base ?? undefined, own, theirs, change.at >= theirsAt) as Doc & { updatedAt?: string };
+  if (change.kind === "dive") return { ...merged, review: mergeReview(base as DiveDoc | null, mine as DiveDoc, theirs as DiveDoc, change.at >= theirsAt) } as C["mine"];
   return (change.kind === "kit" ? tidyKit(merged as Kit) : merged) as C["mine"];
+}
+
+/** The debrief, whole. Where it isn't known what there was before, one that is there isn't replaced. */
+function mergeReview(base: DiveDoc | null, mine: DiveDoc, theirs: DiveDoc, mineWins: boolean): Review | null {
+  if (mine.review === undefined) return theirs.review ?? null;
+  if (base && base.review === undefined) return theirs.review ?? mine.review;
+  return merge3(base?.review ?? null, mine.review, theirs.review ?? null, mineWins) as Review | null;
 }
 
 /** A set can't hold gear the other side removed, and only one set is for new dives. */
@@ -141,7 +164,7 @@ export function withChanges(log: LogContent, changes: PhoneChange[]): LogContent
       const doc = mergeChange(c, there && diveDoc(there), there?.updatedAt ?? "");
       const record = there ?? c.record;
       if (!doc || !record) dives.delete(c.id);
-      else if (!there || !sameDoc(doc, diveDoc(there))) dives.set(c.id, { ...record, details: doc.details, dive: { ...record.dive, start: doc.start }, updatedAt: c.at });
+      else if (!there || !sameDoc(doc, diveDoc(there))) dives.set(c.id, { ...record, details: doc.details, review: doc.review ?? null, dive: { ...record.dive, start: doc.start }, updatedAt: c.at });
     } else if (c.kind === "trip") {
       const there = trips.get(c.id);
       const plan = mergeChange(c, there, there?.updatedAt ?? "");
@@ -160,7 +183,14 @@ function readDiveDoc(v: unknown): DiveDoc | null {
   const details = { ...v.details } as DiveDetails;
   if (details.photos) details.photos = Array.isArray(details.photos) ? details.photos.filter((p) => /^https:\/\//.test(p?.url)) : [];
   if (!details.photos?.length) delete details.photos;
-  return { details, start: typeof v.start === "string" ? v.start : null };
+  const review = readReview(v.review);
+  return { details, start: typeof v.start === "string" ? v.start : null, ...(review === undefined ? {} : { review }) };
+}
+
+function readReview(v: unknown): Review | null | undefined {
+  if (v === null) return null;
+  if (!isObject(v) || typeof v.markdown !== "string" || v.markdown.length > REVIEW_MAX || typeof v.savedAt !== "string") return undefined;
+  return { markdown: v.markdown, savedAt: v.savedAt };
 }
 
 /** Reads stored or sent changes, skipping what doesn't look like one. */

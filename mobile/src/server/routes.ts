@@ -6,6 +6,7 @@ import * as dive from "@/app/api/dives/[id]/route";
 import * as clock from "@/app/api/dives/[id]/clock/route";
 import * as conditions from "@/app/api/dives/[id]/conditions/route";
 import * as history from "@/app/api/dives/[id]/history/route";
+import * as review from "@/app/api/dives/[id]/review/route";
 import * as kit from "@/app/api/kit/route";
 import * as logbook from "@/app/api/logbook/route";
 import * as sites from "@/app/api/sites/route";
@@ -37,6 +38,7 @@ const ROUTES: [string, object][] = [
   ["dives/:id/clock", clock],
   ["dives/:id/conditions", conditions],
   ["dives/:id/history", history],
+  ["dives/:id/review", review],
   ["kit", kit],
   ["logbook", logbook],
   ["sites", sites],

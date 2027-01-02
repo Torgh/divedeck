@@ -63,6 +63,7 @@ async function saveDive(c: DiveChange, { dives }: Stores, sets: Set<string>, ski
   await dives.update(c.id, (r) => {
     r.details = doc.details;
     r.dive.start = doc.start;
+    r.review = doc.review ?? null;
   });
   return true;
 }

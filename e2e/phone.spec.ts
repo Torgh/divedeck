@@ -165,3 +165,18 @@ test("a phone without a PC isn't told to send anything there", async ({ page }) 
   await expect(page.getByText("Written from the numbers alone, without AI.")).toBeVisible();
   await expect(page.locator("main")).not.toContainText("on the PC");
 });
+
+test("Claude's answer is kept with the dive as its debrief", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Add a dive by hand" }).click();
+  await addByHand(page, { start: "2026-06-14T10:30", depth: "18", minutes: "45", site: "Test Reef" });
+  await page.goto("/#/ask");
+  await page.getByRole("link", { name: /Test Reef/ }).click();
+  await page.getByText("Save Claude's answer here").click();
+  await page.getByRole("textbox", { name: "Claude's answer" }).fill("A calm dive.\n\nTry a **longer stop** next time.");
+  await page.getByRole("button", { name: "Save as debrief" }).click();
+  await expect(page.locator(".review strong", { hasText: "longer stop" })).toBeVisible();
+  expect(await overflow(page), "the debrief").toBeLessThanOrEqual(0);
+  await page.reload();
+  await expect(page.locator(".review strong", { hasText: "longer stop" })).toBeVisible();
+});
