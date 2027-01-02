@@ -143,7 +143,7 @@ export function Nav() {
         {appVersion() && (
           <Link href="/settings#about" className="nav-version" aria-label={`${t("about.version")} ${appVersion()}`}>
             {/* The commit is in Settings: the menu is narrow. */}
-            {t("about.version")} {appVersion().split(".").slice(0, 3).join(".")}
+            {t("about.version")} {appVersion().replace(/-g.*/, "")}
           </Link>
         )}
       </nav>
